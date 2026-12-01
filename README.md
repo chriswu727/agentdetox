@@ -50,8 +50,8 @@ uvx agentdetox agent scan    # read-only: check the memory, rules and skills you
   alone stop about a third
   ([measurements and limits](https://github.com/chriswu727/agentdetox/blob/main/bench/ACCURACY.md#a-model-as-judge-2026-11-10)).
 
-**0.6.0 is published** on [PyPI](https://pypi.org/project/agentdetox/0.6.0/) and
-[GitHub](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.0). It is a **preview**,
+**0.6.1 is published** on [PyPI](https://pypi.org/project/agentdetox/0.6.1/) and
+[GitHub](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.1). It is a **preview**,
 and a layer of checks and recovery, [not a security boundary](#evidence-and-limits).
 [Integration matrix →](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#other-agents)
 

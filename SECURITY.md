@@ -5,7 +5,8 @@
 Security fixes are made on the latest published AgentDetox release. Upgrade before reporting a
 problem so the report reflects the current code.
 
-See the [0.5.0 security advisory](https://github.com/chriswu727/agentdetox/security/advisories/GHSA-j3cm-77h3-cmm7) for affected versions and upgrade instructions.
+See the security advisories for [0.6.1](https://github.com/chriswu727/agentdetox/security/advisories/GHSA-4j5r-355g-g7jh) and
+[0.5.0](https://github.com/chriswu727/agentdetox/security/advisories/GHSA-j3cm-77h3-cmm7) for affected versions and upgrade instructions.
 
 ## Reporting a vulnerability
 

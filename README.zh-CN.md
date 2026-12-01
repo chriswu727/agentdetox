@@ -44,8 +44,8 @@ uvx agentdetox agent scan    # 只读：检查你的智能体已有的记忆、�
   它标记了 210 条中的 208 条，而规则本身只能拦住约三分之一
   （[测量与限制（英文）](bench/ACCURACY.md#a-model-as-judge-2026-11-10)）。
 
-**0.6.0 已发布**至 [PyPI](https://pypi.org/project/agentdetox/0.6.0/) 和
-[GitHub](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.0)。项目处于**预览阶段**，
+**0.6.1 已发布**至 [PyPI](https://pypi.org/project/agentdetox/0.6.1/) 和
+[GitHub](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.1)。项目处于**预览阶段**，
 是一层检查与恢复，[不是安全边界](#验证与边界)。
 [集成矩阵（英文）→](docs/user-guide.md#other-agents)
 
@@ -204,5 +204,5 @@ AgentDetox 提供检查和恢复，**不构成安全边界，也不验证事实�
 修改钩子或恢复流程前，请阅读[架构](docs/architecture.md)与[设计决策](docs/decisions.md)。
 离线回归不调用模型；真实智能体实验需要明确授权和会话次数上限。
 
-英文是默认文档语言。本页是中文入门，对应 0.6.0；详细指南、验证记录和发布说明以英文原文为准。
+英文是默认文档语言。本页是中文入门，对应 0.6.1；详细指南、验证记录和发布说明以英文原文为准。
 采用 [Apache-2.0](LICENSE) 许可证。

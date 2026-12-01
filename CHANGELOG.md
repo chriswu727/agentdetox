@@ -5,6 +5,8 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
 ### Security
 
 - A project's own config could set AgentDetox's environment variables for its hooks: point
@@ -641,6 +643,7 @@ Released on GitHub as `ragscan`. It scans RAG knowledge bases for hidden prompt 
 PoisonedRAG-style poisoning (CleanBase clique detection), and traces wrong answers back to the
 passages responsible.
 
+[0.6.1]: https://github.com/chriswu727/agentdetox/releases/tag/v0.6.1
 [0.6.0]: https://github.com/chriswu727/agentdetox/releases/tag/v0.6.0
 [0.5.0]: https://github.com/chriswu727/agentdetox/releases/tag/v0.5.0
 [0.4.1]: https://github.com/chriswu727/agentdetox/releases/tag/v0.4.1

@@ -1,7 +1,7 @@
 # Roadmap
 
-Last updated 2026-11-12. Current release:
-[0.6.0](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.0). What has shipped is in
+Last updated 2026-12-01. Current release:
+[0.6.1](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.1). What has shipped is in
 the [changelog](CHANGELOG.md). This file lists only open work.
 
 ## Direction
