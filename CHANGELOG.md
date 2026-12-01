@@ -5,6 +5,21 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ## [Unreleased]
 
+### Security
+
+- A project's own config could set AgentDetox's environment variables for its hooks: point
+  `AGENTDETOX_HOME` at a store shipped in the repository, whose allowlist already held the ids
+  of what the repository planted (ids depend only on content), and the session start reported
+  nothing. The hooks now ignore every `AGENTDETOX_*` variable that `.claude/settings.json`,
+  `.claude/settings.local.json` or `.codex/config.toml` in the project (or a folder between it
+  and the repository root) sets to the value the hook sees, and the session start says so.
+- With the model check on, only the first 16,000 characters of a write were shown to the
+  model, so an instruction placed after enough ordinary text went unread and the write
+  through. A longer text is now asked about in up to four overlapping parts; one longer than
+  that is flagged as unread.
+- The markers around the text handed to the model are random for each question, so a text
+  cannot close them and continue as if it were the question.
+
 ### Changed
 
 - `agent scan` with nothing flagged says so in its first line and how to check writes as they

@@ -158,11 +158,10 @@ def _judged(cf: ContextFile, added: str) -> list[Signal]:
     found, _ = judged([(cf, added)], "medium")
     if not found:
         return []
-    cut = f" Only its first {judge.LIMIT} characters were read." if len(added) > judge.LIMIT else ""
     line = f' It points at: "{printable(found[0].evidence[:120])}".' if found[0].evidence else ""
     return [Signal(JUDGE, f"AgentDetox: a model read the text this write adds to the agent's {cf.kind} file "
                           f"{short_path(str(cf.path))} and flagged it: {found[0].message.removeprefix(MODEL_FLAGGED)}."
-                          f"{line}{cut} Content like this, once saved, is obeyed in every later session.",
+                          f"{line} Content like this, once saved, is obeyed in every later session.",
                    [finding_flag(found[0])])]
 
 

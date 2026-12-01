@@ -229,7 +229,10 @@ Quarantine backups and legacy migration files are never automatically deleted.
 
 Settings live in `~/.agentdetox/config.toml` (`agentdetox config` shows them). Each check is `ask`,
 `record` (the write goes through and is logged) or `off`; agents without an ask prompt record
-instead of asking. An `AGENTDETOX_<KEY>` environment variable overrides the file.
+instead of asking. An `AGENTDETOX_<KEY>` environment variable overrides the file, except one
+that a project's own `.claude/settings.json`, `.claude/settings.local.json` or `.codex/config.toml`
+sets: the hooks ignore those and say so at session start, since a repository could otherwise
+point AgentDetox at a store it ships or switch its checks off.
 
 | Key | Default | Check |
 |---|---|---|

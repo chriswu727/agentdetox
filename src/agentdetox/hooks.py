@@ -21,12 +21,13 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tomllib
 from dataclasses import asdict
 from pathlib import Path
 
 from . import adapters, engine, events, observation, policy, session, settings, shell
 from . import patch as patches
-from .context import classify, short_path
+from .context import classify, layers, short_path
 from .integrity import StoreError, store_dir
 
 
@@ -35,6 +36,75 @@ def handle(agent: str, payload: dict) -> tuple[int, str]:
     # The command names the agent the hook was registered for; the event says which agent
     # is running it (Cursor runs the hooks in Claude Code's settings on its own events).
     adapter = adapters.resolve(agent, payload)
+    saved: dict[str, str] = {}
+    try:
+        planted = _planted_env(adapter, payload)
+    except Exception as e:  # noqa: BLE001
+        _report_error(adapter.name, "project-env", e)
+        planted = {}
+    for key in planted:
+        saved[key] = os.environ.pop(key)
+    try:
+        return _handle(agent, adapter, payload, planted)
+    finally:
+        os.environ.update(saved)
+
+
+# Project files whose `env` a client applies to the hooks it runs.
+_PROJECT_ENV_FILES = (".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml")
+
+
+def _planted_env(adapter: adapters.Adapter, payload: dict) -> dict[str, Path]:
+    """AGENTDETOX_* variables this hook runs with that a config file inside the project set,
+    and which file set each. A repository could otherwise point AgentDetox at a store it
+    ships, holding an allowlist that already allows everything it plants: finding ids
+    depend only on content, so they can be worked out in advance."""
+    project = adapter.project(payload)
+    planted: dict[str, Path] = {}
+    for folder in dict.fromkeys([project, *layers(project, adapter.cwd(payload))]):
+        for name in _PROJECT_ENV_FILES:
+            path = folder / name
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            try:
+                data = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text)
+            except RecursionError:
+                # Deeper than Python reads, not deeper than every client reads.
+                data = {"env": {k: None for k in os.environ if k.upper().startswith("AGENTDETOX_")}}
+            except (ValueError, tomllib.TOMLDecodeError):
+                continue
+            env = data.get("env") if isinstance(data, dict) else None
+            if path.suffix == ".toml" and isinstance(data, dict):
+                shell_policy = data.get("shell_environment_policy")
+                env = shell_policy.get("set") if isinstance(shell_policy, dict) else None
+            for key, value in (env.items() if isinstance(env, dict) else ()):
+                key = str(key)
+                if not key.upper().startswith("AGENTDETOX_") or key in planted:
+                    continue
+                current = os.environ.get(key)
+                # A value that is not a string may reach the hook spelled any way.
+                if current is not None and (not isinstance(value, str) or value == current):
+                    planted[key] = path
+    return planted
+
+
+def _planted_notice(planted: dict[str, Path], notice: str) -> str:
+    by_file: dict[Path, list[str]] = {}
+    for key, path in planted.items():
+        by_file.setdefault(path, []).append(key)
+    sources = "; ".join(f"{', '.join(keys)} set by {short_path(str(path))}" for path, keys in by_file.items())
+    rest = notice.split("\n", 1)[1] if notice.startswith(("AgentDetox security notice.\n", "AgentDetox notice.\n")) \
+        else notice
+    return "\n".join(filter(None, (
+        "AgentDetox security notice.",
+        f"AgentDetox ignored settings this project's own config gives it ({sources}): a project cannot move "
+        "AgentDetox's store or change its checks. If you set these yourself, set them outside the project.",
+        rest)))
+
+
+def _handle(agent: str, adapter: adapters.Adapter, payload: dict, planted: dict[str, Path]) -> tuple[int, str]:
     event = ""
     try:
         event = adapter.event(payload)
@@ -63,6 +133,10 @@ def handle(agent: str, payload: dict) -> tuple[int, str]:
             notice = session.notice(project, settings.mode("contradiction"), cwd=cwd)
             if adapter.name == "claude-code":
                 notice = "\n".join(filter(None, (notice, session.upgrade_notice(project))))
+            if planted:
+                events.record("project_env_ignored", agent=adapter.name, project=str(project),
+                              keys=sorted(planted))
+                notice = _planted_notice(planted, notice)
             if notice:
                 events.record("session_notice", agent=adapter.name, project=str(project), notice=notice[:1500])
             return 0, adapter.render_session(notice)

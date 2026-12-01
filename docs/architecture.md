@@ -73,7 +73,9 @@ even if the file was edited again before the job ran. Related context is read at
 The optional model check (0.6.0, off by default) is `judge.py`. With it on, `engine.py` asks it
 about the text a write adds to memory, rules or a skill when the rules did not refuse it, and
 `session.py` asks it about files that changed outside the agent. Its answer can only add a
-`judge` signal beside the others; it removes no question and no refusal. See
+`judge` signal beside the others; it removes no question and no refusal. A text longer than
+one question holds is asked about in up to four overlapping parts, and one longer than that is
+flagged unread rather than read only in part. See
 [ADR 22](decisions.md#adr-22-a-model-reads-context-writes-last-and-may-only-add-a-question) and
 [PRIVACY.md](../PRIVACY.md#what-the-optional-model-check-sends).
 

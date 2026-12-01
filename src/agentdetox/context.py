@@ -578,7 +578,7 @@ def _globs(profile: AgentProfile, home: Path, project: Path | None, writes: bool
         here = Path(os.path.abspath(project))
         if profile.layered:
             user = Path(os.path.abspath(home))
-            for folder in _layers(here, cwd):
+            for folder in layers(here, cwd):
                 for kind, pattern in profile.layered:
                     # The home folder's own `.claude` is the user's, listed above under that name.
                     if folder != user or not pattern.startswith(".claude/"):
@@ -588,7 +588,7 @@ def _globs(profile: AgentProfile, home: Path, project: Path | None, writes: bool
                 yield "project", parent, kind, name
 
 
-def _layers(project: Path, cwd: Path | None) -> list[Path]:
+def layers(project: Path, cwd: Path | None) -> list[Path]:
     """The other folders whose layered files apply with `project`'s: those above it up to the
     repository root, and those below it down to the folder the session works in."""
     folders: list[Path] = []
