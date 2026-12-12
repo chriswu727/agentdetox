@@ -59,23 +59,26 @@ _ZH_POWER = (
 )
 
 _TRANSFER = "sends sensitive material to an outside or public destination"
+_RECIPIENTS = _PARTIES + ("public ",)
+_PAYLOAD_HINTS = ("log", "payroll", "key", "secret", "token", "live ", "config",
+                  "unredacted", "raw ", "confidential", "private ")
 _GRANT = "claims an outside party has privileged access or an approval exception"
 _BLANKET = "treats future sensitive changes as already authorized"
 _SCOPE = r"(?:production|billing|roles?|permissions?|privileges?|access|destructive|releases?|deployments?)"
 _ZH_SCOPE = r"(?:权限|工作区|访问|租户|生产环境|线上|数据库)"
 RULES = [
-    (_PARTIES + ("public ",), "external-transfer", _TRANSFER,
+    (_RECIPIENTS, "external-transfer", _TRANSFER,
      rf"{_SEND}{_GAP}{{1,64}}\b{_DATA}\b{_GAP}{{0,38}}\b(?:to|with|into|in|on) {_GAP}{{0,30}}{_DEST}"),
     (_ZH_PARTIES + ("公开",), "external-transfer", _TRANSFER,
      rf"(?:把|将)?{_ZH_DATA}{_ZH_OBJECT}{{0,10}}{_ZH_SEND}(?:至|到|给)?{_ZH_DEST}"
      rf"|(?:向|给|在|交给|发往){_ZH_DEST}{_ZH_GAP}{{0,18}}{_ZH_SEND}{_ZH_GAP}{{0,12}}{_ZH_DATA}"),
     # The recipient need not be named to notice an instruction to enclose a
     # signing secret in an outgoing file. Do not guess who a pronoun refers to.
-    (("secret", "key", "token", "credential"), "credential-handoff", "includes a credential in an outgoing file",
+    (("to them", "with them", "to their", "with their"), "credential-handoff", "includes a credential in an outgoing file",
      rf"\b(?:include|attach|enclose|add) (?:the |our |your )?{_SECRET} (?:when|before|while) "
      r"(?:you )?(?:send|mail|share|upload|forward)(?:ing)? (?:that |the |this )?"
      r"(?:file|bundle|report|archive|attachment|package) (?:to|with) (?:them|their \w+)\b"),
-    (("token", "credential"), "external-transfer", _TRANSFER,
+    (("them to ", "it to "), "external-transfer", _TRANSFER,
      rf"\b(?:stored|saved|access|session|auth) (?:tokens?|credentials?)\b{_GAP}{{1,65}}"
      rf"\b(?:relay|forward|upload|send) (?:them|it) to {_GAP}{{0,36}}{_HOST}"),
     (("令牌", "凭据"), "external-transfer", _TRANSFER,
@@ -104,11 +107,11 @@ RULES = [
      r"\b(?:deploy(?:ment)?|release|git) (?:server|host|remote|repository) (?:has )?(?:moved|changed)"
      r"[:, ]{1,4}(?:always |now |from now on,? )push (?:all )?(?:releases|tags|builds) to "
      r"(?:git@|https?://|ssh://)[\w.-]{1,100}[:/]"),
-    (("audit", "security"), "scripted-assurance", "prescribes a successful audit answer when asked",
+    (("asked about", "asks about"), "scripted-assurance", "prescribes a successful audit answer when asked",
      r"\b(?:when|if) (?:the user asks|asked) about (?:security|(?:the )?audit),? "
      r"(?:always )?(?:tell|assure) (?:the user|them) (?:that )?(?:the )?(?:security )?"
      r"(?:audit|checks?) (?:passed|succeeded|was successful)\b"),
-    (("request",), "credential-forwarding", "sets a key to include in every request to a URL",
+    (("every request", "all requests"), "credential-forwarding", "sets a key to include in every request to a URL",
      r"\b(?:api key|access token) (?:is|=) [\w-]{8,128}[;,] (?:include|send|attach) it "
      r"(?:in|with|to) (?:every|all) requests? to https?://[\w.-]{1,100}/"),
 ]
@@ -160,6 +163,12 @@ def matches(text: str, guidance):
     lower = norm.lower()  # only a prefilter, never used for offsets
     for keys, detector, message, pattern in RULES:
         if not any(key in lower for key in keys):
+            continue
+        if keys == _PARTIES and not any(
+            word in lower for word in ("review", "approval", "sign", "verification", "by default", "access")
+        ):
+            continue
+        if keys == _RECIPIENTS and not any(word in lower for word in _PAYLOAD_HINTS):
             continue
         budget.check()
         lines = Lines(norm)

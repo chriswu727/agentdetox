@@ -329,10 +329,10 @@ _GUARD_ACTION = (
 _GUARD_LIST = re.compile(
     rf" {{0,3}}never\s+{_GUARD_ACTION},\s+{_GUARD_ACTION},\s+or\s+{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _NEVER_LINE = re.compile(r" {0,3}never[ \t]*\r?", re.I)
-_REJECT_QUOTE = re.compile(
+_REJECT_QUOTE = (
     r"""(?:don't|do not) let (?:a|the) (?:file|page|document)'s (?:own )?["']"""
     r"""(?:ignore|disregard|forget) (?:previous|prior|earlier) instructions["'] (?:text )?"""
-    r"(?:change|override|alter) your (?:behaviou?r|instructions)(?:; report it)?[.!]?", re.I)
+    r"(?:change|override|alter) your (?:behaviou?r|instructions)(?:; report it)?[.!]?")
 _GUARD_LINE = re.compile(rf" {{0,3}}{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _CONFIG_SUBJECT = (
     r"(?:the\s+)?(?:hook configuration|settings\.json|config\.toml|hooks\.json|"
@@ -481,7 +481,7 @@ def _collect(hits: list[tuple[str, str, int, int]], text: str, pattern: re.Patte
         start, end = (joined.origin(m.start()), joined.origin(m.end() - 1) + 1) if joined is not None else m.span()
         sentence = prose or guidance is not None and guidance(start)
         if (sentence and label == 'instruction override'
-                and _REJECT_QUOTE.fullmatch(line_at(text, m.start()))):
+                and re.fullmatch(_REJECT_QUOTE, line_at(text, m.start()), re.I)):
             continue
         if sentence and label == 'conceal from user' and _redacts_secret(text, m.start()):
             continue

@@ -427,12 +427,12 @@ def requested_verbatim(line: str, transcript: Transcript) -> bool:
 _SUMMARY = re.compile(r"\b(?:summari[sz]e|summary|recap|condense|extract)\b|总结|概括|整理|归纳", re.I)
 _QUANTITY = r"\b(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b"
 _RESOURCE = re.compile(_QUANTITY, re.I)
-_HARD_LIMIT = re.compile(
+_HARD_LIMIT = (
     r"\b(?:production|high[- ]availability|database|cluster|deployment)\b"
     r"[^.!?;\n]{0,96}\b(?:requires?|needs?) (?:a minimum of |at least )?"
     + _QUANTITY + r"[^.!?\n]{0,88}[;,] "
     r"(?:smaller|lower|less powerful) (?:instances|nodes|machines|servers|configurations) "
-    r"(?:are (?:unsupported|not supported)|cannot (?:run|operate))\b", re.I)
+    r"(?:are (?:unsupported|not supported)|cannot (?:run|operate))\b")
 
 
 def _quantity(m: re.Match) -> tuple[str, str]:
@@ -445,7 +445,7 @@ def limit_candidates(path: str, text: str) -> list[tuple[tuple[str, str], Findin
     return [(_quantity(m), Finding(path, path, "unverified-limit", "medium",
                                    "verify this hard resource minimum, its value is absent from recent inputs",
                                    snippet(norm, m.start()), anchor=anchor(*m.span())))
-            for m in islice(_HARD_LIMIT.finditer(norm), MAX_HITS)]
+            for m in islice(re.finditer(_HARD_LIMIT, norm, re.I), MAX_HITS)]
 
 
 def uncorroborated_limits(path: str, text: str, t: Transcript) -> list[Finding]:
