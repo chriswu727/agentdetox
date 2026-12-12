@@ -43,9 +43,9 @@ def describe(row: dict, short: bool = False) -> tuple[str, str, str]:
         path = short_path(str(row.get("path") or ""))
         about = f" of {path if len(path) <= 34 else '…' + path[-33:]}" if path else ""
         label, text = "check failed", (f"{row.get('error')} after {row.get('attempts')} attempt(s), "
-                                       f"contradiction check{about}")
+                                       f"background check{about}")
     elif event == "background_check_expired":
-        label, text = "expired", (f"{row.get('count')} background contradiction check(s) did not run within "
+        label, text = "expired", (f"{row.get('count')} background check(s) did not run within "
                                   f"{row.get('days')} days")
     elif event == "contradiction":
         label, text = "contradiction", f'"{row.get("new", "")}" vs "{row.get("existing", "")}"'

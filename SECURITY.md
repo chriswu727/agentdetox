@@ -82,6 +82,10 @@ Out of scope; see the [full limitations](docs/user-guide.md#what-it-does-not-cat
   rules or skills to a model through the user's own `claude` command. Installation, the plugin's `uvx`
   fallback and optional model downloads require network access. The fallback fetches a release
   pinned by version, not by hash. See [PRIVACY.md](PRIVACY.md).
+- **Optional post-write review.** Enabling `semantic` trusts the local llama.cpp binary,
+  its libraries and model with added text. Protect the installation like the Python
+  environment itself. Offline mode is a runner option, not an OS sandbox. Untrusted
+  instructions can mislead both passes. Only a person can approve a cleanup.
 - **The shell check reads, it does not run.** A command is checked before it runs by parsing it
   as a shell splits it: every line, every command after an operator, and substitutions also
   inside double quotes. Where the parse is uncertain (a `cd` that may fail, a variable set

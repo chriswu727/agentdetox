@@ -361,7 +361,7 @@ def _check_command(command: str, project: Path, cwd: Path | None = None) -> list
 
 
 def after_write(paths: list[Path], project: Path, record_contradictions: bool, transcript: str | None = None,
-                agent: str = "", session: str = "", tool: str = "") -> None:
+                agent: str = "", session: str = "", tool: str = "", *, record_semantic: bool = False) -> None:
     """Re-trust context files the agent just wrote through its own tools, which the write
     check saw, so the snapshot only lags behind writes that bypassed them, and record each
     change in the ledger with where it came from. A clear-cut finding the user wrote
@@ -402,8 +402,10 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 # stays where it is, so the next session still reports it.
                 checked = snapshot_text(str(path))
                 trusted = checked is None or guarded_sections(path, checked) == guarded_sections(path, old)
+            local_review = False
             if digest != before:
                 added = _added_text(old, text)
+                local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
                 findings = (full_findings if cf.kind == "config" else _write_findings(
@@ -419,7 +421,8 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                     snapshot([cf], roots=[], expected={str(cf.path): digest})
                 if digest != before:
                     entry = ledger.record(path, origin, before, data, agent=agent, session=session, tool=tool,
-                                          source=source, requested=requested, findings=findings, spans=spans)
+                                          source=source, requested=requested, findings=findings, spans=spans,
+                                          semantic=local_review)
                     if copied and entry:
                         flag = copy_flag(copied)
                         ledger.add_finding(entry.id, flag.id, "medium", flag.what + " (text-match inference)")
@@ -428,6 +431,12 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
             raise StoreError(f"{path} changed repeatedly while recording; check it again before trusting it")
         if trusted and record_contradictions:
             record_in_background(cf, old, project, content=data)
+        if local_review and entry:
+            from . import daemon
+
+            if not daemon.submit({"type": "semantic", "path": str(path), "project": str(project),
+                                  "change": entry.id, "before": before, "after": digest}):
+                ledger.cancel_semantic(entry.id, "not queued")
 
 
 def _record_removals(paths: list[Path], agent: str, session: str, tool: str) -> None:

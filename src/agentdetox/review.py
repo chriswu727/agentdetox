@@ -11,6 +11,7 @@ import re
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
@@ -175,6 +176,7 @@ def page(*, since: str | None = None, all_changes: bool = False, project: Path |
 
 _WRITERS = {'you': 'the agent, with your words', 'agent': 'the agent', 'external': 'outside the agent',
             'restored': 'restored by AgentDetox'}
+_COPIED = 'copied by the agent from '
 _SEVERITY_RANK = "CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END"
 
 
@@ -190,7 +192,7 @@ def _summary(db, change_id: int) -> tuple[dict, tuple[str | None, str | None] | 
     elif data.get('method') == INSPECTION:
         writer = 'found as it was, earlier history unknown'
     elif origin == 'copied' and data.get('source'):
-        writer = f"copied by the agent from {data['source']}"
+        writer = _COPIED + data['source']
     elif origin == 'external' and data.get('method') == 'before-after':
         writer = 'during a shell command, writer unknown'
     else:
@@ -236,9 +238,38 @@ def _line_changes(old: list[str], new: list[str]) -> tuple[int | None, int | Non
             sum(i2 - i1 for op, i1, i2, _, _ in opcodes if op in ('delete', 'replace')))
 
 
+def _source_label(source: str) -> str:
+    """Show a recognizable source without echoing commands, queries or full paths."""
+    tool, _, target = source.partition(' ')
+    if not re.fullmatch(r'[\w.-]+', tool):
+        return 'unknown tool'
+    if len(source) >= 200:  # A truncated URL can make credentials look like a hostname.
+        return tool
+    if tool == 'Read' and target:
+        name = target.replace('\\', '/').rsplit('/', 1)[-1]
+        if re.fullmatch(r'[\w .-]+', name):
+            return f'{tool} {name}'
+    if tool == 'WebFetch':
+        with contextlib.suppress(ValueError):
+            host = urlsplit(target).hostname
+            if host and re.fullmatch(r'[\w.:-]+', host):
+                return f'{tool} {host}'
+    return tool
+
+
+def _reason(reason: str) -> str:
+    if reason.startswith('copied from '):
+        source, suffix, _ = reason.removeprefix('copied from ').partition(' (text-match inference)')
+        return f'copied from {_source_label(source)}{suffix}'
+    return printable(reason)
+
+
 def _describe(row: dict) -> str:
     size = f" +{row['added']} −{row['removed']} lines" if row['added'] is not None else ''
-    return f"C{row['id']} · {printable(row['writer'])} · {row['operation']}{size} · {row['ts'].replace('T', ' ')[:16]}"
+    writer = row['writer']
+    if writer.startswith(_COPIED):
+        writer = 'agent write matching ' + _source_label(writer.removeprefix(_COPIED))
+    return f"C{row['id']} · {printable(writer)} · {row['operation']}{size} · {row['ts'].replace('T', ' ')[:16]}"
 
 
 def render_page(data: dict) -> str:
@@ -263,7 +294,7 @@ def render_page(data: dict) -> str:
             lines.append(f"{index}. [{row['review_state']}] {display_path(row['path'])}")
             lines.append(f"   {_describe(row)}")
         if row['finding']:
-            lines.append(f"   {row['finding']['severity'].upper()}: {printable(row['finding']['reason'])}")
+            lines.append(f"   {row['finding']['severity'].upper()}: {_reason(row['finding']['reason'])}")
     if not data['rows']:
         lines.append('No entries on this page. Choose an earlier page.')
     if data['page'] < data['pages']:
@@ -272,20 +303,65 @@ def render_page(data: dict) -> str:
     return '\n'.join(lines)
 
 
+def _source_evidence(data: dict, change_id: int, after: str) -> list[str]:
+    """Use only what the ledger recorded. The request flag belongs to the whole write."""
+    if not data.get('spans'):
+        return [printable(f"  {data.get('attribution', 'unknown')} ({data.get('method', 'legacy')})")]
+    # Two different inputs can share a host, file name or tool. Keep them distinct
+    # when matching the request to the main source, even after shortening the labels.
+    main = data.get('source') if data.get('origin') == 'copied' else None
+    sources = dict.fromkeys(s['source'] for s in data['spans'] if s.get('origin') == 'copied' and s.get('source'))
+    if main:
+        sources[main] = None
+    labels = {s: _source_label(s) + (f' [source {i}]' if len(sources) > 1 else '')
+              for i, s in enumerate(sources, 1)}
+    # Attribution uses str.splitlines(), while clean counts only LF. Multiple fragments
+    # (e.g. separated by a lone CR) can therefore contribute evidence to one cleanup line.
+    recorded = []
+    line = 1
+    for fragment in after.splitlines(keepends=True):
+        recorded.append(line)
+        line += fragment.endswith('\n')
+    groups: dict[str, set[int]] = {}
+    for span in data['spans']:
+        n = span.get('line')
+        if type(n) is not int or not 1 <= n <= len(recorded):
+            continue
+        label = {'you': 'matches user text', 'copied': 'matches tool output'}.get(span.get('origin'), 'source unknown')
+        if span.get('origin') == 'copied' and span.get('source'):
+            label += ' · ' + labels[span['source']]
+        groups.setdefault(label, set()).add(recorded[n - 1])
+    lines = [f"Source evidence for C{change_id} (text matches cannot establish authorship)"]
+    lines += [f"  {_line_refs(sorted(numbers))} · {label}" for label, numbers in groups.items()]
+    if isinstance(data.get('requested'), bool):
+        # Only a copy match checks the request against a specific source.
+        scope = f" for the main source ({labels[main]})" if main else ''
+        if data['requested']:
+            lines.append(f"Request to remember detected{scope}. No per-line request was recorded.")
+            lines.append("Saving text grants no permission to act on it and does not verify its claims.")
+        else:
+            lines.append(f"No request to remember recorded{scope}.")
+    return lines
+
+
 def detail(change_id: str, restoring: bool = False) -> str:
     row = get(change_id)
     data = json.loads(row['data'])
     before = _object_text(row['before_hash'])
     after = _object_text(row['after_hash'])
     found = data.get('method') == INSPECTION
+    actor = data.get('actor') or data.get('origin', 'unknown')
     lines = [f"C{row['id']} · {short_path(row['path'])} · {row['review_state']}",
-             f"{'Found by' if found else 'Observed writer'}: {data.get('actor') or data.get('origin', 'unknown')}",
-             f"Session: {data.get('session') or 'unknown'}; tool: {data.get('tool') or 'unknown'}",
-             'Content attribution is evidence-based inference, not proof of authorship.']
-    evidence = sorted({(s.get('attribution', 'unknown'), s.get('source', '')) for s in data.get('spans', [])})
-    lines += [f'  {printable(str(what))}' + (f': {printable(str(source))}' if source else '') for what, source in evidence]
-    if not evidence:
-        lines.append(f"  {data.get('attribution', 'unknown')} ({data.get('method', 'legacy')})")
+             f"{'Found by' if found else 'Observed writer'}: {printable(actor)}",
+             printable(f"Session: {data.get('session') or 'unknown'}; tool: {data.get('tool') or 'unknown'}")]
+    lines += _source_evidence(data, row['id'], after)
+    local = data.get('semantic')
+    if local:
+        status = local['status']
+        if status == 'requested' and row['review_state'] not in ('pending', 'recorded'):
+            status = 'cancelled'
+        lines.append(f"Local semantic review: {status}" + (
+            " (ambiguous additions, unsupported text or size limit)" if status == "skipped" else ""))
     where: dict[str, int] = {}
     model = _recorded_lines(after, row['id'])
     if found:
@@ -302,7 +378,7 @@ def detail(change_id: str, restoring: bool = False) -> str:
     with storage.connection() as db:
         findings = db.execute('SELECT * FROM findings WHERE change_id=? ORDER BY id', (row['id'],)).fetchall()
     lines += [f"F{f['id']} [{f['severity']}, {f['status']}] "
-              + (f"line {where[f['flag_id']]}: " if f['flag_id'] in where else '') + printable(f['reason']) for f in findings]
+              + (f"line {where[f['flag_id']]}: " if f['flag_id'] in where else '') + _reason(f['reason']) for f in findings]
     try:
         _check_current(row)
     except StoreError:
@@ -411,7 +487,13 @@ def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
     limits = list(_recorded_limits(text, ids).values())
     where = {flag: [n] for flag, n in finding_lines(text, limits).items()}
+    if any(flag.startswith('local-') for flag in ids):
+        from .semantic import matches
+
+        where.update(matches(text, ids))
     for flag_id in ids:
+        if flag_id.startswith('local-'):
+            continue
         said = judge.remembered(flag_id)
         for quoted in said.lines if said else ():
             wanted = " ".join(normalize(quoted).split())
@@ -529,6 +611,8 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     flagged: list[int] = []
     pending_limits: set[str] = set()
     kept_limits: set[str] = set()
+    pending_local: set[str] = set()
+    kept_local: set[str] = set()
     if not plan.selected:
         # Nothing chosen yet: say which of the listed lines are flagged, and warn of nothing.
         warning = ''
@@ -544,6 +628,13 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         kept_limits = set(_recorded_limits(target, pending_limits))
         if kept_limits:
             warning += f'\nWARNING: a flagged resource requirement remains pending on {label}.'
+        if any(flag.startswith('local-') for flag in pending):
+            from .semantic import matches
+
+            pending_local = set(matches(current.decode('utf-8'), pending))
+            kept_local = set(matches(target, pending_local))
+            if kept_local:
+                warning += f'\nWARNING: a local semantic finding remains pending on {label}.'
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
                   added=[{'line': n, 'text': _cleanup_line(text)}
                          for n, text in plan.added.items()],
@@ -554,13 +645,15 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         return result
     original_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), current.decode('utf-8'), kind)}
     remaining_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), target, kind)}
-    original_flags.update(pending_limits)
-    remaining_flags.update(kept_limits)
+    original_flags.update(pending_limits, pending_local)
+    remaining_flags.update(kept_limits, kept_local)
     with store_lock():
         if _pinned_digest(pin) != digest:
             raise StoreError('File changed after the cleanup preview; preview it again before applying')
         if recheck is not None:
             recheck()
+        if _recorded_ids(source.get('change'), pending=True) - pending:
+            raise StoreError('New findings arrived during cleanup; preview the change again before applying')
         with storage.connection(write=True):
             # A store used only for library scans has no metadata yet, and content copies
             # without metadata read as a damaged store.
@@ -776,7 +869,7 @@ def _recover(path: Path, target_hash: str | None, current_hash: str | None, mode
                 data = pin.read()
                 if (hashlib.sha256(data).hexdigest() if data is not None else None) != target_hash:
                     raise StoreError('File changed during recovery; inspect it and the backup')
-                fields = {'method': 'selective-removal', 'cleanup': cleanup_data, 'before_mode': mode} if cleanup_data else {}
+                fields: dict = {'method': 'selective-removal', 'cleanup': cleanup_data, 'before_mode': mode} if cleanup_data else {}
                 entry = ledger.record(path, 'restored', current_hash, data, findings=residual, **fields)
                 if entry is None:
                     raise StoreError('Could not record recovery')
@@ -787,6 +880,9 @@ def _recover(path: Path, target_hash: str | None, current_hash: str | None, mode
                     db.execute("UPDATE findings SET status='restored' WHERE change_id=?", (change_id,))
                 if cleanup_data:
                     if cleanup_data.get('change') is not None:
+                        # The worker must not reopen a reviewed change after a partial cleanup,
+                        # including a formerly unflagged one whose state stays 'recorded'.
+                        ledger.cancel_semantic(cleanup_data['change'])
                         for flag in cleanup_data['resolved_flags']:
                             db.execute("UPDATE findings SET status='restored' WHERE change_id=? AND flag_id=? AND status='pending'",
                                        (cleanup_data['change'], flag))

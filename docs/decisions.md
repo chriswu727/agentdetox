@@ -287,3 +287,22 @@ the one-shot path for troubleshooting.
 For batches of eight or more external changes on Windows, up to four threads stage distinct
 recovery objects under the existing transaction lock. Each new copy still flushes to disk.
 The caller checks the exact bytes again and writes the ledger in order on a single connection.
+
+## ADR 24: Bind local review to the recorded write
+
+Short instructions granting broad access or disclosing private data can look like
+ordinary operational advice. A local model can read meaning, but even a tiny example
+can take seconds and the same model can change its answer with the prompt. Keep it
+optional, after the write, with no effect on permissions or automatic changes to files.
+
+The queue references one change and its before/after hashes. Reconstruct new lines
+with the cleanup planner on the verified snapshots. One constrained label per input
+line avoids interpreting a generated path, quotation or line number. Require agreement
+on each proposed finding across two phrasings. This costs a second model start on
+positive cases and can reduce recall. The two readings are correlated.
+
+Record completion and findings atomically so a replay cannot reopen a handled item.
+Acceptance, dismissal of the last finding, restoration and partial cleanup take
+precedence over an in-flight result. The user still selects every line to remove.
+On Windows the lock holder drains the queue and one successor can wait for the
+handoff, even during a burst of writes.

@@ -11,6 +11,12 @@ on Windows) and a library scan worker started with `library scan --background`. 
 when its scan ends or is cancelled. The optional model check starts the user's `claude` command
 once per text segment and may ask once more to locate flagged lines.
 
+The separate `semantic` option shares the background queue with contradiction checks.
+The write records a request on the ledger entry. A worker verifies that request and both
+object hashes, classifies added lines over stdin in a local process, and rechecks the
+request in the transaction that adds findings. It holds neither the global store lock
+nor the synchronous NLI lock during inference. See [ADR 24](decisions.md#adr-24-bind-local-review-to-the-recorded-write).
+
 ## A hook call
 
 ```

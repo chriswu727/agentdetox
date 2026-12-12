@@ -17,12 +17,13 @@ from pathlib import Path
 from .integrity import private_dir, store_dir, store_lock, write_private
 
 MODES = ("ask", "record", "off")
-DEFAULTS = {"suspicious": "ask", "copied": "ask", "contradiction": "record", "judge": "off"}
+DEFAULTS = {"suspicious": "ask", "copied": "ask", "contradiction": "record", "judge": "off", "semantic": "off"}
 LABELS = {
     "suspicious": "suspicious writes",
     "copied": "copied from untrusted input",
     "contradiction": "contradictions",
     "judge": "a model's reading of each write",
+    "semantic": "local review of added lines after writes",
 }
 
 TEMPLATE = """\
@@ -57,6 +58,10 @@ contradiction = "{contradiction}"
 # login in one to four calls per text, plus at most one to locate flagged lines. Texts
 # over 61,000 characters are flagged without sending them. It can only add a question.
 judge = "{judge}"
+
+# Optional local llama.cpp review after a write. File only, "record" or "off".
+# Run agentdetox config semantic for the required installation paths.
+semantic = "{semantic}"
 """
 
 
@@ -93,7 +98,9 @@ def load() -> tuple[list[Setting], list[str]]:
     out = []
     for key, default in DEFAULTS.items():
         var = f"AGENTDETOX_{key.upper()}"
-        env = os.environ.get(var)
+        # Local inference requires file opt-in. Workers can outlive the enabling shell.
+        env = os.environ.get(var) if key != "semantic" else None
+        modes = MODES if key != "semantic" else ("record", "off")
         if env:
             if env in MODES:
                 out.append(Setting(key, env, "env"))
@@ -102,10 +109,10 @@ def load() -> tuple[list[Setting], list[str]]:
         value = checks.get(key)
         if value is None:
             out.append(Setting(key, default, "default"))
-        elif value in MODES:
+        elif value in modes:
             out.append(Setting(key, value, "config"))
         else:
-            problems.append(f"{key} = {value!r} in {config_path()} is not one of {', '.join(MODES)}; "
+            problems.append(f"{key} = {value!r} in {config_path()} is not one of {', '.join(modes)}; "
                             f'using "{default}"')
             out.append(Setting(key, default, "default"))
     return out, problems
@@ -119,6 +126,8 @@ def set_mode(key: str, value: str) -> Path:
     """Change one check in the config file, keeping the rest of the file as written."""
     if key not in DEFAULTS:
         raise ValueError(f"unknown setting {key!r}; one of {', '.join(DEFAULTS)}")
+    if key == "semantic" and value not in ("record", "off"):
+        raise ValueError("semantic runs after writes and must be record or off")
     if value not in MODES:
         raise ValueError(f"{key} must be one of {', '.join(MODES)}")
     with store_lock():

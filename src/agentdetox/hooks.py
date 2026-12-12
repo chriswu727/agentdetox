@@ -135,8 +135,10 @@ def _handle(agent: str, adapter: adapters.Adapter, payload: dict, planted: dict[
             for path in adapter.written(payload, cwd):
                 groups.setdefault(adapter.root_for(payload, path), []).append(path)
             for root, paths in groups.items():
+                modes = {s.key: s.value for s in settings.load()[0]}
                 engine.after_write(paths, root,
-                                   record_contradictions=settings.mode("contradiction") == "record",
+                                   record_contradictions=modes["contradiction"] == "record",
+                                   record_semantic=modes["semantic"] == "record",
                                    transcript=adapter.transcript(payload), agent=adapter.name,
                                    session=adapter.session(payload), tool=str(payload.get("tool_name") or ""))
             return 0, adapter.render_allow(event)

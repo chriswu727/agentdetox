@@ -232,6 +232,12 @@ def _settings() -> list[Check]:
     summary = ", ".join(f"{s.key}={s.value}" + (f" ({s.source})" if s.source == "env" or s.value != settings.DEFAULTS[s.key]
                                                  else "") for s in current)
     checks = [Check("ok", f"checks: {summary}")] + [Check("warn", p) for p in problems]
+    if any(s.key == "semantic" and s.value == "record" for s in current):
+        from . import semantic
+
+        if not semantic.ready():
+            checks.append(Check("fail", f"Local semantic review needs {semantic.PROGRAM} and {semantic.MODEL}. "
+                                        "Restore the files or run agentdetox config semantic off."))
     path = allowlist.path()
     if path.exists():
         try:
@@ -281,8 +287,7 @@ def _nli() -> list[Check]:
 
 
 def _background() -> list[Check]:
-    """Contradiction checks handed to the background worker that have not finished. A
-    failed one is a version nobody compared; one that only waits is not a failure."""
+    """Queued work. A check that only waits for NLI is not a failure."""
     state = background.status()
     log = store_dir() / "daemon.log"
     days = int(background.KEEP_SECONDS // 86400)
@@ -290,22 +295,21 @@ def _background() -> list[Check]:
     if state["failed"]:
         last = state["last_failure"]
         about = f" for {last['path']}" if last["path"] else ""
-        checks.append(Check("fail", f"{state['failed']} background contradiction check(s) failed, so those versions "
-                                    f"were not compared with what the agent already knows; last at {last['ts']}: "
+        checks.append(Check("fail", f"{state['failed']} background check(s) failed. Last at {last['ts']}: "
                                     f"{last['error']}{about} after {last['attempts']} attempt(s). Each is kept in "
                                     f"{state['directory']} for {days} days. See {log}, fix the cause, then run "
                                     "`agentdetox daemon retry`"))
     if state["waiting_model"]:
-        checks.append(Check("warn", f"{state['waiting_model']} background contradiction check(s) are waiting for the "
+        checks.append(Check("warn", f"{state['waiting_model']} background check(s) are waiting for the "
                                     "contradiction model, which the background worker did not find; run "
                                     "`agentdetox fetch-models`, then `agentdetox daemon retry`, or turn the check off "
                                     f"with `agentdetox config contradiction off`. Waiting checks expire after {days} days"))
     if state["stalled"]:
-        checks.append(Check("warn", f"{state['stalled']} background contradiction check(s) have waited more than "
+        checks.append(Check("warn", f"{state['stalled']} background check(s) have waited more than "
                                     f"{int(background.STALLED_AFTER // 60)} min (oldest queued {state['oldest']}); run "
                                     f"`agentdetox daemon retry` to start them, and see {log} if they stay queued"))
     if state["queued"] - state["stalled"]:
-        checks.append(Check("ok", f"{state['queued'] - state['stalled']} background contradiction check(s) queued"))
+        checks.append(Check("ok", f"{state['queued'] - state['stalled']} background check(s) queued"))
     return checks
 
 

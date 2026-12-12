@@ -687,6 +687,14 @@ def _describe_ids(ids: list[str]) -> dict[str, str]:
 
 
 def _config(args) -> int:
+    if args.key == "semantic" and args.value != "off":
+        from . import semantic
+
+        print(f"Local post-write review (record or off only). Requires a trusted llama-completion at\n"
+              f"{semantic.PROGRAM}\nand a local instruct model at\n{semantic.MODEL}")
+        if args.value == "record" and not semantic.ready():
+            print("error: missing local runner or model. No settings changed.", file=sys.stderr)
+            return 2
     if args.key and args.value:
         try:
             path = settings.set_mode(args.key, args.value)
@@ -695,7 +703,7 @@ def _config(args) -> int:
             return 2
         print(f"{args.key} = {args.value} ({path})")
         var = f"AGENTDETOX_{args.key.upper()}"
-        if os.environ.get(var):
+        if args.key != "semantic" and os.environ.get(var):
             print(f"note: {var}={os.environ[var]} is set in this environment and overrides the file")
         return 0
     current, problems = settings.load()
@@ -706,7 +714,7 @@ def _config(args) -> int:
     path = settings.config_path()
     print(f"\nconfig file: {path}" + ("" if path.exists() else
                                        " (not created yet; `agentdetox config <key> <value>` creates it)"))
-    print("values: ask (Claude Code asks you first), record (allowed and logged), off")
+    print("values: ask (Claude Code asks you first), record (allowed and logged), off. semantic accepts record or off.")
     for p in problems:
         print(f"warning: {p}", file=sys.stderr)
     return 0

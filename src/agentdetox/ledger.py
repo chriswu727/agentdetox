@@ -87,13 +87,17 @@ def ledger_path() -> Path:
     return store_dir() / "ledger.jsonl"
 
 
-def record(path: Path | str, origin: str, before: str | None, after: bytes | None, findings=None, **fields) -> Entry | None:
+def record(path: Path | str, origin: str, before: str | None, after: bytes | None, findings=None, *,
+           semantic: bool = False, **fields) -> Entry | None:
     """Append a change atomically; failures propagate to the fail-open hook boundary."""
     with storage.connection(write=True) as db:
         entry = Entry(time.strftime("%Y-%m-%dT%H:%M:%S"), str(path), origin, before,
                       store_object(after) if after is not None else None, **fields)
         entry.actor = entry.actor or {"you": "agent", "copied": "agent"}.get(origin, origin)
-        entry.id = storage.append_change(db, asdict(entry))
+        data = asdict(entry)
+        if semantic:
+            data["semantic"] = {"status": "requested"}
+        entry.id = storage.append_change(db, data)
         if findings:
             from .findings import finding_id
             for finding in findings:
@@ -102,6 +106,17 @@ def record(path: Path | str, origin: str, before: str | None, after: bytes | Non
             if any(f.severity in ('high', 'medium') for f in findings):
                 db.execute("UPDATE changes SET review_state='pending' WHERE id=?", (entry.id,))
         return entry
+
+
+def cancel_semantic(change: int, status: str = "cancelled") -> None:
+    """Invalidate an outstanding request without overwriting a completed result."""
+    with storage.connection(write=True) as db:
+        row = db.execute("SELECT data FROM changes WHERE id=?", (change,)).fetchone()
+        if row:
+            data = json.loads(row["data"])
+            if data.get("semantic") == {"status": "requested"}:
+                data["semantic"] = {"status": status}
+                db.execute("UPDATE changes SET data=? WHERE id=?", (json.dumps(data, ensure_ascii=False), change))
 
 
 def entries(path: str | None = None, limit: int | None = None) -> list[Entry]:

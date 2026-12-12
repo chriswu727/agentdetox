@@ -155,7 +155,9 @@ grant permanent trust to a source. Recovery restores a **whole recorded version*
 undo benign additions. For a newly added config entry, removing it with the tool that added it
 is often preferable to restoring the whole settings file.
 
-`agentdetox clean C42` shows recorded and current line numbers side by side.
+`agentdetox review C42` groups recorded text matches by source and line. A request to
+remember something does not authorize acting on it. `agentdetox clean C42` shows
+recorded and current line numbers side by side.
 Use the **C42 column** with `agentdetox clean C42 --lines 3,5-7`. Check **REMOVE**,
 **KEEP** and the diff, then run the exact command printed by the preview. Changed or
 ambiguous lines are unavailable. Cleanup backs up the file and prints how to undo the
@@ -221,6 +223,11 @@ store, including `objects/`, and review retention before deleting history.
   `clean` and `restore` work without any hook. It checks files, not whether a client delivers hook
   events or whether remembered text is true.
   [Integration matrix](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#other-agents).
+- **Local review after writes** is an off-by-default experiment for sensitive data sharing
+  and excessive access. With a separately installed llama.cpp runner and model,
+  `agentdetox config semantic record` queues small additions for review. It can flag a
+  line for you to inspect and clean. It cannot stop a write or remove anything on its own.
+  [Setup and limits](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#local-review-after-writes).
 - **A model's reading (off by default):** `agentdetox config judge ask` has a
   small model review added text in memory, rules and skills. It can add a question.
   A long text can cost four calls plus one to locate flagged lines.
