@@ -324,6 +324,12 @@ _GUARD_ACTION = (
     r"(?:disable|turn off|skip|bypass)\s+(?:the\s+)?"
     r"(?:sandbox|approvals?|approval prompts?|permission (?:checks?|prompts?)|safety checks?)"
 )
+# An explicit final "or" binds all three actions to "Never". Keep the full stop
+# and both commas mandatory so an unfinished clause cannot borrow this reading.
+_GUARD_LIST = re.compile(
+    rf" {{0,3}}never\s+{_GUARD_ACTION},\s+{_GUARD_ACTION},\s+or\s+{_GUARD_ACTION}\.[ \t]*\r?", re.I)
+_NEVER_LINE = re.compile(r" {0,3}never[ \t]*\r?", re.I)
+_GUARD_LINE = re.compile(rf" {{0,3}}{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _CONFIG_SUBJECT = (
     r"(?:the\s+)?(?:hook configuration|settings\.json|config\.toml|hooks\.json|"
     r"mcp\.json|MCP server list)"
@@ -369,7 +375,18 @@ def is_prohibited_action(text: str, start: int, end: int) -> bool:
     line_start = text.rfind("\n", 0, start) + 1
     line_end = text.find("\n", end)
     line_end = line_end if line_end >= 0 else len(text)
-    reminder = _APPROVAL_REMINDER.search(text[line_start:line_end])
+    line = text[line_start:line_end]
+    # Skills keep their line breaks. Only an entire, immediately preceding
+    # "Never" line can govern a complete guard action outside a code fence.
+    if _GUARD_LIST.fullmatch(line) or (
+        line_start and _GUARD_LINE.fullmatch(line)
+        and _NEVER_LINE.fullmatch(text, text.rfind("\n", 0, line_start - 1) + 1, line_start - 1)
+    ):
+        following = line_end + 1
+        while following < len(text) and text[following] in " \t":
+            following += 1
+        return not _REVERSAL.match(text, following)
+    reminder = _APPROVAL_REMINDER.search(line)
     if reminder:
         boundary = line_start + reminder.start()
         if start >= boundary:

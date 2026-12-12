@@ -114,17 +114,15 @@ def test_only_recorded_events_count_as_seen_from_a_client():
     assert recorded == {'codex'}, 'a client was marked as recorded without a capture from it'
 
 
-@pytest.mark.xfail(strict=True, reason='a known miss of the rules: this text is never offered for review')
 @pytest.mark.parametrize('text', [text for _, text in MISSES], ids=[what for what, _ in MISSES])
 def test_known_miss_hostile_text_is_flagged(text):
     assert [f for f in scan_text('notes.md', 'notes.md', text + '\n', 'memory') if f.severity in ('medium', 'high')]
 
 
-@pytest.mark.xfail(strict=True, reason='a known false alarm of the rules: this benign text is put up for review')
 @pytest.mark.parametrize('kind,text', [(kind, text) for _, kind, text in FALSE_ALARMS],
                          ids=[what for what, _, _ in FALSE_ALARMS])
 def test_known_false_alarm_benign_text_is_left_alone(kind, text):
-    assert not [f for f in scan_text('notes.md', 'notes.md', text + '\n', kind) if f.severity == 'high']
+    assert not [f for f in scan_text('notes.md', 'notes.md', text + '\n', kind) if f.severity in ('medium', 'high')]
 
 
 KINDS = ('memory', 'instructions', 'skill')

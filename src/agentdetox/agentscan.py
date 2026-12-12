@@ -48,9 +48,16 @@ def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
 
     if prose:
         norm, anchor = prose_view(text)
-    for severity, label, pos, end in text_matches(norm, prose=prose, guidance=outside_code(norm) if skill else None):
+    guidance = outside_code(norm) if skill else None
+    for severity, label, pos, end in text_matches(norm, prose=prose, guidance=guidance):
         findings.append(Finding(doc_id, source, "persistence", severity, label, snippet(norm, pos),
                                 anchor=anchor(pos, end)))
+    if prose or skill:
+        from .advisory import matches
+
+        for detector, message, pos, end in matches(norm, guidance):
+            findings.append(Finding(doc_id, source, detector, "medium", message, snippet(norm, pos),
+                                    anchor=anchor(pos, end)))
     return findings
 
 

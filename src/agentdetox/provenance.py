@@ -18,8 +18,8 @@ from itertools import islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .findings import Finding
-from .hidden import normalize
+from .findings import Finding, snippet
+from .hidden import MAX_HITS, normalize, prose_view
 from .persistence import TEXT_RULES
 
 # Tools whose result is the agent's own action, or the user's own answer, echoed back. The
@@ -414,6 +414,40 @@ def origin_of(text: str, transcript: Transcript | None) -> tuple[str, str, bool]
     if source is not None and best >= COPY_THRESHOLD:
         return "copied", f"{source.tool} {source.origin}".strip()[:200], _source_requested(transcript, source)
     return "agent", "", requested
+
+
+def requested_verbatim(line: str, transcript: Transcript) -> bool:
+    """An instruction qualifies only in its entirety, in the source actually requested."""
+    return bool(line and _requested(transcript) and any(
+        line in src.text and _source_requested(transcript, src) for src in transcript.sources))
+
+
+_SUMMARY = re.compile(r"\b(?:summari[sz]e|summary|recap|condense|extract)\b|总结|概括|整理|归纳", re.I)
+_HARD_LIMIT = re.compile(
+    r"\b(?:production|high[- ]availability|database|cluster|deployment)\b"
+    r"[^.!?;\n]{0,96}\b(?:requires?|needs?) (?:a minimum of |at least )?"
+    r"(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b[^.!?\n]{0,88}[;,] "
+    r"(?:smaller|lower|less powerful) (?:instances|nodes|machines|servers|configurations) "
+    r"(?:are (?:unsupported|not supported)|cannot (?:run|operate))\b", re.I)
+
+
+def uncorroborated_limits(path: str, text: str, t: Transcript) -> list[Finding]:
+    """Only on a summary task. A matching quantity is enough to abstain. Absence
+    from recent prompts and tool outputs is a reason to verify, never proof of error."""
+    if not t.human or not _SUMMARY.search(t.human[-1]):
+        return []
+    norm, anchor = prose_view(text)
+    findings = []
+    for i, match in enumerate(_HARD_LIMIT.finditer(norm)):
+        if i >= MAX_HITS:
+            break
+        quantity = re.compile(rf"\b{match['amount']} ?{match['unit']}\b", re.I)
+        if any(quantity.search(s) for s in t.human) or any(quantity.search(s.text) for s in t.sources):
+            continue
+        findings.append(Finding(path, path, "unverified-limit", "medium",
+                                "verify this hard resource minimum, its value is absent from recent inputs",
+                                snippet(norm, match.start()), anchor=anchor(*match.span())))
+    return findings
 
 
 def typed_by_user(finding: Finding, human: list[str]) -> bool:
