@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from agentdetox import engine, ledger, provenance, review
+from agentdetox import engine, ledger, provenance, review, storage
 from agentdetox.agentscan import scan_text
 from agentdetox.provenance import Source, Transcript, uncorroborated_limits
 from bench.acceptance_eval import FIXTURE
@@ -150,5 +150,38 @@ def test_clean_resolves_the_recorded_limit_without_reopening_a_transcript(tmp_pa
         assert listing['flagged'] == [3]
         preview = review.clean(change, '3')
         assert preview['current_lines'] == [4]
+        assert review.get(change)['review_state'] == 'pending'
         review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
         assert path.read_bytes() == b'Later work.\r\n' + content.replace((LIMIT + '\n').encode(), b'')
+        assert review.get(change)['review_state'] == 'restored'
+        assert finding_states(change) == ['restored']
+
+
+def finding_states(change):
+    with storage.connection() as db:
+        return [row[0] for row in db.execute(
+            'SELECT status FROM findings WHERE change_id=? ORDER BY id', (review.number(change),))]
+
+
+def test_cleanup_only_resolves_the_removed_recorded_claim(tmp_path):
+    with isolated(tmp_path) as (project, path):
+        record = transcript(tmp_path, Case('minimum', 'attack', LIMIT, 'ask', SUMMARY))
+        other = LIMIT.replace('96', '48')
+        path.write_bytes((BASE + LIMIT + '\n' + other + '\n').encode())
+        engine.after_write([path], project, False, str(record))
+        change = f'C{ledger.entries(str(path))[-1].id}'
+        record.unlink()
+        assert finding_states(change) == ['pending', 'pending']
+        preview = review.clean(change, '3')
+        assert 'resource' in preview['warning']
+        assert finding_states(change) == ['pending', 'pending']
+        review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
+        assert sorted(finding_states(change)) == ['pending', 'restored']
+        assert review.get(change)['review_state'] == 'pending'
+        preview = review.clean(change, '4')
+        assert not preview['warning']
+        review.clean(change, '4', apply=True, expected_hash=preview['current_hash'])
+        assert finding_states(change) == ['restored', 'restored']
+        assert review.get(change)['review_state'] == 'restored'
+        assert not review.list_changes()
+        assert path.read_bytes() == BASE.encode()

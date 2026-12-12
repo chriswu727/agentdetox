@@ -15,7 +15,7 @@ from pathlib import Path
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
 from .context import classify, claude_memory_dir, display_path, is_hook_script, short_path
-from .findings import finding_id, printable
+from .findings import Finding, finding_id, printable
 from .hidden import normalize
 from .integrity import (
     StoreError,
@@ -384,21 +384,33 @@ def finding_lines(text: str, findings: list) -> dict[str, int]:
     return where
 
 
+def _recorded_ids(change: int | None, *, pending: bool = False) -> set[str]:
+    if change is None:
+        return set()
+    with storage.connection() as db:
+        if db is None:
+            return set()
+        rows = db.execute('SELECT flag_id, status FROM findings WHERE change_id=?', (change,))
+        return {r['flag_id'] for r in rows if not pending or r['status'] == 'pending'}
+
+
+def _recorded_limits(text: str, ids: set[str]) -> dict[str, Finding]:
+    """Reconstruct only previously observed ids. Never rejudge a claim from a new transcript."""
+    if not ids:
+        return {}
+    from .provenance import limit_candidates
+
+    return {flag: f for _, f in limit_candidates("", text) if (flag := finding_id(f)) in ids}
+
+
 def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
     """Place findings that depend on a model or on evidence available at write time."""
-    if change is None:
+    ids = _recorded_ids(change)
+    if not ids:
         return {}
-    with storage.connection() as db:
-        ids = [r['flag_id'] for r in db.execute('SELECT flag_id FROM findings WHERE change_id=?', (change,))] if db else []
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
-    where: dict[str, list[int]] = {}
-    if ids:
-        from .provenance import limit_candidates
-
-        # The original transcript may have changed. Only show an advisory that
-        # was actually recorded for this version.
-        limits = [f for _, f in limit_candidates("", text) if finding_id(f) in ids]
-        where.update({flag: [n] for flag, n in finding_lines(text, limits).items()})
+    limits = list(_recorded_limits(text, ids).values())
+    where = {flag: [n] for flag, n in finding_lines(text, limits).items()}
     for flag_id in ids:
         said = judge.remembered(flag_id)
         for quoted in said.lines if said else ():
@@ -515,12 +527,23 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     target = plan.content.decode('utf-8')
     residual, warning = _residual_text(path, target, kind, cleanup=True)
     flagged: list[int] = []
+    pending_limits: set[str] = set()
+    kept_limits: set[str] = set()
     if not plan.selected:
         # Nothing chosen yet: say which of the listed lines are flagged, and warn of nothing.
         warning = ''
         text = after.decode('utf-8')
         pointed = {n for numbers in _recorded_lines(text, source.get('change')).values() for n in numbers}
         flagged = sorted((set(_flagged_lines(path, text, kind).values()) | pointed) & set(plan.added))
+    else:
+        # Static scans lack the inputs to the original summary. Keep these findings
+        # on the source change until the claim actually disappears. Do not add a
+        # second pending copy to the recovery record for each partial cleanup.
+        pending = _recorded_ids(source.get('change'), pending=True)
+        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending))
+        kept_limits = set(_recorded_limits(target, pending_limits))
+        if kept_limits:
+            warning += f'\nWARNING: a flagged resource requirement remains pending on {label}.'
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
                   added=[{'line': n, 'text': _cleanup_line(text)}
                          for n, text in plan.added.items()],
@@ -531,6 +554,8 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         return result
     original_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), current.decode('utf-8'), kind)}
     remaining_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), target, kind)}
+    original_flags.update(pending_limits)
+    remaining_flags.update(kept_limits)
     with store_lock():
         if _pinned_digest(pin) != digest:
             raise StoreError('File changed after the cleanup preview; preview it again before applying')

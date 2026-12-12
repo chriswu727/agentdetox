@@ -272,7 +272,9 @@ class of English deployment limits that explicitly rule out smaller machines, th
 looks for the stated quantity in recent prompts and tool outputs. It asks if that value is
 missing. A matching value alone is enough to abstain. Recent inputs can be incomplete,
 irrelevant or wrong. No external lookup or model is involved. When the finding is recorded,
-cleanup can locate it later by its id without needing the old transcript.
+cleanup can locate it later by its id without needing the old transcript. Removing the
+claim closes that finding. If another recorded resource requirement remains, the preview
+identifies the original change where it is still pending.
 
 The settings, the allowlist and the snapshots are guarded like the agent's own config: an agent
 writing under `~/.agentdetox`, deleting it, or running `agentdetox allow`, `config <key> <value>`,

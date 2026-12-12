@@ -17,6 +17,8 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 - Cleanup protects old lines that a repeated block, a move or a line-ending conversion
   could make a diff present as new. Its preview identifies the exact selected copy.
+- Removing a flagged resource claim closes its recorded finding. A partial cleanup
+  warns about claims still pending on the original change.
 - Recognize explicit safety lists, a wrapped prohibition in skill prose and a quoted
   instruction that the writer expressly rejects. Keep executable content separate.
 - Cleanup refuses a selected addition when the same line occurs in a separate pre-existing
