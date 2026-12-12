@@ -132,7 +132,8 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    until reviewed. Newly added runnable settings are mentioned once and stay in review.
 4. **When you review:** inspect the diff and evidence, accept that exact version, dismiss a finding,
    remove selected added lines, or restore the version before a change. Recovery checks for newer
-   edits and backs up the current file.
+   edits and backs up the current file. If a selected addition also appears in a separate
+   pre-existing block, cleanup stops for manual review.
 
 Watched Claude context includes `CLAUDE.md`, parent instructions, auto memory, rules, skills,
 subagents, commands, output styles, hook scripts, settings and MCP config.

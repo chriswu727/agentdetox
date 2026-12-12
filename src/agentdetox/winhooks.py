@@ -104,7 +104,7 @@ def _start(address: str) -> None:
                  "from agentdetox.winhooks import serve; serve(sys.argv[5], sys.argv[6])")
     subprocess.Popen([getattr(sys, "_base_executable", sys.executable), "-I", "-S", "-c", bootstrap, root,
                       os.path.join(sys.prefix, "Lib", "site-packages"), sys.executable, sys.prefix,
-                      address, os.getcwd()], cwd=sys.base_prefix, creationflags=0x08000000,
+                      address, os.getcwd()], cwd=sys.base_prefix, env=os.environ.copy(), creationflags=0x08000000,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

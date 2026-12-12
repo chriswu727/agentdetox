@@ -45,7 +45,7 @@ def worker(tmp_path, monkeypatch, request):
     address = winhooks._address()
     code = ('import os, sys; from agentdetox import winhooks as w; '
             'w.IDLE_MS = 5000; w.serve(sys.argv[1], os.getcwd())')
-    process = subprocess.Popen([sys.executable, '-I', '-c', code, address])
+    process = subprocess.Popen([sys.executable, '-I', '-c', code, address], env=os.environ.copy())
     try:
         deadline = time.monotonic() + 10
         while winhooks.request(b'{}') is None:

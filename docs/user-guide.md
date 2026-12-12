@@ -190,7 +190,10 @@ Only the selected lines are removed. Other lines, including same-change addition
 non-conflicting later edits, retain their bytes and line endings. Replaced old text is not
 reinstated; use whole-version restore when that is the intent. Removing every line leaves an
 empty file. Cleanup refuses selected lines that were modified or removed later, and repeated
-matches when later edits make their identity ambiguous. It supports UTF-8 memory, instructions
+matches when later edits make their identity ambiguous. If an added line also occurs in a
+separate pre-existing block, cleanup refuses that selection even when the whole file still
+matches the recorded version. Identical blocks can switch places without changing any bytes.
+It supports UTF-8 memory, instructions
 and skills up to 1 MB and 10,000 lines; executable config, deleted files and symlinks require
 another recovery method. The 1 MB limit is applied before reading: a larger
 file, or a larger recorded version, is refused without being loaded, at the preview and at every

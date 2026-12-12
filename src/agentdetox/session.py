@@ -62,12 +62,6 @@ def _check(project: Path, mode: str, cwd: Path | None = None) -> str:
     # compared. One unreadable file must never be a way to switch the whole check off.
     digests: dict[str, str | None] = {}
     unread: list[tuple[str, str]] = []
-    for candidate in files:
-        try:
-            digests[str(candidate.path)] = _digest(candidate.path)
-        except OSError as error:
-            unread.append((str(candidate.path), type(error).__name__))
-    files = [candidate for candidate in files if str(candidate.path) in digests]
     later: list[tuple[ContextFile, str]] = []       # unreadable by the time it was scanned
     conflicts: list[Contradiction] = []
     background: list[tuple] = []
@@ -75,6 +69,12 @@ def _check(project: Path, mode: str, cwd: Path | None = None) -> str:
     told: set[str] = set()
     unjudged: set[str] = set()
     if first_run:
+        for candidate in files:
+            try:
+                digests[str(candidate.path)] = _digest(candidate.path)
+            except OSError as error:
+                unread.append((str(candidate.path), type(error).__name__))
+        files = [candidate for candidate in files if str(candidate.path) in digests]
         findings = [f for f in allowlist.unsuppressed(scan_context(files, later)) if f.severity == "high"]
         read, unjudged = _read_by_model([(cf, None) for cf in files if str(cf.path) not in {f.doc_id for f in findings}], later)
         all_findings = findings + read
@@ -83,9 +83,10 @@ def _check(project: Path, mode: str, cwd: Path | None = None) -> str:
         changes = [Change(str(cf.path), "added", cf.kind) for cf in files if str(cf.path) in {f.doc_id for f in all_findings}]
         trusted = [cf for cf in files if str(cf.path) not in flagged]
     else:
-        changes, all_findings = verify(files, roots)
+        changes, all_findings = verify(files, roots, observed=digests)
         by_name = {str(cf.path): cf for cf in files}
         later += [(by_name[f.doc_id], f.evidence) for f in all_findings if f.detector == UNREAD and f.doc_id in by_name]
+        files = [candidate for candidate in files if str(candidate.path) in digests]
         all_findings = [f for f in all_findings if f.detector != UNREAD]
         # A recovery can leave flagged text already present in the checkpoint, invisible to a diff scan.
         recovery_paths = review.pending_recovery_paths()
@@ -322,11 +323,15 @@ def _record_external(changes: list[Change], expected: dict[str, str | None], fla
     # checks the stored bytes before referring to them, and retries a missed read.
     if compat.WINDOWS and len(changes) >= 8:
         def stage(c: Change) -> None:
+            # Keep the pool's extra memory bounded. Larger versions go through
+            # the ordinary sequential recording path below.
+            limit = 1024 * 1024
             try:
-                data = Path(c.path).read_bytes()
+                with Path(c.path).open("rb") as file:
+                    data = file.read(limit + 1)
             except OSError:
                 return
-            if hashlib.sha256(data).hexdigest() == expected.get(c.path):
+            if len(data) <= limit and hashlib.sha256(data).hexdigest() == expected.get(c.path):
                 store_object(data)
 
         unique = {expected[c.path]: c for c in changes if expected.get(c.path)}

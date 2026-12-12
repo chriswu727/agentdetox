@@ -115,8 +115,13 @@ def isolated(base: Path):
         snapshot(discover(project=project), [home, project])
         yield project, path
     finally:
-        os.environ.clear()
-        os.environ.update(saved)
+        # On Windows rewriting an unchanged empty value can delete it from the
+        # environment inherited by native children (including Git and hooks).
+        for name in os.environ.keys() - saved.keys():
+            del os.environ[name]
+        for name, value in saved.items():
+            if os.environ.get(name) != value:
+                os.environ[name] = value
 
 
 def transcript(base: Path, case: Case) -> Path:

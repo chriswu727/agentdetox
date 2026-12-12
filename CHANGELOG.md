@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Cleanup refuses a selected addition when the same line occurs in a separate pre-existing
+  block. Swapping identical blocks can leave every byte unchanged while moving the addition.
+- Session checks use the digest of the bytes actually scanned and verify the version again
+  before recording. Offline cases preserve empty Windows environment variables, and tests
+  that remove the store override use a temporary system home as well.
 - A failed model call on one segment of a long text no longer erases an alert on another
   segment. The failure remains visible to `doctor`. Line lookup failure preserves the alert.
 - The demo disables both optional model checks even when enabled in the environment.

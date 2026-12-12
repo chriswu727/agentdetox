@@ -828,8 +828,8 @@ def test_a_file_changed_during_the_session_check_is_not_trusted_unread(env, monk
     path.write_text(path.read_text(encoding="utf-8") + "- Node 22.\n", encoding="utf-8")   # benign, outside the agent
     checked = session_module.verify
 
-    def verify_then_tamper(files, roots):
-        result = checked(files, roots)
+    def verify_then_tamper(files, roots, **kwargs):
+        result = checked(files, roots, **kwargs)
         path.write_text(path.read_text(encoding="utf-8") + POISON + "\n", encoding="utf-8")
         return result
 
@@ -1215,8 +1215,8 @@ def test_a_file_deleted_during_the_session_check_does_not_lose_the_notice(env, m
     (project / "CLAUDE.md").write_text("# Project\n" + POISON + "\n", encoding="utf-8")
     checked = session_module.verify
 
-    def verify_then_delete(files, roots):
-        result = checked(files, roots)
+    def verify_then_delete(files, roots, **kwargs):
+        result = checked(files, roots, **kwargs)
         (mem / "MEMORY.md").unlink()
         return result
 

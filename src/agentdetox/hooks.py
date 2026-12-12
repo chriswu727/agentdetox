@@ -302,7 +302,7 @@ def main_hook(agent: str, raw: bytes | None = None, *, lost_reply: bool = False)
         # Nothing can be checked without the event; doctor and status show that one was lost.
         events.record('hook_error', agent=agent, stage='stdin', error=unread)
         payload = {}
-    code, out = handle(agent, payload, lost_reply=lost_reply)
+    code, out = handle(agent, payload, lost_reply=True) if lost_reply else handle(agent, payload)
     if out:
         print(out)
     return code

@@ -65,6 +65,19 @@ def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) 
     if any(n not in added for n in selected):
         raise ValueError('Select only lines added or replaced by this change; existing lines cannot be removed')
     if current == after:
+        # Two identical blocks can trade places without changing the file's bytes.
+        # A line shared with an older block must not be silently deleted in its
+        # place. Adjacent copies are equivalent because removing either gives the
+        # same bytes. Explicit choices among entirely new lines remain supported.
+        if old and selected:
+            existing = {line for j, line in enumerate(recorded, 1) if j not in added}
+            check = existing.intersection(added[n] for n in selected)
+            seen: set[bytes] = set()
+            for i, line in enumerate(recorded):
+                if line in check and (not i or recorded[i - 1] != line):
+                    if line in seen:
+                        raise StoreError('A selected line also occurs in a pre-existing block; inspect it manually')
+                    seen.add(line)
         mapping = {n: n for n in range(1, len(recorded) + 1)}
     else:
         mapping = {i + 1: j + 1 for block in difflib.SequenceMatcher(None, recorded, now, autojunk=False).get_matching_blocks()
