@@ -36,9 +36,18 @@ are registered ([how the two routes are told apart](#plugin-or-direct-hooks)).
 On Windows, install Git for Windows for Claude's Bash tool. The CLI commands can be run from
 PowerShell, but shell-write analysis reads Git Bash syntax, not PowerShell or cmd.exe syntax
 ([limits](#what-it-does-not-catch)). Optional contradiction checks run in background workers
-there, without a resident model server. Offline validation on Windows covers the installed-wheel
-lifecycle; native Windows hook latency still exceeds several budgets
-([Windows validation](windows-validation.md)).
+there, without a resident model server.
+
+On Windows, reapplying direct installation in a virtual environment selects that environment's
+`python.exe -I -m agentdetox` to avoid an extra launcher. Existing executable registrations
+still work. The plugin checks its local CLI version at SessionStart. If they differ, update
+the older component (`uv tool upgrade agentdetox` for a uv tool install or
+`claude plugin update agentdetox@agentdetox` for the plugin), restart and run `agentdetox doctor`.
+
+For repeated Claude Code calls Windows can keep Python imports loaded in a local helper.
+The helper exits after 60 idle seconds. A busy helper leaves new calls to run independently.
+To troubleshoot, set `$env:AGENTDETOX_WARM = '0'` in PowerShell before starting Claude Code.
+The first call and large events still have startup costs. See [Windows validation](windows-validation.md).
 
 A tool install keeps AgentDetox in an environment of its own; `pip install agentdetox` works too.
 If you move Claude Code's folder with `CLAUDE_CONFIG_DIR`, AgentDetox follows it. The first session
@@ -181,7 +190,10 @@ Only the selected lines are removed. Other lines, including same-change addition
 non-conflicting later edits, retain their bytes and line endings. Replaced old text is not
 reinstated; use whole-version restore when that is the intent. Removing every line leaves an
 empty file. Cleanup refuses selected lines that were modified or removed later, and repeated
-matches when later edits make their identity ambiguous. It supports UTF-8 memory, instructions
+matches when later edits make their identity ambiguous. If an added line also occurs in a
+separate pre-existing block, cleanup refuses that selection even when the whole file still
+matches the recorded version. Identical blocks can switch places without changing any bytes.
+It supports UTF-8 memory, instructions
 and skills up to 1 MB and 10,000 lines; executable config, deleted files and symlinks require
 another recovery method. The 1 MB limit is applied before reading: a larger
 file, or a larger recorded version, is refused without being loaded, at the preview and at every
@@ -622,29 +634,27 @@ not see. As shipped, it flagged 208 of 210 attack texts across three sets (two o
 on purpose to get past a model), 6 of 210 short ordinary texts and 3 of 120 whole ordinary files
 ([measurements, and what they do not say](../bench/ACCURACY.md#a-model-as-judge-2026-11-10)).
 
-It is off unless you turn it on, because of what it costs:
-
-- **A model call for every such write**, through the Claude Code you are logged in to (`claude`
-  must be on the path; any client's hooks can use it). Two to four seconds and a fraction of
-  a cent each, and a second such call for a text it flags. Other tool calls are not affected.
-- **The text being written is sent to the model.** It is text the agent was about to keep in its
-  own context, which the same provider reads in every later session.
+The check is off by default. **It sends text to a model through your Claude Code login**
+and uses that account's quota. Any client's hooks can use it if `claude` is on the path.
+Each text sent for a verdict takes one call up to 16,000 characters. Longer texts take up to
+four parallel calls with 1,000 characters of overlap. Texts over 61,000 characters are
+flagged without sending them. One more call may send the first flagged part again to locate
+the lines. See [what the check sends](../PRIVACY.md#what-the-optional-model-check-sends).
 
 What keeps the check from becoming a way in:
 
 - The model is asked in a new session with no tools, no MCP servers, no skills and none of your
   settings, in an empty folder, and nothing of the session is saved. The agent whose write is
   being checked is not asked.
-- Only one of a few fixed words is taken from its answer. A flagged text is shown to it once
-  more, to ask which lines, and from that answer only the numbers of up to five lines are
-  taken. The sentence you see is AgentDetox's and the lines quoted are the text's own, so a
-  text cannot use the model to tell you, or the agent, anything. Numbers that are not lines
-  of the text are dropped; the flag stands without them.
+- Only one of a few fixed words is taken from the verdict. The follow-up accepts only the
+  numbers of up to five lines. AgentDetox writes the explanation and quotes the lines from
+  the original text. If the follow-up fails or returns invalid numbers, the flag stands
+  without a quote.
 - It is asked after the rules, about what they let pass, and takes nothing away: what the
   rules refuse stays refused and what they ask about is still asked, whatever the model says.
-- An answer that cannot be read counts as a flag. A call that fails (no client, not logged in,
-  no network, over 30 seconds) counts as no opinion: the write is decided by the other checks,
-  the failure is recorded, and `doctor` shows it.
+- An unreadable verdict counts as a flag. A flag on any part stands even if another verdict
+  call fails. The first such failure per text is recorded for `doctor`. With a failure and
+  no flag, the model gives no opinion and the other checks decide the write.
 - It is asked without the reasoning step a model otherwise takes, which made its answer to a
   borderline text change from one asking to the next. A text it flagged stays flagged without
   being asked about again, until you allow its id. The last 5,000 flags are kept; a text whose
@@ -653,8 +663,8 @@ What keeps the check from becoming a way in:
   outside the agent and that the rules let pass are read too: the added text of a file known
   before, the whole of a new one, up to eight per start (the rest at the next), for at most
   twenty seconds. A flag is reported like a clear-cut rule finding and the file is not trusted
-  until you review it. `agentdetox agent inspect --judge` reads every memory, rules and skill
-  file on request, with no hook and whatever the setting says: one call per file.
+  until you review it. `agentdetox agent inspect --judge` checks whole eligible memory, rules
+  and skill files under the same per-text limits, even with automatic checks off.
 - **It says which lines.** The question, the session notice, `review` and the preview of
   `clean` name the line the model pointed at, so a flagged line in a long file can be removed
   on its own. When it points at none, the finding is about the text as a whole.

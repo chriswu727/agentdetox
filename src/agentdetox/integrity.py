@@ -357,12 +357,13 @@ def _snapshot(files: list[ContextFile], roots: list[Path], expected: dict[str, s
         # Most files are unchanged at every session: their copy is already stored. Its content
         # is verified in full by the daily cleanup, not on every session.
         obj = objects / digest
-        if (previous and previous["sha256"] == digest and previous.get("mode") == mode and obj.exists()
-                and obj.stat().st_size == len(data)):
-            continue
-        store_object(data)
         if previous and previous["sha256"] == digest and previous.get("mode") == mode:
+            with contextlib.suppress(FileNotFoundError):
+                if obj.stat().st_size == len(data):
+                    continue
+            _store_object(objects, data)
             continue
+        _store_object(objects, data)
         text = data.decode("utf-8", errors="replace")
         baseline["files"][str(cf.path)] = {
             "sha256": digest,
@@ -388,10 +389,12 @@ class Change:
 UNREAD = "unread"
 
 
-def verify(files: list[ContextFile], roots: list[Path]) -> tuple[list[Change], list[Finding]]:
+def verify(files: list[ContextFile], roots: list[Path], *,
+           observed: dict[str, str | None] | None = None) -> tuple[list[Change], list[Finding]]:
     """What changed since the snapshot, and what the rules find in it. A file that cannot be
     read is reported as an `unread` finding (its evidence is the error's name) and the rest
-    are still compared: one unreadable file must not end the comparison."""
+    are still compared. When requested, return the digests of the exact bytes checked
+    in `observed` so recording can check for intervening writes without an extra pass."""
     baseline = _load_baseline()["files"]
     changes: list[Change] = []
     findings: list[Finding] = []
@@ -407,7 +410,10 @@ def verify(files: list[ContextFile], roots: list[Path]) -> tuple[list[Change], l
             findings.append(Finding(path, path, UNREAD, "low", "could not be read, so it was not compared",
                                     type(error).__name__))
             continue
-        if entry is not None and _sha(data) == entry["sha256"]:
+        digest = _sha(data)
+        if observed is not None:
+            observed[path] = digest
+        if entry is not None and digest == entry["sha256"]:
             continue
         # Hash and scan the same read; a second open can observe a different version.
         # Preserve read_text's universal-newline behavior without reopening the file.
@@ -534,11 +540,23 @@ def snapshot_digest(path: str) -> str | None:
 
 def store_object(data: bytes) -> str:
     """Keep a copy of `data` in the store, named by its hash, and return the name."""
-    private_dir(store_dir())
+    return _store_object(_object_dir(), data)
+
+
+def _object_dir() -> Path:
+    return private_dir(private_dir(store_dir()) / "objects")
+
+
+def _store_object(objects: Path, data: bytes) -> str:
+    """Use a private directory prepared for this operation. Verify each copy in full."""
     digest = _sha(data)
-    obj = private_dir(store_dir() / "objects") / digest
-    if obj.exists():
-        if _sha(obj.read_bytes()) != digest:
+    obj = objects / digest
+    try:
+        stored = obj.read_bytes()
+    except FileNotFoundError:
+        pass
+    else:
+        if stored != data:
             raise StoreError(f"Stored object {digest} is corrupt; recovery data was not overwritten")
         return digest
     fd, name = tempfile.mkstemp(prefix=".object-", dir=obj.parent)

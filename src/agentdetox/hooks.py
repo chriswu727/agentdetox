@@ -31,7 +31,7 @@ from .context import classify, layers, short_path
 from .integrity import StoreError, store_dir
 
 
-def handle(agent: str, payload: dict) -> tuple[int, str]:
+def handle(agent: str, payload: dict, *, lost_reply: bool = False) -> tuple[int, str]:
     payload = _clean(payload)
     # The command names the agent the hook was registered for; the event says which agent
     # is running it (Cursor runs the hooks in Claude Code's settings on its own events).
@@ -45,6 +45,17 @@ def handle(agent: str, payload: dict) -> tuple[int, str]:
     for key in planted:
         saved[key] = os.environ.pop(key)
     try:
+        if lost_reply:
+            events.record("hook_error", agent=adapter.name, stage="worker-reply", error="LostReply")
+            event = adapter.event(payload)
+            message = ("AgentDetox lost the reply to this check. Review changes with "
+                       "`agentdetox review` and run `agentdetox doctor`.")
+            if event == "pre":
+                decision = policy.Decision("ask" if adapter.can_ask else "deny", message)
+                return 0, adapter.render_pre(decision)
+            if event == "session":
+                return 0, adapter.render_session(message)
+            return 0, adapter.render_observation(message, str(payload.get("hook_event_name")))
         return _handle(agent, adapter, payload, planted)
     finally:
         os.environ.update(saved)
@@ -278,9 +289,10 @@ def _check_writes(adapter: adapters.Adapter, payload: dict, writes: list[engine.
                           adapter.can_ask, modes) for w in writes]
 
 
-def main_hook(agent: str) -> int:
+def main_hook(agent: str, raw: bytes | None = None, *, lost_reply: bool = False) -> int:
     # Bytes, so the event is read as UTF-8 whatever the locale (cp1252 on many Windows setups).
-    raw = sys.stdin.buffer.read()
+    if raw is None:
+        raw = sys.stdin.buffer.read()
     try:
         payload = json.loads(raw or b"{}")
         unread = "" if isinstance(payload, dict) else type(payload).__name__
@@ -290,7 +302,7 @@ def main_hook(agent: str) -> int:
         # Nothing can be checked without the event; doctor and status show that one was lost.
         events.record('hook_error', agent=agent, stage='stdin', error=unread)
         payload = {}
-    code, out = handle(agent, payload)
+    code, out = handle(agent, payload, lost_reply=True) if lost_reply else handle(agent, payload)
     if out:
         print(out)
     return code

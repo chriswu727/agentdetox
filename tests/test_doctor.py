@@ -107,6 +107,32 @@ def install_plugin(home, hooks=None, plugin="agentdetox@agentdetox"):
     (home / ".claude/plugins/installed_plugins.json").write_text(json.dumps(
         {"version": 2, "plugins": {plugin: [{"scope": "user", "installPath": str(folder), "version": "0.0.0"}]}}),
         encoding="utf-8")
+    return folder
+
+
+@pytest.mark.parametrize("version", ["0.4.1", "99.0.0", __version__])
+def test_plugin_version_is_checked_even_when_the_cli_matches_doctor(env, capsys, monkeypatch, version):
+    home, project = env
+    folder = install_plugin(home)
+    (folder / ".claude-plugin").mkdir()
+    (folder / ".claude-plugin/plugin.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+    settings = home / ".claude/settings.json"
+    settings.write_text(json.dumps({"enabledPlugins": {"agentdetox@agentdetox": True}}), encoding="utf-8")
+    exe = home / ".local/bin" / ("agentdetox.exe" if compat.WINDOWS else "agentdetox")
+    exe.parent.mkdir(parents=True)
+    exe.touch(mode=0o755)
+    checked = []
+    monkeypatch.setattr("agentdetox.doctor._version", lambda command: checked.append(command) or __version__)
+    code, out = doctor(capsys, project)
+    assert code == 0 and checked == [str(exe)], out
+    assert "every check runs twice" not in out
+    if version == __version__:
+        assert "Update the older component" not in out
+    else:
+        assert f"plugin is {version}, this CLI is {__version__}" in out
+        assert "uv tool upgrade agentdetox" in out and "claude plugin update agentdetox@agentdetox" in out
+    assert main(["install", "claude-code", "--project", str(project), "--apply"]) == 0
+    assert "hooks" not in json.loads(settings.read_text(encoding="utf-8"))
 
 
 @pytest.mark.skipif(os.name != "posix", reason="stub executable is a shell script")

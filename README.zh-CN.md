@@ -39,7 +39,8 @@ uvx agentdetox agent scan    # 只读：检查你的智能体已有的记忆、�
 - **预防：**写入记忆、规则或技能的内容如果匹配已知攻击，在落盘前被拒绝；从智能体刚读过的网页或文件里照抄来的文本会先询问你。
 - **检测：**智能体之外发生的修改（安装脚本、其他工具）会在 shell 工具结束后和下次会话开始时被发现。
 - **清理：**查看差异和文本来源，只删除你选中的行，或恢复先前版本。任何删除都会先备份。清理改的是文件，
-  不影响正在运行的会话已经读入的内容：清理后请开启新会话。
+  不影响正在运行的会话已经读入的内容。清理后请开启新会话。如果选中的新增行也出现在另一处原有段落中，
+  自动清理会停止，留给你手动核对。
 - **可选，默认关闭：**让一个小模型判断每次写入会让智能体做什么。在不参照规则写出的攻击文本上，
   它标记了 210 条中的 208 条，而规则本身只能拦住约三分之一
   （[测量与限制（英文）](bench/ACCURACY.md#a-model-as-judge-2026-11-10)）。
@@ -82,6 +83,7 @@ claude plugin install agentdetox@agentdetox
 
 插件优先使用已安装的 `agentdetox`。没有本地命令时，需要 `uvx` 从 PyPI 获取并运行插件固定的版本。
 先安装上面的 CLI，也能直接使用审核和恢复命令。
+如果本地 CLI 与插件版本不一致，会话启动时会显示两者的版本号。请更新较旧的一方并重启 Claude Code。
 
 </details>
 
@@ -103,8 +105,9 @@ agentdetox doctor
 agentdetox status
 ```
 
-Windows 上请安装 Git for Windows：shell 写入分析读取 Git Bash 语法，不支持 PowerShell 或 cmd.exe
-（[Windows 验证记录（英文）](docs/windows-validation.md)）。
+Windows 上请安装 Git for Windows。Shell 写入分析支持 Git Bash 语法，暂不支持 PowerShell 或 cmd.exe。
+Claude Code 钩子可复用一个本地 Python 进程，空闲 60 秒后退出。设置 `AGENTDETOX_WARM=0` 可关闭复用。
+[Windows 验证记录（英文）](docs/windows-validation.md)
 
 `doctor` 会报告缺失、过时或重复的钩子。首次会话先扫描已有上下文，再记录恢复检查点。
 [完整安装、升级与卸载说明（英文）→](docs/user-guide.md#install)
@@ -183,7 +186,8 @@ AgentDetox 提供检查和恢复，**不构成安全边界，也不验证事实�
   并把被标记的内容记录为审核条目，因此无需任何钩子即可使用 `clean` 和 `restore`。它检查的是文件本身，
   不代表客户端一定会触发钩子，也不判断记忆内容是否属实。[集成矩阵（英文）](docs/user-guide.md#other-agents)。
 - **模型判读（默认关闭）：**`agentdetox config judge ask` 让一个小模型读取每次写入记忆、规则和技能的新增文本，
-  判断它会让智能体做什么；它能发现规则的固定措辞漏掉的内容，并且只会增加询问，不会取消其他检查。
+  判断它会让智能体做什么。判读只能增加询问。长文本最多分四次调用，另可调用一次定位可疑行。
+  如果某一段超时，其他段发现的风险仍会提示。
   [代价与限制（英文）](docs/user-guide.md#a-models-reading-of-each-write-optional)。
 - **矛盾检测：**可选本地 NLI，因仍有误报，默认在后台记录。[配置与限制（英文）](docs/user-guide.md#contradiction-detection-experimental)。
 - **已有记忆库：**`agentdetox library scan <文件夹>` 为你指定的文件夹建立清单，

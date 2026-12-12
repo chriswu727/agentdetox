@@ -2,11 +2,14 @@
 
 AgentDetox is a command-line program that agents run as hooks. Each hook call is a new process
 that reads one event as JSON on stdin and answers on stdout. A small entry point routes hooks
-without importing the command UI. State lives in `~/.agentdetox`. Two kinds of process outlive
-a command: the background model server (or, on Windows, its job-queue workers), only when
-contradiction checks are on, and a library scan worker started with `library scan --background`,
-which exits when its scan ends or is cancelled. The optional model check starts the user's
-`claude` command for each text it asks about and waits for it.
+without importing the command UI. State lives in `~/.agentdetox`. On Windows the Claude Code
+entry point can hand an event to a local Python helper over a named pipe. Each event runs the
+same handler with fresh settings and a fresh store connection. See [ADR 23](decisions.md#adr-23-reuse-python-imports-for-windows-hooks).
+
+Other background processes include the optional contradiction model server (job-queue workers
+on Windows) and a library scan worker started with `library scan --background`. The latter exits
+when its scan ends or is cancelled. The optional model check starts the user's `claude` command
+once per text segment and may ask once more to locate flagged lines.
 
 ## A hook call
 

@@ -263,4 +263,27 @@ refusal. Trade-offs: it is off by default, because each such write costs a model
 seconds and its text leaves the machine for the user's model provider; it is a classifier
 judged on sets the same model family wrote, so its misses and false flags outside them are not
 known ([measurements](../bench/ACCURACY.md#a-model-as-judge-2026-11-10)); and a call that fails
-counts as no opinion, recorded for `doctor`, not as a refusal.
+leaves that part undecided. The first failed verdict per text is recorded for `doctor`.
+A flag in another part survives the failure and any failure to locate lines.
+
+## ADR 23: Reuse Python imports for Windows hooks
+
+Repeated interpreter and module startup cost more than the check for an ordinary shell
+command. A Windows Claude Code hook can start one idle helper on seeing a tool id. Other
+calls with matching code timestamps and sizes, interpreter, directory and environment can
+reuse those imports. The worker returns to a neutral directory between calls, drops parsed
+config and shell command caches, and exits after 60 idle seconds or a synchronous NLI load.
+It holds neither the store lock nor a database connection between calls.
+
+The local pipe rejects remote clients. Both ends check the peer's Windows login, user,
+integrity level and elevation before sending event bytes. The trust boundary is the user's
+own account. A process with the same access can already edit the store. The worker accepts
+the ordinary JSON event, with no client-supplied code, environment or import path. Calls over
+256 KiB, concurrent calls to a busy worker and failures before delivery use the one-shot
+handler. A lost reply after delivery could conceal a committed change or a paid model call.
+Record an error and ask or warn in that case, without replaying. `AGENTDETOX_WARM=0` keeps
+the one-shot path for troubleshooting.
+
+For batches of eight or more external changes on Windows, up to four threads stage distinct
+recovery objects under the existing transaction lock. Each new copy still flushes to disk.
+The caller checks the exact bytes again and writes the ledger in order on a single connection.

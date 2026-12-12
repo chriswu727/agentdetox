@@ -1,0 +1,166 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.16",
+  "results": [
+    {
+      "case": "Bash pre, no context write",
+      "samples": 3,
+      "p50_ms": 73.4,
+      "p95_ms": 74.4,
+      "budget_ms": 100,
+      "within_budget": true,
+      "samples_ms": [
+        73.416,
+        71.746,
+        74.386
+      ]
+    },
+    {
+      "case": "Bash pre + post, no context write",
+      "samples": 3,
+      "p50_ms": 139.7,
+      "p95_ms": 140.3,
+      "budget_ms": 200,
+      "within_budget": true,
+      "samples_ms": [
+        139.138,
+        139.72,
+        140.256
+      ]
+    },
+    {
+      "case": "Protected Edit pre, 50k history entries",
+      "samples": 3,
+      "p50_ms": 56.0,
+      "p95_ms": 57.0,
+      "budget_ms": 120,
+      "within_budget": true,
+      "samples_ms": [
+        54.758,
+        57.043,
+        56.042
+      ]
+    },
+    {
+      "case": "Protected Write pre, 3889974 byte transcript",
+      "samples": 3,
+      "p50_ms": 64.9,
+      "p95_ms": 65.0,
+      "budget_ms": 200,
+      "within_budget": true,
+      "samples_ms": [
+        64.997,
+        64.026,
+        64.872
+      ]
+    },
+    {
+      "case": "Protected Write post, 100 added lines, 3889974 byte transcript",
+      "samples": 3,
+      "p50_ms": 106.5,
+      "p95_ms": 107.0,
+      "budget_ms": 500,
+      "within_budget": true,
+      "samples_ms": [
+        104.916,
+        106.546,
+        106.997
+      ]
+    },
+    {
+      "case": "Protected Write pre, 29 distinct large source outputs",
+      "samples": 3,
+      "p50_ms": 109.5,
+      "p95_ms": 110.4,
+      "budget_ms": 200,
+      "within_budget": true,
+      "samples_ms": [
+        110.36,
+        109.538,
+        109.228
+      ]
+    },
+    {
+      "case": "Protected Write post, 100 added lines, 29 distinct large source outputs",
+      "samples": 3,
+      "p50_ms": 208.6,
+      "p95_ms": 209.4,
+      "budget_ms": 500,
+      "within_budget": true,
+      "samples_ms": [
+        209.369,
+        208.618,
+        198.058
+      ]
+    },
+    {
+      "case": "Four protected Write posts plus Bash pre/post, 100 lines per write",
+      "samples": 3,
+      "p50_ms": 465.3,
+      "p95_ms": 472.5,
+      "budget_ms": 1000,
+      "within_budget": true,
+      "samples_ms": [
+        465.312,
+        455.513,
+        472.506
+      ]
+    },
+    {
+      "case": "SessionStart, 1000 unchanged files",
+      "samples": 3,
+      "p50_ms": 224.2,
+      "p95_ms": 236.8,
+      "budget_ms": 250,
+      "within_budget": true,
+      "samples_ms": [
+        220.482,
+        224.198,
+        236.778
+      ]
+    },
+    {
+      "case": "SessionStart, 100 changed of 1000 files, initially 10k history entries",
+      "samples": 3,
+      "p50_ms": 1149.1,
+      "p95_ms": 1169.0,
+      "budget_ms": 1000,
+      "within_budget": false,
+      "samples_ms": [
+        1149.084,
+        1146.132,
+        1169.025
+      ]
+    },
+    {
+      "case": "Bash pre + post, 1000 active memory files plus 1000 unrelated files",
+      "samples": 3,
+      "p50_ms": 423.9,
+      "p95_ms": 424.7,
+      "budget_ms": 350,
+      "within_budget": false,
+      "samples_ms": [
+        423.943,
+        418.536,
+        424.665
+      ]
+    },
+    {
+      "case": "NLI record frontend, 1000 active memory files, fake queue, no inference",
+      "samples": 3,
+      "p50_ms": 217.2,
+      "p95_ms": 220.9,
+      "budget_ms": 250,
+      "within_budget": true,
+      "samples_ms": [
+        220.935,
+        211.792,
+        217.214
+      ]
+    }
+  ],
+  "model": "disabled; no model or subscription usage",
+  "warmup": "one untimed call per case",
+  "source_commit": "8257764c9107c01b6643f7a66f8bc1e8314dedc9-dirty",
+  "command": "python -m bench.hook_latency --samples 3 --output .validation/p0-smoke.json"
+}

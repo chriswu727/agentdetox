@@ -5,6 +5,29 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ## [Unreleased]
 
+### Fixed
+
+- Cleanup refuses a selected addition when the same line occurs in a separate pre-existing
+  block. Swapping identical blocks can leave every byte unchanged while moving the addition.
+- Session checks use the digest of the bytes actually scanned and verify the version again
+  before recording. Offline cases preserve empty Windows environment variables, and tests
+  that remove the store override use a temporary system home as well.
+- A failed model call on one segment of a long text no longer erases an alert on another
+  segment. The failure remains visible to `doctor`. Line lookup failure preserves the alert.
+- The demo disables both optional model checks even when enabled in the environment.
+  Trial users get an installation command, and inspection suggests dismissing a false
+  positive for the specific version under review.
+- The Claude Code plugin warns at session start when its local CLI has a different version.
+  Doctor checks the plugin manifest and detects a missing interpreter in direct registrations.
+
+### Performance
+
+- On Windows, Claude Code hooks can reuse Python imports over a local named pipe. The helper
+  exits after 60 seconds idle. Set `AGENTDETOX_WARM=0` to disable reuse. Direct installation
+  in a Windows virtual environment now skips the extra executable launcher.
+- Prepare the private recovery directory once per shell observation, verify every stored
+  copy, and stage independent recovery copies concurrently for large Windows session checks.
+
 ## [0.6.1] - 2026-12-01
 
 ### Security

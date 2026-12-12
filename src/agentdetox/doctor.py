@@ -200,7 +200,7 @@ def _check_claude_settings(path: Path, settings: dict, command: str) -> Check:
     except ValueError as e:
         return Check("fail", f"Claude Code: the hook command in {path} cannot be read ({e}): {command[:120]}")
     shown = " ".join(argv)
-    if len(argv) == 1 and not Path(argv[0]).exists():
+    if not Path(argv[0]).exists() and not shutil.which(argv[0]):
         return Check("fail", f"Claude Code: hook command {shown} does not exist; every tool call will report a hook error")
     try:
         hooked = _version(argv)

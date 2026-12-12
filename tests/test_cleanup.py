@@ -333,6 +333,14 @@ def test_new_file_cleanup_leaves_empty_file_and_can_be_undone(context):
     assert path.read_bytes() == POISON
 
 
+def test_cleanup_refuses_indistinguishable_old_and_new_blocks():
+    old, recorded = b'keep\nnote\nkeep\n', b'note\nkeep\nnote\nkeep\n'
+    with pytest.raises(StoreError, match='pre-existing block'):
+        cleanup.plan(old, recorded, recorded, '1')
+    # Adjacent copies give the same result regardless of which was moved.
+    assert cleanup.plan(b'note\n', b'note\nnote\n', b'note\nnote\n', '2').content == b'note\n'
+
+
 def test_cleanup_never_guesses_a_displaced_alignment():
     before = b'a\nb\nc\n'
     after = b'bad\na\nb\nc\n'

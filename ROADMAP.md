@@ -1,31 +1,46 @@
 # Roadmap
 
-Last updated 2026-12-01. Current release:
+Last updated 2026-12-12. Current release:
 [0.6.1](https://github.com/chriswu727/agentdetox/releases/tag/v0.6.1). What has shipped is in
 the [changelog](CHANGELOG.md). This file lists only open work.
 
 ## Direction
 
-AgentDetox tracks the persistent context that coding agents reload: memory, rules, skills and
-security-relevant config. Its value is a reviewable history and recoverable versions, with
-detection evidence attached to changes. Claude Code remains the primary supported agent.
+Focus first on Claude Code users who need to protect the memory, rules, skills and
+security-relevant config their agent reloads. Make it easy to stop a harmful write, see what
+changed when a write got through and undo only the harmful part.
 
-Attribution is evidence, not proof of authorship, and a change made outside the agent is worth
-reviewing but is not automatically malicious. A working command is not evidence of accurate
-detection, and an attack caught in a fixture is not evidence that installation works for a new
-user.
+## Near-term priorities
 
-## Planned, not started
+1. **Prevent harmful writes.** Test common ways instructions reach memory alongside legitimate
+   edits that look similar. Count missed writes, wrong blocks and unnecessary prompts separately.
+2. **Show the evidence.** Connect each alert to the file version, diff and reason. Distinguish
+   an observed tool call from an inferred source. An outside edit alone says little about intent.
+3. **Make targeted cleanup safe.** Test that a user can preview a removal, keep unrelated later
+   edits and recover the original bytes. Stop on conflicts. Check the model's suggested lines on
+   a fresh blind set before relying on them for cleanup
+   ([existing spot check](bench/ACCURACY.md#which-lines-2026-11-11)).
+4. **Reduce Windows latency.** Time the actual installed hook commands on native Windows,
+   including the CLI and plugin launchers. Compare P95 for routine Git Bash calls, session start
+   and concurrent writes against the [existing budgets](bench/HOOK_LATENCY.md). Check for missing
+   records and hook errors under load. Keep slow runs in the report.
+
+## First users
+
+Aim for five independent Claude Code users who still use AgentDetox after a week. Run a
+voluntary trial without telemetry. Ask participants to time a fresh install through the first
+verified hook and first successful review and recovery in a disposable project. Record where
+anyone gets stuck. Of everyone who started, report how many kept protection enabled after a
+week and how many returned to review a change. Ask for timings and counts only, keeping files
+and transcripts private.
+
+## Later work
 
 - An MCP server exposing read-only checks (scan, the review list, a change's detail), for
   clients that have no hooks.
 - A skill, so that an agent knows how to run review and cleanup when the user asks for them.
-- Lower hook latency on Windows by avoiding a new process for each hook. Seven of twelve
-  budgets are still exceeded there ([measurements](bench/HOOK_LATENCY.md)).
-- A blind test of whether the model check points at the right lines. Today only a hand spot
-  check of nine attacks exists ([details](bench/ACCURACY.md#which-lines-2026-11-11)).
 - Deciding whether the model check should be on by default. It is off because each checked
-  write costs a model call and sends its text to the user's model provider.
+  write can trigger multiple model calls and sends its text to the user's model provider.
 
 ## Detection
 

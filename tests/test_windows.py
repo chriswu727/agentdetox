@@ -12,13 +12,14 @@ import subprocess
 import sys
 import textwrap
 import time
+from pathlib import Path
 
 import pytest
 
 from agentdetox import compat, doctor, events, hooks, shell
 from agentdetox.cli import main
 from agentdetox.context import claude_memory_dir
-from agentdetox.install import hook_command
+from agentdetox.install import claude_code_settings, hook_command, install_claude_code, uninstall_claude_code
 from agentdetox.integrity import baseline_entries, is_self_hook, store_dir, store_lock, write_private
 
 # Runs before anything imports agentdetox: what a Windows interpreter lacks, and a
@@ -165,14 +166,58 @@ def test_posix_paths_are_left_alone(monkeypatch):
     assert compat.native_path("/c/x") == "/c/x"
 
 
-def test_hook_command_on_windows(windows, tmp_path, monkeypatch):
+@pytest.mark.parametrize("layout", ["base", "outside", "missing"])
+def test_hook_command_on_windows(windows, tmp_path, monkeypatch, layout):
     scripts = tmp_path / "Program Files" / "agentdetox" / "Scripts"
     scripts.mkdir(parents=True)
     (scripts / "agentdetox.exe").write_bytes(b"")
+    if layout != "missing":
+        (scripts / "python.exe").touch()
+    monkeypatch.setattr(sys, "prefix", str(tmp_path / "other" if layout == "outside" else scripts.parent))
+    monkeypatch.setattr(sys, "base_prefix", sys.prefix if layout == "base" else str(tmp_path / "base"))
     monkeypatch.setattr(sys, "executable", str(scripts / "python.exe"))
     command = hook_command("claude-code")
     assert command == f'"{scripts / "agentdetox.exe"}" hook claude-code'
     assert compat.hook_executable(command) == str(scripts / "agentdetox.exe") and is_self_hook(command)
+
+
+@pytest.mark.parametrize("agent", ["claude-code", "codex", "cursor"])
+def test_windows_venv_skips_the_launcher(windows, tmp_path, monkeypatch, agent):
+    scripts = tmp_path / "测试 venv" / "Scripts"
+    scripts.mkdir(parents=True)
+    (scripts / "agentdetox.exe").touch()
+    python = scripts / "python.exe"
+    python.touch()
+    monkeypatch.setattr(sys, "prefix", str(scripts.parent))
+    monkeypatch.setattr(sys, "executable", str(python))
+    command = hook_command(agent)
+    assert command == f'"{python}" -I -m agentdetox hook {agent}'
+    assert is_self_hook(command) and doctor.hook_program(command) == [str(python), "-I", "-m", "agentdetox"]
+
+
+def test_windows_venv_upgrade_preserves_other_hooks_and_ignores_project_modules(windows, env, monkeypatch):
+    home, project, _ = env
+    monkeypatch.setattr(sys, "prefix", str(Path(sys.executable).parent.parent))
+    monkeypatch.setattr(sys, "base_prefix", str(home / "base"))
+    monkeypatch.chdir(project)
+    monkeypatch.setenv("PYTHONPATH", str(project))
+    (project / "agentdetox.py").write_text("raise RuntimeError('loaded project module')", encoding="utf-8")
+    path = home / ".claude/settings.json"
+    original = {"model": "test", "hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "user-audit"}]}]}}
+    legacy = f'"{Path(sys.executable).with_name("agentdetox.exe")}" hook claude-code'
+    path.write_text(json.dumps(claude_code_settings(original, legacy)), encoding="utf-8")
+    before = path.read_bytes()
+    _, backup = install_claude_code(path, apply=True)
+    assert backup.read_bytes() == before
+    command = f'"{sys.executable}" -I -m agentdetox hook claude-code'
+    assert json.loads(path.read_bytes()) == claude_code_settings(original, command)
+    assert install_claude_code(path, apply=True)[1] is None
+    assert any("hooks installed and current" in check.message for check in doctor.run(project))
+    result = subprocess.run([*doctor.hook_program(command), "hook", "claude-code"],
+                            input=json.dumps({"hook_event_name": "SessionStart", "cwd": str(project)}),
+                            text=True, capture_output=True, timeout=20)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    assert uninstall_claude_code(path)[0] and json.loads(path.read_bytes()) == original
 
 
 @pytest.mark.parametrize("command,exe", [

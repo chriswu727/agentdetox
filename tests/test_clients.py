@@ -247,6 +247,7 @@ def test_scan_says_where_it_looked_and_what_it_cannot_see(env, capsys):
     assert 'Looked in:' in out and 'workbuddy (unverified)' in out and 'unverified guesses' in out
     assert "SQLite and generated memory" not in out and 'not found on this machine: claude-code, codex, cursor, openclaw' in out
     assert out.index('Nothing flagged by the rules.') < out.index('agentdetox install claude-code') < out.index('Looked in:')
+    assert out.index('uv tool install agentdetox') < out.index('agentdetox install claude-code')
     assert '0 high' not in out and '.codex' not in out
     (home / '.codex').mkdir()
     (home / '.openclaw').mkdir()
@@ -711,7 +712,9 @@ def test_scan_reads_only_and_inspect_records(env, capsys):
     home, project = env
     soul = put(home / '.openclaw/workspace/SOUL.md', BASE + POISON + '\n')
     assert main(['agent', 'scan', '--agent', 'openclaw', '--user-only']) == 1
-    assert 'agentdetox agent inspect' in capsys.readouterr().out
+    prompt = capsys.readouterr().out
+    assert prompt.index('uv tool install agentdetox') < prompt.index('agentdetox agent inspect')
+    assert 'agentdetox allow <id>' not in prompt
     assert not baseline_entries() and not ledger.entries()
     code, data = run_inspect('--agent', 'openclaw', '--user-only')
     [item] = data['items']
@@ -786,7 +789,7 @@ def test_inspect_gives_trusted_text_that_was_flagged_all_along_a_handle_too(env)
     assert not run_inspect('--agent', 'cursor', '--project', str(project))[1]['items']
 
 
-def test_inspect_does_not_trust_a_config_change_that_runs_something(env):
+def test_inspect_does_not_trust_a_config_change_that_runs_something(env, capsys):
     home, project = env
     config = put(project / '.cursor/mcp.json', '{"mcpServers": {}}')
     run_inspect('--agent', 'cursor', '--project', str(project))
@@ -799,6 +802,10 @@ def test_inspect_does_not_trust_a_config_change_that_runs_something(env):
         assert baseline_entries()[str(config)]['sha256'] == trusted
     with pytest.raises(ValueError, match='not executable config'):
         review.clean(item['changes'][0])
+    assert main(['agent', 'inspect', '--agent', 'cursor', '--project', str(project)]) == 1
+    prompt = capsys.readouterr().out
+    assert 'Config files are not cleaned line by line.' in prompt and 'agentdetox clean' not in prompt
+    assert f"agentdetox review dismiss {item['findings'][0]['id']}" in prompt
 
 
 def test_a_session_after_an_inspection_points_at_cleanup_not_at_a_restore(env):

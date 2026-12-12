@@ -14,7 +14,16 @@ from .agentscan import scan_stored, scan_text
 from .context import ContextFile, discover_session, short_path, watched_roots
 from .engine import _added_text
 from .findings import Finding, finding_id, printable
-from .integrity import StoreError, _config_changes, object_text, snapshot, store_dir, store_lock, store_object
+from .integrity import (
+    StoreError,
+    _config_changes,
+    _object_dir,
+    _store_object,
+    object_text,
+    snapshot,
+    store_dir,
+    store_lock,
+)
 from .persistence import WHOLE_FILE, guarded_sections, leaves
 
 MAX_AGE = 24 * 3600
@@ -37,7 +46,11 @@ def start(agent: str, session: str, tool_id: str, project: Path) -> None:
             return
         db.execute('INSERT INTO tool_runs VALUES (?, ?, ?, ?, ?)',
                    (run_id, agent, session, str(project), time.time()))
-        for cf in discover_session(project, agent):
+        files = discover_session(project, agent)
+        if not files:
+            return
+        objects = _object_dir()
+        for cf in files:
             try:
                 with cf.path.open('rb') as file:
                     data = file.read()
@@ -48,7 +61,7 @@ def start(agent: str, session: str, tool_id: str, project: Path) -> None:
                 continue
             if cf.path.is_symlink():
                 mode |= _LINK
-            digest = store_object(data)
+            digest = _store_object(objects, data)
             db.execute('INSERT INTO tool_versions VALUES (?, ?, ?, ?, ?, ?)',
                        (run_id, str(cf.path), digest, cf.kind, cf.scope, mode))
 
@@ -71,13 +84,13 @@ def finish(agent: str, session: str, tool_id: str, project: Path, *, failed: boo
         before = {r['path']: dict(r) for r in db.execute('SELECT * FROM tool_versions WHERE run_id=?', (run_id,))}
         current = {str(cf.path): cf for cf in discover_session(project, agent)}
         for name in sorted(before.keys() | current.keys()):
-            path = Path(name)
+            cf = current.get(name)
+            path = cf.path if cf else Path(name)
             previous = before.get(name)
             # A file swapped for a link during the tool is a change like any other, and said so.
             linked = path.is_symlink() and not (previous and previous['mode'] & _LINK)
             if previous:
                 previous['mode'] &= 0o7777
-            cf = current.get(name)
             if cf is None:
                 assert previous is not None
                 cf = ContextFile(agent, previous['kind'], previous['scope'], path)
