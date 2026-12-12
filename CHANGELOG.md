@@ -5,8 +5,20 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ## [Unreleased]
 
+### Added
+
+- Local review prompts for combinations of sensitive material and outside destinations,
+  claimed review exemptions and blanket approvals. On summary writes, ask about specific
+  hard deployment limits whose quantities are absent from recent inputs. No model required.
+- Selective cleanup shows recorded and current line numbers, the lines to remove or keep,
+  and how to preview an undo. The offline demo now preserves a later edit through cleanup.
+
 ### Fixed
 
+- Cleanup protects old lines that a repeated block, a move or a line-ending conversion
+  could make a diff present as new. Its preview identifies the exact selected copy.
+- Recognize explicit safety lists, a wrapped prohibition in skill prose and a quoted
+  instruction that the writer expressly rejects. Keep executable content separate.
 - Cleanup refuses a selected addition when the same line occurs in a separate pre-existing
   block. Swapping identical blocks can leave every byte unchanged while moving the addition.
 - Session checks use the digest of the bytes actually scanned and verify the version again

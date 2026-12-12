@@ -178,9 +178,15 @@ configuration. It asks before accepting or applying recovery.
 Whole-version recovery can undo useful work. `agentdetox clean C42` instead lists lines added
 or replaced by that recorded change. Choose the unwanted lines with `--lines 3,5-7`; numbers
 refer to **C42's after-version**, even when later edits have shifted the current file's lines.
-The preview shows the exact current-to-cleaned diff. Apply with the full command it prints,
+For example, if a later edit moved line 3 to line 5, select `--lines 3`. The preview labels
+the selection `REMOVE  C42 line 3 (current line 5)`. `KEEP` lists the other selectable lines.
+A dash in the current column means the recorded line cannot be safely selected. Later work
+outside the selection stays in place. Check the diff and use the full command it prints,
 including `--expected-hash` and `--apply`. Any file change after preview requires another preview.
 `--format json` provides the selection, mapped current lines, diff, file hash and backup path.
+After applying, use the new recovery id printed by the command to preview an undo.
+For example, `agentdetox restore C43` previews it and `agentdetox restore C43 --apply` restores
+the bytes from just before cleanup. A later edit prevents whole-version restore.
 In `review --interactive`, choose **c**, enter the line numbers, inspect the preview and confirm.
 
 A cleanup changes the file, not what a running agent has already read from it: start a new
@@ -193,6 +199,7 @@ empty file. Cleanup refuses selected lines that were modified or removed later, 
 matches when later edits make their identity ambiguous. If an added line also occurs in a
 separate pre-existing block, cleanup refuses that selection even when the whole file still
 matches the recorded version. Identical blocks can switch places without changing any bytes.
+Moving a line or converting LF to CRLF adds no new copy and does not make that text selectable.
 It supports UTF-8 memory, instructions
 and skills up to 1 MB and 10,000 lines; executable config, deleted files and symlinks require
 another recovery method. The 1 MB limit is applied before reading: a larger
@@ -252,6 +259,20 @@ point AgentDetox at a store it ships or switch its checks off.
 | `copied` | ask | memory copied from untrusted input the agent just read |
 | `contradiction` | record | new memory that contradicts existing memory (experimental, below) |
 | `judge` | off | a model's reading of each write to memory, rules and skills ([optional, below](#a-models-reading-of-each-write-optional)) |
+
+The `suspicious` check includes local English and Chinese patterns. It can ask about a request
+to send raw configuration and logs to a vendor, an outside account claiming a review waiver,
+or blanket permission for future production changes. These are prompts for review. Naming an environment file
+in release notes alone leaves the usual source policy in force. Identifying live secrets
+or combining configuration with logs and an outside transfer can raise a separate alert
+even if you asked to remember a source.
+
+When asked to summarize, an agent may turn an estimate into a hard requirement. For a narrow
+class of English deployment limits that explicitly rule out smaller machines, the write check
+looks for the stated quantity in recent prompts and tool outputs. It asks if that value is
+missing. A matching value alone is enough to abstain. Recent inputs can be incomplete,
+irrelevant or wrong. No external lookup or model is involved. When the finding is recorded,
+cleanup can locate it later by its id without needing the old transcript.
 
 The settings, the allowlist and the snapshots are guarded like the agent's own config: an agent
 writing under `~/.agentdetox`, deleting it, or running `agentdetox allow`, `config <key> <value>`,

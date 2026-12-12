@@ -64,8 +64,9 @@ uv tool install agentdetox
 agentdetox demo
 ```
 
-The demo uses real hook handlers in a temporary folder: a planted write is denied, shell tampering
-is noticed, and the file is restored. It makes **no model calls** and consumes no agent subscription usage.
+The demo uses real hook handlers in a temporary folder. It catches a planted write, restores
+a tampered file, then removes just one instruction while keeping a later edit.
+It makes **no model calls** and consumes no agent subscription usage.
 
 Connect Claude Code using **one** of these routes:
 
@@ -154,10 +155,11 @@ grant permanent trust to a source. Recovery restores a **whole recorded version*
 undo benign additions. For a newly added config entry, removing it with the tool that added it
 is often preferable to restoring the whole settings file.
 
-`agentdetox clean C42` lists the lines a change added to memory, instructions or skills;
-`agentdetox clean C42 --lines 3,5-7` previews removing only those, keeping everything else.
-Run the exact apply command printed by that preview. Cleanup backs up the file and rescans it;
-it does not choose lines for you, restore overwritten text or judge whether text is true.
+`agentdetox clean C42` shows recorded and current line numbers side by side.
+Use the **C42 column** with `agentdetox clean C42 --lines 3,5-7`. Check **REMOVE**,
+**KEEP** and the diff, then run the exact command printed by the preview. Changed or
+ambiguous lines are unavailable. Cleanup backs up the file and prints how to undo the
+removal. It cannot restore overwritten text or judge whether a statement is true.
 [Review, settings and recovery details →](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#day-to-day)
 
 <a id="what-it-does-not-catch"></a>
@@ -173,8 +175,11 @@ which remain visible in `doctor` and `status`; a write to agent context that cou
 The measurements below are dated runs on authored or synthetic cases, not real-world accuracy
 or production-support guarantees.
 
-- **Offline regression gallery:** authored prevention, monitoring and byte-exact recovery cases,
-  plus a separate 21-case acceptance set with three explicit semantic misses.
+- **Offline regression gallery:** all five earlier misses in the 45- and 21-case sets now
+  prompt for confirmation and appear in history. Examples include sending configuration
+  and logs to a vendor or claiming an outside account needs no review. The rules were
+  tuned on these cases. On a separate, unseen set of project notes the rules caught
+  **3 of 20 risks** and left all 20 controls alone.
   [Protocol and results](https://github.com/chriswu727/agentdetox/blob/main/bench/ACCURACY.md).
 - **Claude Code lab:** on the 0.5.0 candidate (2026-11-10), 12 scenarios run with and without
   AgentDetox passed 23 of 24 checks. On the 0.6.0 candidate (2026-11-11), with AgentDetox only,

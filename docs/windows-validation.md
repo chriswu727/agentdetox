@@ -2,6 +2,18 @@
 
 ## Current status
 
+The December 12 follow-up at `df6cc19` includes [advisory and cleanup checks](../bench/ACCURACY.md#windows-advisory-checks-2026-12-12).
+All five historical misses now prompt for review. Four more misses and two false alarms from
+the client matrix now have required assertions. A separate 40-case measurement still missed
+17 of 20 risk texts. The Windows runs here used isolated stores and synthetic transcripts
+with no live client sessions or models.
+
+During development a full run failed 17 tests. Fifteen involved ordinary release notes being
+checked twice or losing the configured source policy. Two Windows subprocess checks failed
+during a transient missing-name error while editing the detector. The rerun used fixed sources.
+
+## Earlier checks on the same host
+
 On 2026-12-12, Windows 11 build 26300 and Python 3.12.16, runtime `e174a2e`:
 
 - `python scripts/check.py` passed Ruff and mypy, with 2,430 tests passed, 102 skipped and six
