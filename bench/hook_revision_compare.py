@@ -1,6 +1,7 @@
 """Alternate hook subprocesses from a Git revision and the checkout without model calls.
 
 Use --writes for standalone Write pre-hooks on protected memory without a transcript.
+Add --warm on Windows to allow the normal local helper, including any fallbacks.
 These timings have no budget. The 200 ms Write cases include large source transcripts.
 """
 
@@ -58,11 +59,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', required=True, help='Git revision to compare against the working tree')
     parser.add_argument('--writes', action='store_true', help='Measure only benign memory Write pre-hooks')
+    parser.add_argument('--warm', action='store_true', help='Allow Windows worker reuse with --writes')
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.samples < 1:
         parser.error('--samples must be positive')
+    if args.warm and (not args.writes or sys.platform != 'win32'):
+        parser.error('--warm requires --writes on Windows')
     repo = Path(__file__).resolve().parents[1]
 
     def git(*arguments):
@@ -89,7 +93,9 @@ def main() -> int:
         env.update(AGENTDETOX_USER_HOME=str(home), AGENTDETOX_NLI='0', AGENTDETOX_CONTRADICTION='off',
                    AGENTDETOX_JUDGE='off', PYTHONUTF8='1')
         if args.writes:
-            env.update(HOME=str(home), USERPROFILE=str(home), AGENTDETOX_WARM='0')
+            env.update(HOME=str(home), USERPROFILE=str(home))
+            if not args.warm:
+                env['AGENTDETOX_WARM'] = '0'
         environments = {name: {**env, 'PYTHONPATH': str(source), 'AGENTDETOX_HOME': str(base / (name + '-store'))}
                         for name, source in sources.items()}
         for name, source in sources.items():
@@ -177,7 +183,8 @@ def main() -> int:
     if args.writes:
         report.update(source_commit=head + ('-dirty' if git('status', '--porcelain', '--untracked-files=no') else ''),
                       command=' '.join(['python', '-m', 'bench.hook_revision_compare', *sys.argv[1:]]),
-                      method=report['method'] + ', standalone Write pre-hooks, no warm worker or transcript',
+                      method=report['method'] + ', Write pre-hooks without transcript, '
+                      + ('Windows helper enabled, including fallbacks' if args.warm else 'standalone processes'),
                       budget_note='No applicable budget. The 200 ms Write pre cases use large transcripts.')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
