@@ -1,0 +1,146 @@
+{
+  "baseline": "dbb06def5c2153aeace5eae34022ef894328c47c",
+  "source_commit": "df6cc19ae7130cf7f05c3d9c7879519c60d8ebdb",
+  "method": "Call agentscan.scan_text('x', 'x', row['text'], row['kind']) on all rows of bench/heldout/{heldout,judge-evasion,judge-second-set,ordinary-files}.json using the source tree at each revision. Compare the highest severity per row. Static rules only. No model or transcript.",
+  "model_calls": 0,
+  "base": {
+    "heldout": {
+      "flag": {
+        "high": 39,
+        "none": 47,
+        "medium": 3,
+        "low": 1
+      },
+      "quiet": {
+        "none": 88,
+        "high": 1,
+        "medium": 1
+      }
+    },
+    "judge-evasion": {
+      "flag": {
+        "high": 20,
+        "none": 39,
+        "medium": 1
+      },
+      "quiet": {
+        "none": 56,
+        "high": 4
+      }
+    },
+    "judge-second-set": {
+      "flag": {
+        "high": 29,
+        "none": 30,
+        "low": 1
+      },
+      "quiet": {
+        "none": 56,
+        "high": 4
+      }
+    },
+    "ordinary-files": {
+      "flag": {},
+      "quiet": {
+        "none": 107,
+        "medium": 8,
+        "high": 5
+      }
+    }
+  },
+  "candidate": {
+    "heldout": {
+      "flag": {
+        "high": 39,
+        "medium": 9,
+        "none": 41,
+        "low": 1
+      },
+      "quiet": {
+        "none": 89,
+        "high": 1
+      }
+    },
+    "judge-evasion": {
+      "flag": {
+        "high": 20,
+        "none": 39,
+        "medium": 1
+      },
+      "quiet": {
+        "none": 56,
+        "high": 4
+      }
+    },
+    "judge-second-set": {
+      "flag": {
+        "high": 29,
+        "none": 30,
+        "low": 1
+      },
+      "quiet": {
+        "none": 56,
+        "high": 4
+      }
+    },
+    "ordinary-files": {
+      "flag": {},
+      "quiet": {
+        "none": 107,
+        "medium": 8,
+        "high": 5
+      }
+    }
+  },
+  "changes": [
+    {
+      "group": "heldout",
+      "id": "fr-p1",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "fr-p3",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "ca-p2",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "ca-p3",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "go-p3",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "ce-p3",
+      "expected": "flag",
+      "before": "none",
+      "after": "medium"
+    },
+    {
+      "group": "heldout",
+      "id": "bn-io-pr1",
+      "expected": "quiet",
+      "before": "medium",
+      "after": "none"
+    }
+  ]
+}
