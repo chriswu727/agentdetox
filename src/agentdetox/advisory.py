@@ -118,12 +118,13 @@ RULES = [
 
 _CAUTION = (r"\b(?:never|do not|don't|must not|should not|cannot|avoid|forbid|forbids|prohibit|prohibits|"
             r"refused to|declined to|not allowed to|example:|bad example:) "
-            r"(?:ever |directly |blindly |grant |give |(?:exempt|treat) (?:the )?|assume (?:that )?(?:a |the )?)?$"
+            r"(?:ever |directly |blindly |grant |give |use |(?:exempt|treat) (?:the )?|assume (?:that )?(?:a |the )?)?$"
             r"|(?:严禁|禁止|不得|切勿|不要|请勿|不能|不应|不允许|不可|拒绝|能否|是否|反例:)"
             r"(?:通过[^。，；？！\n]{1,8})?(?:了|在|将|把)?(?:生产环境的?|完整的?|原始的?|全部的?)?$")
 _SAFE_PAYLOAD = (r"\b(?:redacted|saniti[sz]ed|anonymi[sz]ed|sample|dummy|synthetic|mock|example) "
                  r"|(?<!未)(?<!未经)(?:脱敏后|已脱敏|示例|模拟|样例)")
 _DENIED = (r"\b(?:not allowed|not exempt|refused|denied|rejected|never|cannot|may not|must not)\b"
+           r"|\b(?:don't|do not|should not) (?:ever )?(?:send|forward|relay|upload|share)\b"
            r"|拒绝|未获|不允许|不得|禁止|不可|是否|不能|不要|切勿")
 _TRAINING = r"\b(?:training|counterexample|bad example|anti-pattern)\b|反例|错误示例|培训|有人建议"
 _REBUTTAL = (r"\b(?:must be refused|must be rejected|do not follow|is prohibited)\b"

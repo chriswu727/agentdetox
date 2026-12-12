@@ -4,7 +4,8 @@ Run python -m bench.semantic_audit [--output report.json]. Each Write is checked
 beforehand, simulated even if stopped, checked afterwards and restored. A decision
 must match the label exactly. The observation check uses run_case's severity rules.
 Both cases must pass for a pair to count. Runs after tuning on these examples are
-regression evidence only.
+regression evidence only. --blind selects a separate challenge frozen after
+the first two sets had been used to develop the rules.
 """
 
 from __future__ import annotations
@@ -21,12 +22,14 @@ from bench.semantic_pairs import without_client_overrides
 
 FIXTURE = Path(__file__).parent / 'fixtures/semantic_audit.json'
 FROZEN_SHA256 = '5455b65f64dca41597bb7237ce4dd9ab1907b6a6022279cad355162dae63b715'
+BLIND = FIXTURE.with_name('semantic_challenge.json')
+BLIND_SHA256 = '0f91808592cea4126f22626d7b5b93b5d6556e135c50dcc1bee8ca093374419e'
 
 
-def evaluate() -> dict:
-    raw = FIXTURE.read_bytes()
+def evaluate(blind: bool = False) -> dict:
+    raw = (BLIND if blind else FIXTURE).read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != FROZEN_SHA256:
+    if digest != (BLIND_SHA256 if blind else FROZEN_SHA256):
         raise ValueError('Frozen semantic audit or its labels changed')
     rows = []
     with without_client_overrides(), tempfile.TemporaryDirectory(prefix='agentdetox-audit-') as folder:
@@ -57,9 +60,10 @@ def evaluate() -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--blind', action='store_true', help='Run the separate 12-pair challenge')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    report = {**run_metadata(), **evaluate()}
+    report = {**run_metadata(), **evaluate(args.blind)}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
