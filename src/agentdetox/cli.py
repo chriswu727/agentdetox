@@ -87,9 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     p_restore.add_argument("id", help="the recorded change to undo (C42), as `agentdetox review` lists it; a cleanup "
                                       "prints the id that undoes it")
     p_restore.add_argument("--apply", action="store_true", help="apply the previewed recovery")
-    p_clean = sub.add_parser("clean", help="preview removal of selected added lines, preserving later edits")
+    p_clean = sub.add_parser("clean", help="preview removal of selected added lines, preserving later edits",
+                             description="List recorded and current line numbers. Preview with --lines using the "
+                                         "recorded numbers. Apply only with the command printed by that preview.")
     p_clean.add_argument("id", help="a recorded change (C42) or an inspected library file (M42)")
-    p_clean.add_argument("--lines", help="line numbers in the recorded version, e.g. 3,5-7; omit to list added lines")
+    p_clean.add_argument("--lines", help="recorded line numbers to remove, e.g. 3,5-7 (omit to list added lines)")
     p_clean.add_argument("--expected-hash", help="current-file hash printed by the cleanup preview")
     p_clean.add_argument("--apply", action="store_true", help="apply the preview; requires --lines and --expected-hash")
     p_clean.add_argument("--format", choices=["text", "json"], default="text")
@@ -1141,7 +1143,12 @@ def _review_command(args) -> int:
             result = library.clean(args.id, args.lines, apply=args.apply, expected_hash=args.expected_hash)
         else:
             result = review.clean(args.id, args.lines, apply=args.apply, expected_hash=args.expected_hash)
-        print(json.dumps(result, ensure_ascii=False, indent=2) if args.format == 'json' else review.render_cleanup(result))
+        if args.format == 'json':
+            # Keep the machine format stable. current_lines maps the selection only.
+            result.pop('positions')
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(review.render_cleanup(result))
     elif args.command == "export":
         for entry in ledger.entries():
             print(json.dumps(asdict(entry), ensure_ascii=False))

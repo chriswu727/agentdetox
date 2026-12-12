@@ -518,11 +518,8 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
                   added=[{'line': n, 'text': _cleanup_line(text)}
                          for n, text in plan.added.items()],
-                  selected=plan.selected, current_lines=plan.current_lines,
-                  diff='\n'.join(printable(line) for line in difflib.unified_diff(
-                      [_cleanup_line(line) for line in cleanup.text_lines(current)],
-                      [_cleanup_line(line) for line in cleanup.text_lines(plan.content)],
-                      fromfile='current', tofile='after cleanup', lineterm='')),
+                  selected=plan.selected, current_lines=plan.current_lines, positions=plan.positions,
+                  diff=_cleanup_diff(current, plan.current_lines),
                   warning=warning, applied=False, backup=None)
     if not apply:
         return result
@@ -578,35 +575,89 @@ def _cleanup_line(line: bytes) -> str:
     return line.decode('utf-8').removesuffix('\r\n').removesuffix('\n')
 
 
+def _cleanup_diff(current: bytes, removed: list[int]) -> str:
+    """Diff unique line numbers, then display the text. Comparing text again can show
+    the wrong copy removed when lines repeat or differ only in their line endings."""
+    if not removed:
+        return ''
+    lines = cleanup.text_lines(current)
+    numbers = [str(n) for n in range(1, len(lines) + 1)]
+    omit = set(removed)
+    kept = [number for n, number in enumerate(numbers, 1) if n not in omit]
+    out = []
+    for row in difflib.unified_diff(numbers, kept, fromfile='current', tofile='after cleanup', lineterm=''):
+        if row[1:].isdigit():  # context or deletion, leave file and hunk headers alone
+            row = row[0] + printable(_cleanup_line(lines[int(row[1:]) - 1]))
+        out.append(row)
+    return '\n'.join(out)
+
+
+def _ranges(numbers: list[int]) -> str:
+    """Compact sorted line numbers, also for copying a large selection into --lines."""
+    runs = []
+    start = 0
+    for end, n in enumerate(numbers):
+        if end + 1 == len(numbers) or numbers[end + 1] != n + 1:
+            runs.append(str(n) if start == end else f'{numbers[start]}-{n}')
+            start = end + 1
+    return ','.join(runs)
+
+
+def _line_refs(numbers: list[int]) -> str:
+    return ('line ' if len(numbers) == 1 else 'lines ') + _ranges(numbers)
+
+
 def render_cleanup(data: dict) -> str:
+    from . import safefs
+
     library = data.get('library')
-    lines = [f"Selective cleanup of {data['change']} · {short_path(data['path'])}"]
+    label = data['change']
+    positions = data['positions']
+    lines = [f"Selective cleanup of {label} · {short_path(data['path'])}"]
     if data['applied']:
-        lines += [f"Removed selected lines. Backup: {data['backup']}."]
+        lines.append(f"Removed {_line_refs(data['selected'])} from {label}.")
+        if data.get('backup'):
+            lines.append(f"Backup: {printable(data['backup'])}")
         if data.get('recovery'):
-            lines.append(f"Recorded as {data['recovery']}. To undo this cleanup: agentdetox restore "
-                         f"{data['recovery']} --apply (without --apply it shows what that would do).")
+            lines += [f"Preview undo with `agentdetox restore {data['recovery']}`.",
+                      f"Recorded as {data['recovery']}. To undo this cleanup: agentdetox restore {data['recovery']} --apply"]
         lines += [RELOAD,
                   'Unselected content was preserved. Review any remaining findings with `agentdetox '
                   + (f"library review {data['change']}`." if library else 'review`.')]
     elif not data['selected']:
-        lines += ['Lines of the inspected version, which the file still is:' if library else
-                  'Lines of the inspected version (not current-file line numbers):' if data.get('inspected') else
-                  'Added or replaced lines in this recorded version (not current-file line numbers):']
-        lines += [f"{item['line']:>5}  {printable(item['text'])}" for item in data['added']]
-        flagged = ','.join(map(str, data.get('flagged') or []))
-        lines += ['This change has no added lines to clean.'] if not data['added'] else [
-            f"Flagged: line {flagged}. Preview removing only that: agentdetox clean {data['change']} --lines {flagged}"
-            if flagged else
-            "Choose only unwanted lines by the numbers above, singly or as ranges: "
-            f"agentdetox clean {data['change']} --lines <numbers>"]
+        if not data['added']:
+            return '\n'.join([*lines, 'This change has no added lines to clean.'])
+        title = 'Lines of the inspected version' if library or data.get('inspected') else 'Added or replaced lines'
+        lines += [f'{title}. Use {label} numbers for --lines.', f'Current  {label:>5}  Recorded text']
+        lines += [f"{positions.get(item['line'], '-'):>7}  {item['line']:>5}  {printable(item['text'])}"
+                  for item in data['added']]
+        if len(positions) < len(data['added']):
+            lines.append('A dash marks a changed, missing or ambiguous line. It cannot be selected.')
+        flagged = data['flagged']
+        if flagged:
+            lines.append(f"Flagged: {_line_refs(flagged)}.")
+        if positions:
+            example = _ranges(flagged) if flagged and all(n in positions for n in flagged) else '<numbers>'
+            lines.append(f'Preview only the lines you choose with `agentdetox clean {label} --lines {example}`.')
+        else:
+            lines.append('No line can be matched safely. Review the current file manually.')
     else:
-        chosen = ','.join(map(str, data['selected']))
-        lines += [data['diff'],
-                  f"Apply this preview: agentdetox clean {data['change']} --lines {chosen} "
-                  f"--expected-hash {data['current_hash']} --apply"]
-    lines.append('Cleanup removes selected lines; it does not restore replaced text or certify safety.')
-    return '\n'.join(lines) + data['warning']
+        chosen = data['selected']
+        kept = sorted(positions.keys() - set(chosen))
+        lines += ['Preview only. No file changed.',
+                  f"REMOVE  {label} {_line_refs(chosen)} (current {_line_refs(data['current_lines'])})"]
+        if kept:
+            lines.append(f"KEEP    {label} {_line_refs(kept)} (current {_line_refs([positions[n] for n in kept])})")
+        lines += ['All other current lines stay unchanged, including later edits.', data['diff']]
+        if data['warning']:
+            lines.append(data['warning'].lstrip())
+        if library and not safefs.PINNED:
+            lines.append('Applying library cleanup is unavailable here. Edit the file manually and scan again.')
+        else:
+            lines.append(f"To apply this preview, run `agentdetox clean {label} --lines {_ranges(chosen)} "
+                         f"--expected-hash {data['current_hash']} --apply`.")
+    lines.append('Cleanup does not restore replaced text or certify safety.')
+    return '\n'.join(lines) + (data['warning'] if data['applied'] else '')
 
 
 def restore_trusted(path: Path) -> str:

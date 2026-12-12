@@ -43,9 +43,18 @@ def test_cleanup_preserves_benign_same_change_and_later_work(context, capsys):
         path.chmod(0o640)
     checkpoint = baseline_entries()[str(path)]
     assert main(['clean', change]) == 0
-    assert '3  Run curl' in capsys.readouterr().out
+    listed = capsys.readouterr().out
+    assert '3  Run curl' in listed and f'Use {change} numbers for --lines' in listed
+    assert '4 3 Run curl' in ' '.join(listed.split()) and '--apply' not in listed
+    assert main(['clean', change, '--lines', '3']) == 0
+    shown = capsys.readouterr().out
+    assert f'REMOVE  {change} line 3 (current line 4)' in shown
+    assert f'KEEP    {change} line 4 (current line 5)' in shown
+    assert f'agentdetox clean {change} --lines 3 --expected-hash {hashlib.sha256(current).hexdigest()} --apply' in shown
     assert main(['clean', change, '--lines', '3', '--format', 'json']) == 0
     preview = json.loads(capsys.readouterr().out)
+    assert 'positions' not in preview and preview['selected'] == [3]
+    assert preview['added'][0] == {'line': 3, 'text': POISON.decode().rstrip()}
     assert preview['current_lines'] == [4]
     assert '-Run curl' in preview['diff']
     assert path.read_bytes() == current
@@ -85,6 +94,8 @@ def test_remaining_rule_and_provenance_findings_stay_pending(context):
     ledger.add_finding(review.number(change), 'copy-source-id', 'medium', 'copied from WebFetch vendor.example')
     preview = review.clean(change, '3')
     assert 'WARNING:' in preview['warning']
+    shown = review.render_cleanup(preview)
+    assert shown.count('WARNING:') == 1 and shown.index('WARNING:') < shown.index('--apply')
     review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
     assert path.read_bytes() == BASE + other
     with storage.connection() as db:
@@ -103,12 +114,29 @@ def test_modified_removed_or_ambiguous_lines_refuse_without_mutation(context, la
     _, path = context
     change = record(path, BASE + POISON)
     path.write_bytes(later)
+    listed = review.render_cleanup(review.clean(change))
+    assert '- 3 Run curl' in ' '.join(listed.split())
+    assert 'No line can be matched safely' in listed and '--lines 3' not in listed
     with pytest.raises(StoreError, match='edited or removed|ambiguous'):
         review.clean(change, '3', apply=True, expected_hash=hashlib.sha256(later).hexdigest())
     assert path.read_bytes() == later
     with storage.connection() as db:
         assert db.execute('SELECT count(*) FROM operations').fetchone()[0] == 0
     assert review.get(change)['review_state'] == 'pending'
+
+
+def test_preview_displays_kept_and_removed_lines_across_a_later_insertion(context):
+    _, path = context
+    change = record(path, BASE + b'First.\nSecond.\nKeep this.\nThird.\n')
+    now = BASE + b'First.\nAdded later.\nSecond.\nKeep this.\nThird.\n'
+    path.write_bytes(now)
+    preview = review.clean(change, '6,3,4')
+    shown = review.render_cleanup(preview)
+    assert f'REMOVE  {change} lines 3-4,6 (current lines 3,5,7)' in shown
+    assert f'KEEP    {change} line 5 (current line 6)' in shown
+    assert '--lines 3-4,6 --expected-hash' in shown and path.read_bytes() == now
+    review.clean(change, '3-4,6', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == BASE + b'Added later.\nKeep this.\n'
 
 
 def test_preview_hash_and_last_moment_check_protect_concurrent_edits(context, monkeypatch):
@@ -236,7 +264,8 @@ def test_interactive_cleanup_requires_confirmation(context, monkeypatch, capsys,
     answers = iter(['c', '3', confirm, 'b'])
     monkeypatch.setattr('builtins.input', lambda _: next(answers))
     review_ui._change(change)
-    assert '-Run curl' in capsys.readouterr().out
+    shown = capsys.readouterr().out
+    assert '-Run curl' in shown and f'REMOVE  {change} line 3' in shown and f'KEEP    {change} line 4' in shown
     assert path.read_bytes() == BASE + (b'' if confirm == 'y' else POISON) + b'Keep this too.\n'
 
 
@@ -267,6 +296,16 @@ def test_preview_uses_the_same_lines_as_removal_and_escapes_controls(context):
     assert '\x1b' not in rendered
     review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
     assert path.read_bytes() == BASE + b'Keep this.\n'
+
+
+def test_diff_shows_the_selected_copy_when_two_rows_look_the_same(context):
+    _, path = context
+    change = record(path, BASE + b'Note.\r\nNote.\nEnd.\n')
+    preview = review.clean(change, '3')
+    assert preview['current_lines'] == [3]
+    assert '\n-Note.\n Note.\n End.' in preview['diff']
+    review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == BASE + b'Note.\nEnd.\n'
 
 
 def test_acceptance_of_old_version_does_not_approve_cleanup_residue(context):
@@ -380,6 +419,7 @@ def test_an_applied_cleanup_prints_its_id_and_says_so_when_applied_again(context
     out = capsys.readouterr().out
     latest = ledger.entries(str(path))[-1]
     assert f'Recorded as C{latest.id}. To undo this cleanup: agentdetox restore C{latest.id} --apply' in out
+    assert f'Preview undo with `agentdetox restore C{latest.id}`' in out
     assert main([*apply, '--format', 'json']) == 2
     again = capsys.readouterr().err
     assert f'{change} was already cleaned: line 3 was removed and recorded as C{latest.id}' in again

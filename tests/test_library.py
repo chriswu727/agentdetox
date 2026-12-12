@@ -752,6 +752,8 @@ def test_applying_is_refused_where_folders_cannot_be_pinned(root, monkeypatch):
     preview = library.clean("M1", "2")
     monkeypatch.setattr(safefs, "PINNED", False)
     assert library.clean("M1", "2")["selected"] == [2]
+    shown = review.render_cleanup(preview)
+    assert "Edit the file manually and scan again" in shown and "--apply" not in shown
     with pytest.raises(StoreError, match="not supported on this system"):
         library.clean("M1", "2", apply=True, expected_hash=preview["current_hash"])
     assert path.read_bytes() == BENIGN + POISON

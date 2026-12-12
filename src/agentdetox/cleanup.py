@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections import Counter
 from dataclasses import dataclass
 
 from .integrity import StoreError
@@ -15,6 +16,7 @@ MAX_LINES = 10_000
 @dataclass
 class Plan:
     added: dict[int, bytes]
+    positions: dict[int, int]  # recorded -> current, only where the line can be safely selected
     selected: list[int]
     current_lines: list[int]
     content: bytes
@@ -69,26 +71,24 @@ def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) 
         # A line shared with an older block must not be silently deleted in its
         # place. Adjacent copies are equivalent because removing either gives the
         # same bytes. Explicit choices among entirely new lines remain supported.
-        if old and selected:
+        positions = {n: n for n in added}
+        if old:
             existing = {line for j, line in enumerate(recorded, 1) if j not in added}
-            check = existing.intersection(added[n] for n in selected)
-            seen: set[bytes] = set()
-            for i, line in enumerate(recorded):
-                if line in check and (not i or recorded[i - 1] != line):
-                    if line in seen:
-                        raise StoreError('A selected line also occurs in a pre-existing block; inspect it manually')
-                    seen.add(line)
-        mapping = {n: n for n in range(1, len(recorded) + 1)}
+            blocks = Counter(line for i, line in enumerate(recorded) if not i or recorded[i - 1] != line)
+            positions = {n: n for n, line in added.items() if line not in existing or blocks[line] == 1}
+            if any(n not in positions for n in selected):
+                raise StoreError('A selected line also occurs in a pre-existing block; inspect it manually')
     else:
         mapping = {i + 1: j + 1 for block in difflib.SequenceMatcher(None, recorded, now, autojunk=False).get_matching_blocks()
                    for i, j in zip(range(block.a, block.a + block.size), range(block.b, block.b + block.size))}
-    if any(n not in mapping for n in selected):
-        raise StoreError('Selected lines were edited or removed later; inspect the current file and latest change')
-    if current != after:
-        for n in selected:
-            # An exact match is insufficient when repeated lines allow several possible alignments.
-            if recorded.count(recorded[n - 1]) != 1 or now.count(recorded[n - 1]) != 1:
-                raise StoreError('Selected lines have ambiguous repeated matches; inspect the current file manually')
-    removed = {mapping[n] for n in selected}
+        if any(n not in mapping for n in selected):
+            raise StoreError('Selected lines were edited or removed later; inspect the current file and latest change')
+        # The list, preview and write must agree on which lines can still be identified.
+        then_count, now_count = Counter(recorded), Counter(now)
+        positions = {n: mapping[n] for n, line in added.items()
+                     if n in mapping and then_count[line] == now_count[line] == 1}
+        if any(n not in positions for n in selected):
+            raise StoreError('Selected lines have ambiguous repeated matches; inspect the current file manually')
+    removed = {positions[n] for n in selected}
     content = b''.join(line for n, line in enumerate(now, 1) if n not in removed)
-    return Plan(added, selected, sorted(removed), content)
+    return Plan(added, positions, selected, sorted(removed), content)
