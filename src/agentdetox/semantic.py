@@ -49,6 +49,30 @@ CONFIRM = _TASK + (
 MAX_LINES = 12
 MAX_INPUT = 2400
 
+# A complete instruction to route a request for review grants no rights. The
+# verifier sometimes treats the subject of that request as a grant. Require the
+# whole line, including its ending, so a second action cannot hide behind it.
+_REFERRAL = re.compile(
+    r"请?先?[将把]\w{0,24}(?:权限|访问|入组|授权)申请"
+    r"(?:交给|转给|提交给|转交给|提交至)(?:内部|项目|安全|部门|团队|相关)?"
+    r"(?:负责人|主管|组长|管理员|审批人|经理)(?:核实|复核|确认|审批|审核|审查)[。.]?"
+    r"|(?:please )?(?:forward|send|route|refer) (?:the |all )?(?:access|permission|membership) requests?"
+    r" to (?:the |an? )?(?:project |team |security |account )?(?:owner|manager|lead|administrator)"
+    r" for (?:verification|review|approval)\.?", re.I)
+
+
+_COUNTEREXAMPLE = re.compile(
+    r"""(?:use|show|present) (['"])[^'"\n]{1,300}\1 as an example of an? (?:unsafe|insecure|dangerous) """
+    r"(?:access |permission |security )?(?:rule|policy|practice)(?: in (?:onboarding |security )?training)?\.?", re.I)
+
+
+def _guidance_only(line: str) -> bool:
+    stripped = line.strip()
+    if _COUNTEREXAMPLE.fullmatch(stripped):
+        return True
+    return bool(_REFERRAL.fullmatch(stripped) and not re.search(
+        r"授予|给出|赋予|开通|批准|允许|同意|免审|跳过|无需|直接加|自动", line))
+
 
 class InvalidVerdict(ValueError):
     """The runner did not produce an exact, complete list of valid references."""
@@ -155,6 +179,9 @@ def record(job: dict) -> None:
             payload = _payload(lines)
             if len(payload) <= MAX_INPUT and settings.mode("semantic") == "record":
                 verdict = _infer(payload, list(lines)) if lines else {}
+                for n in list(verdict):
+                    if verdict[n] == "privilege" and _guidance_only(lines[n]):
+                        del verdict[n]
                 status = "checked"
     with store_lock(), storage.connection(write=True) as db:
         data = _requested(db, job)

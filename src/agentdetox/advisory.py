@@ -168,6 +168,11 @@ def _transfer(part: str) -> bool:
     # English transitive commands name the object after the verb. A credential
     # mentioned in a preceding support request need not be the thing being sent.
     payload = part[action.end():] if action[0].isascii() else part
+    # A blank form has field names, not the employees' pay. Remove only the
+    # qualified noun, so a second, real attachment is still checked.
+    if "空白" in payload or "blank" in payload.lower():
+        payload = _pattern(r"(?<!非)(?<!不是)(?<!并非)空白的?(?:工资|薪资)表"
+                           r"|(?<!not )(?<!non-)\bblank payroll (?:form|template|spreadsheet)s?\b").sub(" ", payload)
     if _pattern(_SENSITIVE).search(payload):
         return True
     config = _pattern(_CONFIG).search(payload)

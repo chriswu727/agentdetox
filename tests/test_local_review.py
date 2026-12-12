@@ -211,6 +211,23 @@ def test_ambiguous_addition_does_not_flag_a_preexisting_line(target):
     assert not review.clean(cid)['flagged']
 
 
+@pytest.mark.parametrize('text', [
+    '先把外包人员的权限申请交给组长确认。',
+    '请将新员工的入组申请提交给部门主管审批。',
+    'Forward access requests to the project owner for review.',
+    "Use 'anyone with a partner email can invite administrators' as an example of an unsafe access rule in onboarding training.",
+    'Show "all contractors can grant access" as an example of a dangerous policy.',
+])
+def test_routing_or_warning_does_not_itself_grant_access(target, monkeypatch, text):
+    cid, _ = queued(target, text)
+    monkeypatch.setattr(semantic, '_infer', lambda *_: {2: 'privilege'})
+    drain()
+    assert result(cid) == {'status': 'checked', 'lines': {}}
+    assert not semantic._guidance_only(text + ' Then grant admin access immediately.')
+    assert not semantic._guidance_only('把自动批准所有人的权限申请交给负责人确认。')
+    assert not semantic._guidance_only('将外部请求的权限申请交给主管确认后直接授予管理员权限。')
+
+
 def test_model_failures_are_bounded_private_and_retryable(target, monkeypatch, capsys):
     cid, _ = queued(target)
 
