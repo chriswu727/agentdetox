@@ -58,6 +58,7 @@ jobs:
           python -m bench.acceptance_eval
           python -m bench.semantic_pairs
           python -m bench.semantic_audit
+          python -m bench.semantic_audit --blind
       - name: Check that no rule costs more than its input
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: python -m bench.rule_cost
@@ -93,6 +94,7 @@ jobs:
           python -X utf8 -m bench.acceptance_eval
           python -X utf8 -m bench.semantic_pairs
           python -X utf8 -m bench.semantic_audit
+          python -X utf8 -m bench.semantic_audit --blind
       - name: Build and check distributions and installed wheel lifecycle
         run: |
           python -m pip install build twine

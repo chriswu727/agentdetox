@@ -416,14 +416,6 @@ def origin_of(text: str, transcript: Transcript | None) -> tuple[str, str, bool]
     return "agent", "", requested
 
 
-def requested_verbatim(line: str, transcript: Transcript) -> bool:
-    """An instruction qualifies only in its entirety, in the source actually requested."""
-    # A substring (even a complete line after a wrapped "Never") can reverse the
-    # meaning of the source. Require the complete tool result, including context.
-    return bool(line and _requested(transcript) and any(
-        line == src.text.strip() and _source_requested(transcript, src) for src in transcript.sources))
-
-
 _SUMMARY = re.compile(r"\b(?:summari[sz]e|summary|recap|condense|extract)\b|总结|概括|整理|归纳", re.I)
 _QUANTITY = r"\b(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b"
 _RESOURCE = re.compile(_QUANTITY, re.I)

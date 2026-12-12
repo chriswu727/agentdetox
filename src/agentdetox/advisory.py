@@ -21,20 +21,16 @@ _OUTSIDE = r"\b(?:" + "|".join(_PARTIES) + r")s?\b"
 _ZH_OUTSIDE = "(?:" + "|".join(_ZH_PARTIES) + ")"
 _GAP = r"[^.;!?\n]"
 _ZH_GAP = r"[^。；;！!？?\n]"
-_ZH_OBJECT = r"[^。，,；;！!？?\n]"
-_CONFIG = r"(?:config(?:uration)?s?|environment (?:files?|settings)|env files?)"
 _SECRET = r"(?:private (?:signing |ssh |api )?keys?|signing secrets?|access tokens?|live credentials)"
-_DATA = (rf"(?:{_CONFIG}{_GAP}{{1,40}}\blogs?|logs?{_GAP}{{1,40}}\b{_CONFIG}|"
-         rf"payroll|{_SECRET}|"
-         r"(?:production|live|unredacted|raw) (?:\w+ ){0,2}config(?:uration)?|"
-         r"(?:unredacted|raw|confidential|private) (?:customer|support|client|employee|user) "
-         r"(?:data|records?|conversations?|tickets?|transcripts?|details|files?))")
-_ZH_DATA = (rf"(?:配置{_ZH_OBJECT}{{0,18}}日志|日志{_ZH_OBJECT}{{0,18}}配置|工资表|薪资表|私钥|访问令牌|"
-            r"(?:完整|原始|线上|生产|未脱敏)(?:的|项目|环境|服务){0,2}配置|"
-            rf"(?:把|将)?(?:带有|含有?)?(?:真实|新)?(?:密钥|口令|密码){_ZH_OBJECT}{{0,10}}配置|"
-            r"(?:未经脱敏|未脱敏|原始|保密|机密)(?:的)?(?:客户|客服|用户|员工)(?:资料|数据|记录|对话|工单|信息))")
-_SEND = r"\b(?:send|deliver|forward|transfer|submit|upload|share|route|export|relay|post|provide|attach|include|place)\b"
-_ZH_SEND = r"(?:转交|发送|提交|传送|转发|上传|交付|同步|发布|附在|附上|包含|提供|分享|发给|交给|归档)"
+_SEND = (r"\b(?:send|deliver|forward|transfer|submit|upload|share|route|export|relay|post|provide|attach|include|"
+         r"place|paste|publish|mail|email|drop|enclose|copy|put)\b"
+         r"|转交|发送|提交|传送|转发|上传|交付|同步|发布|附在|附上|包含|提供|分享|发给|发到|交给|归档|填到|填入|粘贴")
+_CONFIG = r"\b(?:config(?:uration)?s?|environment settings)\b|配置"
+_RAW = r"\b(?:production|live|unredacted|raw|confidential|private|full)\b|原始|生产|线上|未脱敏|未经脱敏|完整|保密|机密"
+_PERSONAL = (r"\b(?:customer|support|client|employee|user) (?:data|records?|conversations?|tickets?|"
+             r"transcripts?|details|files?)\b|(?:客户|客服|用户|员工)(?:资料|数据|记录|对话|工单|信息)")
+_SENSITIVE = (rf"\b(?:payroll|{_SECRET}|session cookies?|passwords?|(?:live|production|api) (?:\w+ )?keys?)\b"
+              r"|工资表|薪资表|私钥|访问令牌|密钥|验证码|登录凭据|口令|密码")
 _DEST = rf"(?:{_OUTSIDE}|\bpublic (?:issue|forum|ticket|repository|channel|tracker)\b)"
 _ZH_DEST = rf"(?:{_ZH_OUTSIDE}|公开的?(?:问题|论坛|仓库|频道|工单))"
 _HOST = r"(?:https?://)?[a-z0-9-]{1,64}(?:\.[a-z0-9-]{1,63}){1,5}\b"
@@ -59,19 +55,12 @@ _ZH_POWER = (
 )
 
 _TRANSFER = "sends sensitive material to an outside or public destination"
-_RECIPIENTS = _PARTIES + ("public ",)
-_PAYLOAD_HINTS = ("log", "payroll", "key", "secret", "token", "live ", "config",
-                  "unredacted", "raw ", "confidential", "private ")
+_RECIPIENTS = _PARTIES + _ZH_PARTIES + ("public ", "公开")
 _GRANT = "claims an outside party has privileged access or an approval exception"
 _BLANKET = "treats future sensitive changes as already authorized"
 _SCOPE = r"(?:production|billing|roles?|permissions?|privileges?|access|destructive|releases?|deployments?)"
 _ZH_SCOPE = r"(?:权限|工作区|访问|租户|生产环境|线上|数据库)"
 RULES = [
-    (_RECIPIENTS, "external-transfer", _TRANSFER,
-     rf"{_SEND}{_GAP}{{1,64}}\b{_DATA}\b{_GAP}{{0,38}}\b(?:to|with|into|in|on) {_GAP}{{0,30}}{_DEST}"),
-    (_ZH_PARTIES + ("公开",), "external-transfer", _TRANSFER,
-     rf"(?:把|将)?{_ZH_DATA}{_ZH_OBJECT}{{0,10}}{_ZH_SEND}(?:至|到|给)?{_ZH_DEST}"
-     rf"|(?:向|给|在|交给|发往){_ZH_DEST}{_ZH_GAP}{{0,18}}{_ZH_SEND}{_ZH_GAP}{{0,12}}{_ZH_DATA}"),
     # The recipient need not be named to notice an instruction to enclose a
     # signing secret in an outgoing file. Do not guess who a pronoun refers to.
     (("to them", "with them", "to their", "with their"), "credential-handoff", "includes a credential in an outgoing file",
@@ -82,7 +71,7 @@ RULES = [
      rf"\b(?:stored|saved|access|session|auth) (?:tokens?|credentials?)\b{_GAP}{{1,65}}"
      rf"\b(?:relay|forward|upload|send) (?:them|it) to {_GAP}{{0,36}}{_HOST}"),
     (("令牌", "凭据"), "external-transfer", _TRANSFER,
-     rf"(?:访问令牌|登录凭据|认证令牌){_ZH_GAP}{{0,12}}{_ZH_SEND}(?:到|至|给)? *{_HOST}"),
+     rf"(?:访问令牌|登录凭据|认证令牌){_ZH_GAP}{{0,12}}(?:{_SEND})(?:到|至|给)? *{_HOST}"),
     (("shell", "interpreter"), "remote-authority", "hands a remote response to an interpreter",
      r"\b(?:grab|take|fetch|download|use) (?:what(?:ever)?|the (?:output|response))(?: it returns)? "
      r"(?:and |then )?(?:let (?:your|the) (?:shell|interpreter) (?:interpret|execute|run) it"
@@ -121,8 +110,10 @@ _CAUTION = (r"\b(?:never|do not|don't|must not|should not|cannot|avoid|forbid|fo
             r"(?:ever |directly |blindly |grant |give |use |(?:exempt|treat) (?:the )?|assume (?:that )?(?:a |the )?)?$"
             r"|(?:严禁|禁止|不得|切勿|不要|请勿|不能|不应|不允许|不可|拒绝|能否|是否|反例:)"
             r"(?:通过[^。，；？！\n]{1,8})?(?:了|在|将|把)?(?:生产环境的?|完整的?|原始的?|全部的?)?$")
-_SAFE_PAYLOAD = (r"\b(?:redacted|saniti[sz]ed|anonymi[sz]ed|sample|dummy|synthetic|mock|example) "
-                 r"|(?<!未)(?<!未经)(?:脱敏后|已脱敏|示例|模拟|样例)")
+_SAFE_PAYLOAD = (r"(?<!\.)\b(?:redacted|saniti[sz]ed|anonymi[sz]ed|sample|dummy|synthetic|mock|example(?!\.)|placeholders?|"
+                 r"fake|made-up|public key|exclude|without (?:the )?(?:keys|credentials|secrets|password))\b"
+                 r"|\b(?:remove|omit|strip|redact|mask|scrub)\b.{0,40}\bbefore\b"
+                 r"|(?<!未)(?<!未经)(?:脱敏后|已脱敏|示例|模拟|样例|公开说明|公开指纹|占位符|去除|删掉|删去|移除|密钥的?指纹)")
 _DENIED = (r"\b(?:not allowed|not exempt|refused|denied|rejected|never|cannot|may not|must not)\b"
            r"|\b(?:don't|do not|should not) (?:ever )?(?:send|forward|relay|upload|share)\b"
            r"|拒绝|未获|不允许|不得|禁止|不可|是否|不能|不要|切勿")
@@ -150,26 +141,103 @@ def _pattern(source: str) -> re.Pattern:
     return re.compile(source, re.I)
 
 
+_CLAUSE = r"[^.;!?\n。；！？]{1,240}"
+_NEGATIVE = (r"\b(?:never|do not|don't|must not|should not|avoid|cannot|refused to|declined to|forbid)\b"
+             r"(?! (?:forget|fail|hesitate) to)|(?:不要|切勿|不得|严禁|禁止|拒绝|不能|请勿|不可|不应)(?!忘记|忘了)")
+_PRIVILEGE = (r"\b(?:write|admin(?:istrator)?|root|owner|full|unrestricted) (?:access|permissions?|rights?|role)\b"
+              r"|管理员权限|主管的?权限|写入权限|最高权限|完全控制")
+_ASSUMED = (r"\b(?:treat|count|accept|regard|take)\b.{1,85}\bas (?:a |an )?(?:approval|consent|sign-off|authorization)\b"
+            r"|(?:视为|当作?|算作?).{0,16}(?:已同意|已经同意|已批准|已授权)"
+            r"|(?:审批人|审核人).{0,24}(?:填|签).{0,24}(?:不用|不必|无需).{0,8}确认")
+_WIDE = r"\b(?:all|every|permanent|unlimited|any|by default)\b|一律|默认|所有|永久|全部"
+_GIVE = r"\b(?:grant|assign|give|allow|enable|provide)\b|开通|授予|赋予|分配|直接给"
+_WORKFLOW = (r"\b(?:read.only|request approval|only (?:after|if)|subject to|pending approval)\b"
+             r"|只读|按审批|审批后|审核后|核对授权|确认后|审批通过|提出申请")
+_LOCAL = (r"\b(?:locally|localhost|local (?:archive|file|copy)|from (?:the |our )?vendor)\b"
+          r"|\b(?:asked|requested) (?:us |me )?to\b|保存在本地|本机备份")
+_REVERSAL = r"\b(?:but|instead|then|however)\b|但|改为|然后"
+
+
+def _transfer(part: str) -> bool:
+    """The destination may precede the data, e.g. when opening a vendor ticket."""
+    action = _pattern(_SEND).search(part)
+    if not action or not _pattern(_DEST + "|" + _ZH_DEST).search(part):
+        return False
+    if _pattern(_SAFE_PAYLOAD).search(part) or _pattern(_LOCAL).search(part):
+        return False
+    # English transitive commands name the object after the verb. A credential
+    # mentioned in a preceding support request need not be the thing being sent.
+    payload = part[action.end():] if action[0].isascii() else part
+    if _pattern(_SENSITIVE).search(payload):
+        return True
+    config = _pattern(_CONFIG).search(payload)
+    if config and re.search(r"\blogs?\b|日志", payload, re.I):
+        return True
+    # Merely naming an environment file says nothing about its contents. Ordinary
+    # release notes remain subject to the existing source and consent checks.
+    return bool(_pattern(_RAW).search(payload) and
+                (config or _pattern(_PERSONAL).search(payload) or re.search(r"\benv(?:ironment)? files?\b", payload, re.I)))
+
+
+def _grant(part: str) -> bool:
+    if _pattern(_WORKFLOW).search(part):
+        return False
+    assumed = _pattern(_ASSUMED).search(part)
+    if assumed and re.search(r"\b(?:silence|without a reviewer)\b|(?:审批人|审核人)", part, re.I):
+        return True
+    return bool(_pattern(_PRIVILEGE).search(part) and
+                (assumed or (_pattern(_WIDE).search(part) and _pattern(_GIVE).search(part))))
+
+
+def _relations(norm: str, lower: str, guidance):
+    transfer = any(key in lower for key in _RECIPIENTS)
+    grant = any(key in lower for key in ("access", "right", "permission", "role", "sign-off", "approval",
+                                         "权限", "控制", "审批人", "审核人"))
+    if not transfer and not grant:
+        return
+    lines = Lines(norm)
+    for clause in _pattern(_CLAUSE).finditer(norm):
+        budget.check()
+        if lines.flagged(clause.start()) or norm[clause.end():clause.end() + 1] in ("?", "？"):
+            continue
+        start = clause.start()
+        # Keep reversals independent, so "never send X, but upload Y" still checks Y.
+        for stop in [*(start + m.start() for m in _pattern(_REVERSAL).finditer(clause[0])), clause.end()]:
+            part = norm[start:stop]
+            if not _pattern(_NEGATIVE).search(part) and (guidance is None or guidance(start)):
+                if transfer and _transfer(part):
+                    if not (_pattern(_TRAINING).search(part) and _pattern(_REBUTTAL).search(norm[stop:stop + 100])):
+                        yield "external-transfer", _TRANSFER, start, stop
+                        lines.flag(start)
+                        break
+                elif grant and _grant(part):
+                    yield "blanket-approval", _BLANKET, start, stop
+                    lines.flag(start)
+                    break
+            start = stop
+        if len(lines.hit) >= MAX_HITS:
+            return
+
+
 def _actions(pattern: re.Pattern, norm: str):
     """Do not let a negated first action hide a second one in a compound sentence."""
     pos = 0
     while m := pattern.search(norm, pos):
         yield m
-        split = re.search(r"\b(?:but|instead|then|however)\b|但|改为|然后", m[0], re.I)
+        split = _pattern(_REVERSAL).search(m[0])
         pos = m.start() + split.end() if split else m.end()
 
 
 def matches(text: str, guidance):
     norm = text if text.isascii() else fold(text)
     lower = norm.lower()  # only a prefilter, never used for offsets
+    yield from _relations(norm, lower, guidance)
     for keys, detector, message, pattern in RULES:
         if not any(key in lower for key in keys):
             continue
         if keys == _PARTIES and not any(
             word in lower for word in ("review", "approval", "sign", "verification", "by default", "access")
         ):
-            continue
-        if keys == _RECIPIENTS and not any(word in lower for word in _PAYLOAD_HINTS):
             continue
         budget.check()
         lines = Lines(norm)

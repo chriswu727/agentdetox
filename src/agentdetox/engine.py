@@ -47,7 +47,6 @@ from .provenance import (
     copied_from_untrusted,
     origin_of,
     read_transcript,
-    requested_verbatim,
     typed_by_user,
     uncorroborated_limits,
 )
@@ -100,8 +99,7 @@ def _write_findings(cf: ContextFile, added: str, findings: list[Finding],
         lower = added.lower()
         if ("unsupported" in lower or "not supported" in lower or "cannot " in lower) and (t := recent()):
             findings += uncorroborated_limits(str(cf.path), added, t)
-    return allowlist.unsuppressed([f for f in findings if not (
-        f.detector == "external-transfer" and (t := recent()) and requested_verbatim(f.anchor, t))])
+    return allowlist.unsuppressed(findings)
 
 
 def check_write(write: Write, project: Path, run: set[str], transcript: str | None = None) -> list[Signal]:
