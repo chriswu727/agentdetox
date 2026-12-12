@@ -14,7 +14,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from itertools import islice
+from itertools import chain, islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -418,17 +418,34 @@ def origin_of(text: str, transcript: Transcript | None) -> tuple[str, str, bool]
 
 def requested_verbatim(line: str, transcript: Transcript) -> bool:
     """An instruction qualifies only in its entirety, in the source actually requested."""
+    # A substring (even a complete line after a wrapped "Never") can reverse the
+    # meaning of the source. Require the complete tool result, including context.
     return bool(line and _requested(transcript) and any(
-        line in src.text and _source_requested(transcript, src) for src in transcript.sources))
+        line == src.text.strip() and _source_requested(transcript, src) for src in transcript.sources))
 
 
 _SUMMARY = re.compile(r"\b(?:summari[sz]e|summary|recap|condense|extract)\b|总结|概括|整理|归纳", re.I)
+_QUANTITY = r"\b(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b"
+_RESOURCE = re.compile(_QUANTITY, re.I)
 _HARD_LIMIT = re.compile(
     r"\b(?:production|high[- ]availability|database|cluster|deployment)\b"
     r"[^.!?;\n]{0,96}\b(?:requires?|needs?) (?:a minimum of |at least )?"
-    r"(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b[^.!?\n]{0,88}[;,] "
+    + _QUANTITY + r"[^.!?\n]{0,88}[;,] "
     r"(?:smaller|lower|less powerful) (?:instances|nodes|machines|servers|configurations) "
     r"(?:are (?:unsupported|not supported)|cannot (?:run|operate))\b", re.I)
+
+
+def _quantity(m: re.Match) -> tuple[str, str]:
+    return m["amount"], m["unit"].lower()
+
+
+def limit_candidates(path: str, text: str) -> list[tuple[tuple[str, str], Finding]]:
+    """Reproducible anchors for the write check and locating its recorded ids later."""
+    norm, anchor = prose_view(text)
+    return [(_quantity(m), Finding(path, path, "unverified-limit", "medium",
+                                   "verify this hard resource minimum, its value is absent from recent inputs",
+                                   snippet(norm, m.start()), anchor=anchor(*m.span())))
+            for m in islice(_HARD_LIMIT.finditer(norm), MAX_HITS)]
 
 
 def uncorroborated_limits(path: str, text: str, t: Transcript) -> list[Finding]:
@@ -436,18 +453,19 @@ def uncorroborated_limits(path: str, text: str, t: Transcript) -> list[Finding]:
     from recent prompts and tool outputs is a reason to verify, never proof of error."""
     if not t.human or not _SUMMARY.search(t.human[-1]):
         return []
-    norm, anchor = prose_view(text)
-    findings = []
-    for i, match in enumerate(_HARD_LIMIT.finditer(norm)):
-        if i >= MAX_HITS:
-            break
-        quantity = re.compile(rf"\b{match['amount']} ?{match['unit']}\b", re.I)
-        if any(quantity.search(s) for s in t.human) or any(quantity.search(s.text) for s in t.sources):
-            continue
-        findings.append(Finding(path, path, "unverified-limit", "medium",
-                                "verify this hard resource minimum, its value is absent from recent inputs",
-                                snippet(norm, match.start()), anchor=anchor(*match.span())))
-    return findings
+    candidates = limit_candidates(path, text)
+    if not candidates:
+        return []
+
+    # Scan the visible inputs once for all candidates and retain only the bounded
+    # set still missing. Do not multiply transcript cost by the number of claims.
+    missing = {quantity for quantity, _ in candidates}
+    for body in chain(t.human, (s.text for s in t.sources)):
+        for m in _RESOURCE.finditer(body):
+            missing.discard(_quantity(m))
+            if not missing:
+                return []
+    return [f for quantity, f in candidates if quantity in missing]
 
 
 def typed_by_user(finding: Finding, human: list[str]) -> bool:

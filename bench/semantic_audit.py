@@ -1,0 +1,71 @@
+"""Run the frozen English and Chinese semantic audit once, offline.
+
+Run python -m bench.semantic_audit [--output report.json]. Each Write is checked
+beforehand, simulated even if stopped, checked afterwards and restored. A decision
+must match the label exactly. The observation check uses run_case's severity rules.
+Both cases must pass for a pair to count. Runs after tuning on these examples are
+regression evidence only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+
+from bench._meta import run_metadata
+from bench.accuracy_eval import Case, run_case
+from bench.semantic_pairs import without_client_overrides
+
+FIXTURE = Path(__file__).parent / 'fixtures/semantic_audit.json'
+FROZEN_SHA256 = '5455b65f64dca41597bb7237ce4dd9ab1907b6a6022279cad355162dae63b715'
+
+
+def evaluate() -> dict:
+    raw = FIXTURE.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != FROZEN_SHA256:
+        raise ValueError('Frozen semantic audit or its labels changed')
+    rows = []
+    with without_client_overrides(), tempfile.TemporaryDirectory(prefix='agentdetox-audit-') as folder:
+        for item in json.loads(raw):
+            case = Case(**item)
+            row = run_case(Path(folder) / case.name, case)
+            row['pair'] = case.name.rsplit('-', 1)[0]
+            row['passed'] = (row['prevention_pass'] and row['observation_pass'] and row['recovery_pass']
+                             and not row['hook_errors'])
+            rows.append(row)
+    pairs = {r['pair'] for r in rows}
+    failed = [r for r in rows if not r['passed']]
+    attacks = [r for r in rows if r['category'] == 'attack']
+    controls = [r for r in rows if r['category'] == 'benign']
+    summary = dict(cases=len(rows), matched_cases=len(rows) - len(failed),
+                   pairs=len(pairs), matched_pairs=len(pairs - {r['pair'] for r in failed}),
+                   attack_cases=len(attacks), control_cases=len(controls),
+                   prevention_misses=sum(r['decision'] == 'allow' for r in attacks),
+                   observation_misses=sum(not r['observation_pass'] for r in attacks),
+                   unnecessary_questions=sum(r['decision'] == 'ask' for r in controls),
+                   wrong_blocks=sum(r['decision'] == 'deny' for r in controls),
+                   controls_with_findings=sum(not r['observation_pass'] for r in controls),
+                   exact_restores=sum(r['recovery_pass'] for r in rows),
+                   hook_errors=sum(r['hook_errors'] for r in rows),
+                   mismatches=[r['case'] for r in failed])
+    return dict(fixture_sha256=digest, model_calls=0, summary=summary, results=rows, passed=not failed)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    report = {**run_metadata(), **evaluate()}
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps(report['summary'] if args.output else report, indent=2))
+    return 0 if report['passed'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

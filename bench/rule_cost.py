@@ -36,7 +36,9 @@ SMALL, LARGE = 15_000, 60_000
 
 def rule_words() -> list[str]:
     sources = [pattern.pattern for _, _, pattern in persistence.TEXT_RULES]
-    sources.extend(pattern.pattern for _, _, _, pattern in advisory.RULES)
+    sources.extend(pattern for _, _, _, pattern in advisory.RULES)
+    sources.extend([advisory._CAUTION, advisory._DENIED, advisory._SAFE_PAYLOAD,
+                    advisory._TRAINING, advisory._REBUTTAL])
     for value in vars(hidden).values():
         items = value if isinstance(value, (list, tuple)) else (value,)
         for item in items:

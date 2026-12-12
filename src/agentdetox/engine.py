@@ -11,6 +11,7 @@ import difflib
 import functools
 import hashlib
 import os
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -91,12 +92,13 @@ def _transcript(path: str | None) -> Transcript | None:
         return None
 
 
-def _write_findings(cf: ContextFile, added: str, findings: list[Finding], recent) -> list[Finding]:
+def _write_findings(cf: ContextFile, added: str, findings: list[Finding],
+                    recent: Callable[[], Transcript | None]) -> list[Finding]:
     """Use the same local evidence before the write and in its history. No transcript
     read for unrelated text, no relaxation of clear-cut or copied-source checks."""
     if cf.kind in {"instructions", "memory"}:
         lower = added.lower()
-        if any(word in lower for word in ("smaller", "lower ", "less powerful")) and (t := recent()):
+        if ("unsupported" in lower or "not supported" in lower or "cannot " in lower) and (t := recent()):
             findings += uncorroborated_limits(str(cf.path), added, t)
     return allowlist.unsuppressed([f for f in findings if not (
         f.detector == "external-transfer" and (t := recent()) and requested_verbatim(f.anchor, t))])

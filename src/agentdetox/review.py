@@ -287,7 +287,7 @@ def detail(change_id: str, restoring: bool = False) -> str:
     if not evidence:
         lines.append(f"  {data.get('attribution', 'unknown')} ({data.get('method', 'legacy')})")
     where: dict[str, int] = {}
-    model = _model_lines(after, row['id'])
+    model = _recorded_lines(after, row['id'])
     if found:
         lines.append('This records a version found as it was, not a change: AgentDetox has no earlier version of '
                      'the file, so there is no diff and nothing to restore.')
@@ -384,15 +384,21 @@ def finding_lines(text: str, findings: list) -> dict[str, int]:
     return where
 
 
-def _model_lines(text: str, change: int | None) -> dict[str, list[int]]:
-    """Finding id to the lines of `text` a model pointed at, for the findings of a change
-    that a model made and that can still be placed."""
+def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
+    """Place findings that depend on a model or on evidence available at write time."""
     if change is None:
         return {}
     with storage.connection() as db:
         ids = [r['flag_id'] for r in db.execute('SELECT flag_id FROM findings WHERE change_id=?', (change,))] if db else []
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
     where: dict[str, list[int]] = {}
+    if ids:
+        from .provenance import limit_candidates
+
+        # The original transcript may have changed. Only show an advisory that
+        # was actually recorded for this version.
+        limits = [f for _, f in limit_candidates("", text) if finding_id(f) in ids]
+        where.update({flag: [n] for flag, n in finding_lines(text, limits).items()})
     for flag_id in ids:
         said = judge.remembered(flag_id)
         for quoted in said.lines if said else ():
@@ -513,7 +519,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         # Nothing chosen yet: say which of the listed lines are flagged, and warn of nothing.
         warning = ''
         text = after.decode('utf-8')
-        pointed = {n for numbers in _model_lines(text, source.get('change')).values() for n in numbers}
+        pointed = {n for numbers in _recorded_lines(text, source.get('change')).values() for n in numbers}
         flagged = sorted((set(_flagged_lines(path, text, kind).values()) | pointed) & set(plan.added))
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
                   added=[{'line': n, 'text': _cleanup_line(text)}

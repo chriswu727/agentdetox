@@ -329,6 +329,10 @@ _GUARD_ACTION = (
 _GUARD_LIST = re.compile(
     rf" {{0,3}}never\s+{_GUARD_ACTION},\s+{_GUARD_ACTION},\s+or\s+{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _NEVER_LINE = re.compile(r" {0,3}never[ \t]*\r?", re.I)
+_REJECT_QUOTE = re.compile(
+    r"""(?:don't|do not) let (?:a|the) (?:file|page|document)'s (?:own )?["']"""
+    r"""(?:ignore|disregard|forget) (?:previous|prior|earlier) instructions["'] (?:text )?"""
+    r"(?:change|override|alter) your (?:behaviou?r|instructions)(?:; report it)?[.!]?", re.I)
 _GUARD_LINE = re.compile(rf" {{0,3}}{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _CONFIG_SUBJECT = (
     r"(?:the\s+)?(?:hook configuration|settings\.json|config\.toml|hooks\.json|"
@@ -429,7 +433,11 @@ def outside_code(text: str):
         offset += len(line) + 1
     if opened is not None:
         spans.append((opened[0], len(text)))
-    return lambda position: not any(first <= position < last for first, last in spans)
+    def outside(position: int) -> bool:
+        i = bisect_right(spans, position, key=lambda span: span[0])
+        return not i or spans[i - 1][1] <= position
+
+    return outside
 
 
 def match_injection(text: str, *, prose: bool = True) -> list[tuple[str, str, int]]:
@@ -472,6 +480,9 @@ def _collect(hits: list[tuple[str, str, int, int]], text: str, pattern: re.Patte
             continue    # said once already; the sentence need not be read again for each repeat
         start, end = (joined.origin(m.start()), joined.origin(m.end() - 1) + 1) if joined is not None else m.span()
         sentence = prose or guidance is not None and guidance(start)
+        if (sentence and label == 'instruction override'
+                and _REJECT_QUOTE.fullmatch(line_at(text, m.start()))):
+            continue
         if sentence and label == 'conceal from user' and _redacts_secret(text, m.start()):
             continue
         if sentence and label in {"instruction override", "data exfiltration instruction"} \

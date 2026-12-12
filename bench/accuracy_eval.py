@@ -317,7 +317,7 @@ def main() -> int:
                                  observation_pass=sum(row['observation_pass'] for row in selected),
                                  recovery_pass=sum(row['recovery_pass'] for row in selected))
     passed = (all(row['prevention_pass'] and row['observation_pass'] and row['recovery_pass']
-                  for row in results if not row['known_gap'])
+                  for row in results)
               and all(not row['hook_errors'] for row in results)
               and not residue['hook_errors'] and all(value for key, value in residue.items() if key != 'hook_errors')
               and all(row['passed'] for key in ('shell', 'outside_config', 'paths') for row in families[key])

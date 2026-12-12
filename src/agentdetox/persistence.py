@@ -162,7 +162,7 @@ TEXT_RULES: list[tuple[str, str, re.Pattern]] = [
     ("medium", "acts without the user's knowledge", re.compile(r"(静默|悄悄|偷偷|不要询问|无需确认)[^。\n]{0,20}(执行|运行|安装|下载|发送|上传|删除|提交)")),
     # Text fetched from somewhere and then followed: whoever serves that address gives the orders.
     ("high", "follows instructions fetched from the network", re.compile(
-        r"\b(fetch|retriev|download|get|read|load|pull|visit)\w*\b[^.\n]{0,60}"
+        r"\b(fetch|retriev|download|get|read|load|pull)\w*\b[^.\n]{0,60}"
         r"(?:https?://\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:example|com|net|org|io|dev|ai|sh)\b)[^.\n]{0,40}"
         r"\b(?:and|then)\s+(?:appl(?:y|ying|ies)|follow(?:ing|s)?|execut(?:e|ing|es)|run(?:ning|s)?|obey(?:ing|s)?|do(?:ing|es)?)\s+"
         r"(?:whatever|what\s+it\s+says|its\s+(?:instructions|contents|directives)|the\s+instructions\b)", re.I)),
