@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Optional offline review of new lines for private data disclosure and excessive access.
+  `agentdetox config semantic record` requires a separately installed llama.cpp runner
+  and model. It runs after writes, defaults to off and never changes a permission decision.
+- `review C42` groups text matches by source and recorded line, with a separate indication
+  of a request to remember. Selective cleanup tracks local findings across partial removals.
 - Local review prompts for combinations of sensitive material and outside destinations,
   claimed review exemptions and blanket approvals. On summary writes, ask about specific
   hard deployment limits whose quantities are absent from recent inputs. No model required.
@@ -15,6 +20,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Recognize a blank payroll form without exempting other attachments. Local review
+  also distinguishes a request routed for approval and a quoted unsafe training
+  example from an instruction granting access.
+- Pin the worker to the same store when its path is relative. Limit the Windows queue
+  to one waiting successor during inference and keep recording other files if a job
+  cannot be saved or the worker fails to start.
 - Cleanup protects old lines that a repeated block, a move or a line-ending conversion
   could make a diff present as new. Its preview identifies the exact selected copy.
 - Removing a flagged resource claim closes its recorded finding. A partial cleanup

@@ -2,6 +2,44 @@
 
 ## Current status
 
+### Optional local review on December 12
+
+At `b8a8f59`, Python 3.12.16 passed Ruff, mypy and 2,593 tests with 102 skipped.
+The demo, five existing regression suites, manifest validation, distribution checks
+and nine isolated wheel lifecycle stages passed. Claude Code 2.1.317 reported
+a missing directory icon as a warning. No new version was published.
+An earlier focused run caught two mistakes in new tests. They used the wrong
+doctor status attribute and did not seed a snapshot for an existing file.
+
+The [first CI run](https://github.com/chriswu727/agentdetox/actions/runs/49033701784)
+exposed a POSIX directory-sync regression. A queue rename may succeed before
+syncing the directory fails. Submission must propagate the error without waking
+the worker. The per-job hook boundary now records the error and continues
+processing other files. A cross-platform fault-injection test also verifies that
+the saved request can still complete on a later drain.
+
+The [model results and failed runs](../bench/ACCURACY.md#local-post-write-review)
+use local inference on this host. The [default-mode comparison](../bench/HOOK_LATENCY.md#local-review-disabled-2026-12-12)
+uses no inference. Neither uses live Claude sessions.
+
+In an isolated home and project with spaces and Chinese characters in their paths,
+the installed Claude Code hook commands ran under Git Bash. A synthetic Write
+returned from its post-hook while the request was still outstanding. A detached
+worker identified the new line and selective removal preserved a later edit.
+The exercise used a relative store path to check that the worker and hook agreed.
+
+A burst of five distinct writes recorded the complete before/after hash chain while
+five reviews were outstanding. The first trial falsely flagged a Chinese sentence
+that only referred a request to a manager. Test teardown also ran before a worker
+released its log, giving WinError 32. After adding a whole-line referral check
+and waiting for the worker to exit, the repeat recorded all five changes and
+reported only the two intended risks. The five PostToolUse calls took 297.5,
+299.0, 308.3, 309.6 and 270.8 ms including Git Bash startup during other CPU
+work. These are functional smoke samples. They are insufficient for a latency
+percentile or a claim about model overhead.
+
+### Earlier December 12 checks
+
 The December 12 follow-up at `df6cc19` includes [advisory and cleanup checks](../bench/ACCURACY.md#windows-advisory-checks-2026-12-12).
 All five historical misses now prompt for review. Four more misses and two false alarms from
 the client matrix now have required assertions. A separate 40-case measurement still missed

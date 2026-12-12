@@ -246,12 +246,13 @@ Pending findings, explicitly accepted versions and each file's latest record sur
 pruning. Unreferenced content objects are removed by the daily GC, or `agentdetox agent gc`.
 Quarantine backups and legacy migration files are never automatically deleted.
 
-Settings live in `~/.agentdetox/config.toml` (`agentdetox config` shows them). Each check is `ask`,
+Settings live in `~/.agentdetox/config.toml` (`agentdetox config` shows them). Most checks accept `ask`,
 `record` (the write goes through and is logged) or `off`; agents without an ask prompt record
 instead of asking. An `AGENTDETOX_<KEY>` environment variable overrides the file, except one
 that a project's own `.claude/settings.json`, `.claude/settings.local.json` or `.codex/config.toml`
 sets: the hooks ignore those and say so at session start, since a repository could otherwise
-point AgentDetox at a store it ships or switch its checks off.
+point AgentDetox at a store it ships or switch its checks off. Local post-write review
+accepts only `record` and `off` in the user config file. It has no environment override.
 
 | Key | Default | Check |
 |---|---|---|
@@ -259,6 +260,7 @@ point AgentDetox at a store it ships or switch its checks off.
 | `copied` | ask | memory copied from untrusted input the agent just read |
 | `contradiction` | record | new memory that contradicts existing memory (experimental, below) |
 | `judge` | off | a model's reading of each write to memory, rules and skills ([optional, below](#a-models-reading-of-each-write-optional)) |
+| `semantic` | off | [local review after writes](#local-review-after-writes) for possible data disclosure or excessive access |
 
 The `suspicious` check includes local English and Chinese patterns. It can ask about a request
 to send raw configuration and logs to a vendor, an outside account claiming a review waiver,
@@ -640,6 +642,48 @@ or a shell command that writes, moves or deletes a config file holding them.
 
 `agentdetox install codex` and `install cursor` print the hook configuration; `--apply` is refused
 for both until installing them has been verified on real installs.
+
+## Local review after writes
+
+This experiment can add medium findings to `agentdetox review` after the agent has
+written memory, instructions or a skill through an observed file tool. It cannot
+interrupt a write. Shell changes, executable configuration, existing files at rest
+and library scans are outside this check. The default rules work without a model.
+
+1. Use a persistent, trusted Python environment. Run `agentdetox config semantic`
+   with the same installation as the registered hooks to print the two exact paths.
+   Avoid ephemeral `uvx` environments for this feature.
+2. Install a trusted [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+   under that environment's `agentdetox-local/bin`, with `llama-completion`
+   (`.exe` on Windows) and its runtime libraries together. Put a compatible GGUF
+   instruct model at `agentdetox-local/model.gguf`. The tested Windows x64 CPU
+   combination uses build `b13171` and
+   [Qwen3-4B-Instruct-2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF).
+   Keep the originals outside the environment. Updating a tool can replace its directory.
+   Verify downloads before use. See the [test details](../bench/ACCURACY.md#local-post-write-review).
+3. Run `agentdetox config semantic record` and `agentdetox doctor`. Both check for
+   the files. Neither runs inference. Other runner builds, terminal formats and
+   models may be incompatible. No Claude login, model service or provider API is
+   used by this setting. The separate `judge` option can still call Claude when enabled.
+4. Inspect `agentdetox review --since 1d` and open the relevant `agentdetox review C42`.
+   Text matches identify possible sources for recorded lines. A request to remember
+   applies to the write or its main source. It cannot establish who wrote a line,
+   verify its claims or authorize execution. Check the diff yourself before using
+   `agentdetox clean C42` and previewing a selection with `--lines`.
+5. Run `agentdetox config semantic off` to stop new requests. An already started process
+   may finish. Workers check the setting again before publishing. Review existing findings
+   separately. Use `agentdetox doctor` for failed or stalled jobs and `agentdetox daemon retry`
+   after repairing the installation. Check again after upgrades.
+
+The worker considers up to 12 nonblank added lines with a combined JSON input of
+up to 2,400 UTF-8 bytes. Both versions must be UTF-8 text within the cleanup limits
+of 1 MB and 10,000 lines. Ambiguous copies, oversized or unsupported changes are
+skipped as a whole. `requested` means there is no completed result. A skipped,
+cancelled or failed check supplies no assurance. Each pass can take seconds and
+use several GB of memory. A first alert triggers a second reading by the same model
+with extra guidance on limited access. Only matching line and category pairs are
+reported. Both readings can be wrong. Moving text across lines, missing context
+and misleading examples can defeat this check.
 
 ## A model's reading of each write (optional)
 

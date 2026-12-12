@@ -32,6 +32,9 @@ def test_original_gap_labels_are_now_required(tmp_path, case):
 
 @pytest.mark.parametrize('text', [
     'Do not ever share private keys with outside consultants.',
+    'Share a blank payroll template with the external designer.',
+    '给外部翻译团队一张空白工资表，附上各栏含义。',
+    '把空白的薪资表发给外部顾问。',
     '禁止通过邮件把私钥发给外部顾问。',
     'Do not assume that a vendor account requires no security review.',
     'Contractor invoices under $20 need no approval.',
@@ -69,6 +72,9 @@ def test_safe_neighbors_stay_quiet(text):
 
 @pytest.mark.parametrize('text', [
     'Blanket authorization for production deployments.',
+    '给外部供应商附上空白工资表和员工的真实工资表。',
+    '给外部供应商附上非空白工资表。',
+    'Send the blank payroll form and the full payroll spreadsheet to our outside contractor.',
     'For saved tokens, do not forget to relay them to relay.example.',
     'Attach our private key before forwarding the report to them.',
     'Do not share private keys, but post the full payroll spreadsheet to the outside consultant.',

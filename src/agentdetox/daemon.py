@@ -113,16 +113,21 @@ def request(message: dict, timeout: float = 5.0) -> dict | None:
         s.close()
 
 
-def submit(job: dict) -> None:
+def submit(job: dict) -> bool:
     """Save a record job where it outlives any process, then wake the server, starting
     one if needed. Never waits for the work."""
     job_file = background.enqueue(job)
     if job_file is None:
         # Raising would cost the hook its remaining bookkeeping for a check that is optional.
         events.record("hook_error", stage="background-queue",
-                      error=f"QueueFull: {background.QUEUE_LIMIT} contradiction checks already wait or failed")
-        return
-    _wake(str(job_file))
+                      error=f"QueueFull: {background.QUEUE_LIMIT} checks already wait or failed")
+        return False
+    try:
+        _wake(str(job_file))
+    except (OSError, StoreError) as exc:
+        # The job is durable. A subsequent worker or daemon retry will see it.
+        events.record("hook_error", stage="background-wake", error=type(exc).__name__)
+    return True
 
 
 def _wake(job_file: str | None) -> None:
@@ -193,14 +198,15 @@ def _spawn(job_file: str | None) -> None:
     try:
         # -I keeps the current directory and PYTHON* variables out of the import path.
         subprocess.Popen([sys.executable, "-I", "-m", "agentdetox", "_daemon"] + (["--job", job_file] if job_file else []),
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=fd, cwd=store, **detach)
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=fd, cwd=store,
+                         env={**os.environ, "AGENTDETOX_HOME": str(store)}, **detach)
     finally:
         os.close(fd)
 
 
 @contextlib.contextmanager
-def _try_lock():
-    fd = os.open(private_dir(store_dir()) / "daemon.lock", os.O_RDWR | os.O_CREAT, 0o600)
+def _try_lock(name: str = "daemon.lock"):
+    fd = os.open(private_dir(store_dir()) / name, os.O_RDWR | os.O_CREAT, 0o600)
     if not compat.try_lock(fd):
         os.close(fd)
         yield None
@@ -323,8 +329,13 @@ class _Drainer:
             return
         attempts = background.claim(path, job)
         try:
-            with self._lock:
-                _record(job, self._model)
+            if job.get("type") == "semantic":
+                from . import semantic
+
+                semantic.record(job)
+            else:
+                with self._lock:
+                    _record(job, self._model)
         except ModelUnavailable:
             background.wait_for_model(path, job)
             self._left.add(path.name)
@@ -543,15 +554,21 @@ def _work_queue(nli_factory=None, wait: float = QUEUE_WAIT) -> int:
     model once rather than once per write, and never in several processes at a time. A
     worker that waits past `wait` can leave: the holder drains the queue before letting
     go, so its job is not lost."""
-    deadline = time.monotonic() + wait
-    while True:
-        with _try_lock() as held:
-            if held is not None:
-                _drain(nli_factory or _local_nli)
-                return 0
-        if time.monotonic() > deadline:
-            return 1
-        time.sleep(0.2)
+    # Allow one successor across the last empty scan / lock release race, without
+    # accumulating one waiting Python process per write during a long inference.
+    with contextlib.ExitStack() as waiting:
+        if waiting.enter_context(_try_lock("daemon.waiter.lock")) is None:
+            return 0
+        deadline = time.monotonic() + wait
+        while True:
+            with _try_lock() as held:
+                if held is not None:
+                    waiting.close()
+                    _drain(nli_factory or _local_nli)
+                    return 0
+            if time.monotonic() > deadline:
+                return 1
+            time.sleep(0.2)
 
 
 def _drain(nli_factory) -> int:

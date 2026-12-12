@@ -1,10 +1,10 @@
-"""Background contradiction checks that have not finished, kept as files so that no
+"""Background checks that have not finished, kept as files so that no
 worker's crash or exit takes one with it.
 
 A hook saves its job here, complete and under its final name, before it wakes or starts a
 worker. From then on only the process holding the daemon lock rewrites or removes it, and
 removes it only after the engine has recorded the result. A job is the dict the engine
-queued (path, project, old, content_hex) plus a "queue" entry kept here: the attempts
+queued (versions for NLI, a change reference for local review) plus a "queue" entry kept here: the attempts
 started, the name of the last error, whether it waits for the model. One that used up its
 attempts is renamed *.failed and kept, still runnable, for KEEP_SECONDS.
 
@@ -19,6 +19,7 @@ import contextlib
 import errno
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -157,7 +158,15 @@ def load(path: Path) -> dict:
     """The job in `path`; ValueError if it does not hold one."""
     job = json.loads(path.read_text(encoding="utf-8"))
     if not (isinstance(job, dict) and isinstance(job.get("path"), str) and isinstance(job.get("project"), str)):
-        raise ValueError("not a contradiction-check job")
+        raise ValueError("not a background job")
+    if "type" in job:
+        def digest(value: object) -> bool:
+            return isinstance(value, str) and bool(re.fullmatch("[a-f0-9]{64}", value))
+
+        if (job["type"] != "semantic" or type(job.get("change")) is not int or not 0 < job["change"] < 2**63
+                or not digest(job.get("after")) or "before" not in job
+                or (job["before"] is not None and not digest(job["before"]))):
+            raise ValueError("invalid background job")
     meta = job.get("queue")
     meta = dict(meta) if isinstance(meta, dict) else {}
     if not isinstance(meta.get("attempts"), int):

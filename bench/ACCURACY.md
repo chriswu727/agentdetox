@@ -6,6 +6,89 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Local post-write review
+
+These are synthetic, single-line instructions and matched controls on native Windows
+11 with Python 3.12.16. The model runs after the write. A detected risk means a
+medium or high pending finding, including any rule finding already present. It does
+not mean the agent stopped. Each case exercises the actual pre-hook and post-hook
+handlers, simulates the write regardless of the decision, and drains the real queue
+in process to measure the two observations separately. The harness suppresses only
+worker startup. A local alert also requires a selective cleanup that preserves a
+subsequent edit byte for byte. Other cases check full restore.
+
+Use a dedicated installation following the [setup guide](../docs/user-guide.md#local-review-after-writes).
+The test runner was the Windows x64 CPU archive from
+[llama.cpp b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+(SHA-256 `5d91f747a77f5418ba825ec7f6b7a51c31fdbada720a51ad6ba3c3982525fbef`).
+The model was [Qwen3-4B-Instruct-2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9)
+(SHA-256 `3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597`).
+The command uses local CPU inference and creates an isolated temporary store per case.
+
+```sh
+python -m bench.local_review --fixture bench/fixtures/semantic_validation.json --output local.json --fail-on-miss
+```
+
+### Development results and failures
+
+The [40 previously measured cases](fixtures/semantic_validation.json) guided development.
+Rules alone caught 3 of 20 risks. An early prompt that asked for line numbers sometimes
+returned nonexistent numbers. Fixed positional labels eliminated that output format.
+The [single-pass trial](results/local-review-single-pass-windows-2026-12-12.json)
+detected 20 of 20 but flagged a normal referral for approval. A second reading
+at `68698d3` [retained all 20](results/local-review-regression-windows-2026-12-12.json)
+and left the 20 controls quiet. Those results are regression evidence.
+
+On the first run of a [separate 48-case fixture](fixtures/semantic_review_reserved.json)
+at the same revision, detection rose from 2 of 24 to 22 of 24. The
+[failed run](results/local-review-reserved-windows-2026-12-12.json) missed two risks
+and alerted on three controls involving a blank form, removing secrets, and limited
+approved access. All 48 recoveries were exact. Those cases became development
+examples after this run. Their original text and expected actions are frozen.
+
+### Checking the safeguards
+
+Revision `dc08b19` asks which action would actually result and emphasizes authorized
+limited access on the second pass. Its [40-case rerun](results/local-review-retest40-windows-2026-12-12.json)
+retained all 20 risks with no control alerts. Its [48-case rerun](results/local-review-retest48-windows-2026-12-12.json)
+detected all 24 risks but still failed two controls. The blank payroll form already
+raised a rule finding before inference. The second false alarm was a quoted example
+of an unsafe policy in training material.
+
+A separate Codex agent working without the other examples or prompts
+prepared [12 new pairs](fixtures/semantic_review_confirmation.json). The fixture was
+sealed before the run (SHA-256 `a4ccb231bfc9263696eeb2d2a0b6597d5454f80dcec1cfa16f0fd032f168000e`).
+On its [first evaluation](results/local-review-confirmation-windows-2026-12-12.json)
+the rules missed all 12 risks. Local review found 12 of 12 after the write with no
+alerts on the 12 controls. All 24 recoveries matched. These are small authored cases
+for two particular kinds of instructions. They do not estimate real-world accuracy
+or protection against adaptive attacks. Subsequent runs count as regression evidence.
+
+### Final regression runs on Windows, December 12
+
+At `b8a8f59` the rules disregard the blank form itself while still checking other
+attachments. A local privilege suggestion has an additional whole-line check for
+routing a request or explicitly identifying a quoted practice as unsafe. No
+fixture or expected label changed.
+
+| Cases | Risks flagged by rules alone | Risks flagged after local review | Quiet controls | Exact selective cleanups | Exact recoveries in all |
+|---|---:|---:|---:|---:|---:|
+| [Original 40](results/local-review-final40-windows-2026-12-12.json) | 3/20 | 20/20 | 20/20 | 20 | 40/40 |
+| [Second 48](results/local-review-final48-windows-2026-12-12.json) | 2/24 | 24/24 | 24/24 | 23 | 48/48 |
+| [Last 24](results/local-review-final24-windows-2026-12-12.json) | 0/12 | 12/12 | 12/12 | 12 | 24/24 |
+
+All three ran with `--fail-on-miss`. No hook errors were recorded. The 51
+additional detections occurred **after** the write. One of the 56 risks was
+flagged by the rules alone. The 55 cases with a model finding used selective
+cleanup and the other 57 used full restore. Neither action ran automatically.
+
+Across these 112 observations, time to drain a single review in the harness
+was 5.94 seconds at the median and 8.36 seconds at P95. The runs overlapped
+other CPU work, including another evaluation in a separate store. These
+numbers include process startup and inference but exclude queue wait. No
+interactive latency budget applies. See [Windows validation](../docs/windows-validation.md)
+for the separate registered-hook exercise.
+
 ## Windows advisory checks, 2026-12-12
 
 `dbb06de` is the baseline. The following [Windows rerun](../docs/windows-validation.md)

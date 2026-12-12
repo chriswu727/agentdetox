@@ -20,6 +20,18 @@ choose them:
 - The Claude Code plugin, when no `agentdetox` command is installed, runs its pinned release
   through `uvx`, which downloads it from PyPI.
 
+## Local review after writes
+
+The experimental `semantic` setting defaults to `off`. With `record`, the worker sends
+added nonblank lines to the installed local llama.cpp process over standard input.
+They can include secrets. AgentDetox supplies no transcript, file path, provider key
+or prompt file to that process. It requests offline operation and discards diagnostics.
+You are trusting the executable, its libraries and the model. AgentDetox downloads none
+of them. Results keep a status and line/category pairs with the original record.
+
+The review text shortens source labels to a tool, host or file name. The diff, stored
+records and JSON output can still contain sensitive text. Inspect them before sharing.
+
 ## What the optional model check sends
 
 The check is off by default. Two actions can send text from memory, rules and skill files
@@ -67,7 +79,7 @@ Everything lives in `~/.agentdetox` (or `AGENTDETOX_HOME`), private to your user
 | `quarantine/` | Unique recovery backups and manifests; never automatically deleted |
 | `events-fallback.jsonl` | Events written while SQLite was unavailable; retained until `health acknowledge fallback` moves them to an acknowledged archive |
 | `sqlite-migrated` | Marker preventing a deleted database from silently reimporting stale legacy files |
-| `background/` | Since 0.5.0: durable contradiction jobs containing earlier text and captured bytes, retry metadata and retained failures; private files removed after completion or retention expiry |
+| `background/` | Durable contradiction jobs containing earlier text and captured bytes, or local review requests containing paths, change id and hashes. Includes retry metadata and retained failures. Private files are removed after completion or retention expiry |
 | `pending/` | Legacy contradiction jobs used by 0.4.1; the worker since 0.5.0 adopts them into `background/` |
 | `judge-flags.json` | Since 0.6.0, only when the model check has flagged something: for each of the last 5,000 flagged texts, an id derived from it, the category and up to five of its lines the model pointed at, each cut to 300 characters |
 | `library.sqlite3`, `library.inventory` | Since 0.5.0, only after `agentdetox library scan`: for each folder you scanned, its path and filesystem identity, every candidate file's relative path, size, content hash and state, per-folder counts of excluded files by extension, run history, and for each finding its id, rule, severity, message, an excerpt of at most 200 characters and line numbers (at most 50 findings per file), and for each finding you dismissed its id, the content hash and detector it was dismissed for, the time and your note of at most 200 characters. No file content beyond those excerpts. The marker file lets a deleted inventory be reported as lost |
@@ -84,7 +96,7 @@ as failed. Waiting jobs expire seven days after enqueueing, and failed jobs seve
 their last modification, when a worker next prunes the queue. Expired waiting jobs produce an
 event; expiry does not mean a successful check. The queue caps waiting and failed jobs together
 at 500 (concurrent submissions may briefly exceed this); a rejected submission records a hook
-error. Jobs contain full text, not just hashes. No queue contents are sent to a provider.
+error. Contradiction jobs contain full text. No queue contents are sent to a provider.
 
 Copies that neither back a watched file nor a ledger entry are deleted once a day; quarantined files
 are not. History grows until you explicitly run `history prune --older-than 90d --apply`. Preview first

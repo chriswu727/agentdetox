@@ -361,7 +361,7 @@ def _check_command(command: str, project: Path, cwd: Path | None = None) -> list
 
 
 def after_write(paths: list[Path], project: Path, record_contradictions: bool, transcript: str | None = None,
-                agent: str = "", session: str = "", tool: str = "") -> None:
+                agent: str = "", session: str = "", tool: str = "", *, record_semantic: bool = False) -> None:
     """Re-trust context files the agent just wrote through its own tools, which the write
     check saw, so the snapshot only lags behind writes that bypassed them, and record each
     change in the ledger with where it came from. A clear-cut finding the user wrote
@@ -402,8 +402,10 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 # stays where it is, so the next session still reports it.
                 checked = snapshot_text(str(path))
                 trusted = checked is None or guarded_sections(path, checked) == guarded_sections(path, old)
+            local_review = False
             if digest != before:
                 added = _added_text(old, text)
+                local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
                 findings = (full_findings if cf.kind == "config" else _write_findings(
@@ -419,7 +421,8 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                     snapshot([cf], roots=[], expected={str(cf.path): digest})
                 if digest != before:
                     entry = ledger.record(path, origin, before, data, agent=agent, session=session, tool=tool,
-                                          source=source, requested=requested, findings=findings, spans=spans)
+                                          source=source, requested=requested, findings=findings, spans=spans,
+                                          semantic=local_review)
                     if copied and entry:
                         flag = copy_flag(copied)
                         ledger.add_finding(entry.id, flag.id, "medium", flag.what + " (text-match inference)")
@@ -428,6 +431,9 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
             raise StoreError(f"{path} changed repeatedly while recording; check it again before trusting it")
         if trusted and record_contradictions:
             record_in_background(cf, old, project, content=data)
+        if local_review and entry:
+            _submit({"type": "semantic", "path": str(path), "project": str(project),
+                     "change": entry.id, "before": before, "after": digest})
 
 
 def _record_removals(paths: list[Path], agent: str, session: str, tool: str) -> None:
@@ -661,6 +667,21 @@ def contradictions(cf: ContextFile, old_text: str, new_text: str, project: Path,
     return [c for c in find_contradictions(*found, nli or _nli) if contradiction_flag(c).id not in allowed]
 
 
+def _submit(job: dict) -> None:
+    """Keep the rest of a batch observable even when this job cannot be confirmed."""
+    from . import daemon
+
+    try:
+        saved = daemon.submit(job)
+    except (OSError, StoreError) as exc:
+        # A directory sync can fail *after* the rename. Do not acknowledge or
+        # cancel a request that a subsequent worker may still find on disk.
+        events.record("hook_error", stage="background-queue", error=type(exc).__name__)
+        return
+    if saved is False and job.get("type") == "semantic":
+        ledger.cancel_semantic(job["change"], "not queued")
+
+
 def record_in_background(cf: ContextFile, old: str, project: Path, *, content: bytes | None = None) -> None:
     """Queue the observed version; candidate selection and inference run in the worker."""
     if cf.kind not in ("memory", "instructions") or not _nli_installed():
@@ -670,9 +691,7 @@ def record_in_background(cf: ContextFile, old: str, project: Path, *, content: b
     text = content.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
     if not content.strip() or text == old.replace("\r\n", "\n").replace("\r", "\n"):
         return
-    from . import daemon
-
-    daemon.submit({"path": str(cf.path), "project": str(project), "old": old, "content_hex": content.hex()})
+    _submit({"path": str(cf.path), "project": str(project), "old": old, "content_hex": content.hex()})
 
 
 def record_contradictions(path: Path, project: Path, old: str, nli=None, *, content: bytes | None = None) -> int:

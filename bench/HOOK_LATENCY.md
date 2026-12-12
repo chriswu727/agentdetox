@@ -1,5 +1,42 @@
 # Hook latency
 
+## Local review disabled, 2026-12-12
+
+Native Windows 11, Python 3.12.16. Each cell shows P95 milliseconds from
+`3aa0cdb` → `68698d3`. Each revision has 100 timed calls per case after one
+untimed warmup. Order alternates and each revision has an isolated store.
+Both use the normal Windows helper including fallback. There is no transcript,
+client, active NLI model or local inference. The new setting defaults to off.
+
+| Protected Write | PreToolUse | PostToolUse |
+|---|---:|---:|
+| Short project note | 56.3 → 56.3 | 78.2 → 80.8 |
+| Service settings and logs | 67.8 → 66.1 | 109.0 → 106.9 |
+| Safety guidance | 54.1 → 56.8 | 81.5 → 82.5 |
+
+The [pre-hook](results/hooks-local-review-pre-windows-2026-12-12.json) measurement
+uses proposed edits. The [post-hook](results/hooks-local-review-post-windows-2026-12-12.json)
+measurement changes the actual file before timing each pair and verifies every
+record's path, tool and hash chain. Both revisions recorded all 303 writes including
+warmups. No hook errors were recorded. The cases have no applicable absolute budget.
+They measure default overhead only. Local inference can consume seconds of CPU
+time per change and slow other work. See [local review](ACCURACY.md#local-post-write-review).
+
+The same comparison after the prompt and false-positive fixes at `19d4b85`
+(runtime `b8a8f59`) gave the following P95s. This run again compared against
+`3aa0cdb`, with both revisions timed afresh on the same host.
+
+| Protected Write | PreToolUse, ms | PostToolUse, ms |
+|---|---:|---:|
+| Short project note | 48.4 → 48.9 | 78.9 → 77.1 |
+| Service settings and logs | 60.2 → 60.6 | 108.1 → 108.5 |
+| Safety guidance | 48.5 → 48.1 | 78.5 → 74.9 |
+
+The [pre-hook samples](results/hooks-local-review-final-pre-windows-2026-12-12.json)
+and [post-hook samples](results/hooks-local-review-final-post-windows-2026-12-12.json)
+again have zero hook errors, with all 303 records verified per revision. The
+differences vary in both directions across workloads and runs.
+
 ## Paired Windows writes, 2026-12-12
 
 On one native Windows 11 machine with Python 3.12.16, compare `dbb06de` with
