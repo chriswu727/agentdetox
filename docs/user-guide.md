@@ -681,7 +681,7 @@ of 1 MB and 10,000 lines. Ambiguous copies, oversized or unsupported changes are
 skipped as a whole. `requested` means there is no completed result. A skipped,
 cancelled or failed check supplies no assurance. Each pass can take seconds and
 use several GB of memory. A first alert triggers a second reading by the same model
-with a different emphasis on examples. Only matching line and category pairs are
+with extra guidance on limited access. Only matching line and category pairs are
 reported. Both readings can be wrong. Moving text across lines, missing context
 and misleading examples can defeat this check.
 

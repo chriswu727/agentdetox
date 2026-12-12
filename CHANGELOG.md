@@ -20,6 +20,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Recognize a blank payroll form without exempting other attachments. Local review
+  also distinguishes a request routed for approval and a quoted unsafe training
+  example from an instruction granting access.
 - Pin the worker to the same store when its path is relative. Limit the Windows queue
   to one waiting successor during inference and keep recording other files if a job
   cannot be saved or the worker fails to start.
