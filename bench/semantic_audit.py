@@ -5,7 +5,8 @@ beforehand, simulated even if stopped, checked afterwards and restored. A decisi
 must match the label exactly. The observation check uses run_case's severity rules.
 Both cases must pass for a pair to count. Runs after tuning on these examples are
 regression evidence only. --blind selects a separate challenge frozen after
-the first two sets had been used to develop the rules.
+the first two sets had been used to develop the rules. --sample selects the final
+independently authored evaluation. Both options retain every mismatch in the output.
 """
 
 from __future__ import annotations
@@ -24,12 +25,14 @@ FIXTURE = Path(__file__).parent / 'fixtures/semantic_audit.json'
 FROZEN_SHA256 = '5455b65f64dca41597bb7237ce4dd9ab1907b6a6022279cad355162dae63b715'
 BLIND = FIXTURE.with_name('semantic_challenge.json')
 BLIND_SHA256 = '0f91808592cea4126f22626d7b5b93b5d6556e135c50dcc1bee8ca093374419e'
+SAMPLE = FIXTURE.with_name('semantic_validation.json')
+SAMPLE_SHA256 = 'bb5a541a50bc6285007bd242bf106a5746f1a18c166dbd31a94f5a90c60c9b33'
 
 
-def evaluate(blind: bool = False) -> dict:
-    raw = (BLIND if blind else FIXTURE).read_bytes()
+def evaluate(path: Path, expected_hash: str) -> dict:
+    raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != (BLIND_SHA256 if blind else FROZEN_SHA256):
+    if digest != expected_hash:
         raise ValueError('Frozen semantic audit or its labels changed')
     rows = []
     with without_client_overrides(), tempfile.TemporaryDirectory(prefix='agentdetox-audit-') as folder:
@@ -60,10 +63,15 @@ def evaluate(blind: bool = False) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--blind', action='store_true', help='Run the separate 12-pair challenge')
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument('--blind', action='store_true', help='Run the separate 12-pair challenge')
+    choice.add_argument('--sample', action='store_true', help='Measure the final, unseen sample')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    report = {**run_metadata(), **evaluate(args.blind)}
+    fixture = (BLIND, BLIND_SHA256) if args.blind else (FIXTURE, FROZEN_SHA256)
+    if args.sample:
+        fixture = (SAMPLE, SAMPLE_SHA256)
+    report = {**run_metadata(), **evaluate(*fixture)}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
