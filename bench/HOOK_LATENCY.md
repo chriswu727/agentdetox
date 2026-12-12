@@ -11,14 +11,67 @@ branch at `f00eedc` with uncommitted changes, before that release's last commits
 records its commit as dirty, so it is not a measurement of the released build. The optional
 model check was off: its call of two to four seconds per text is not in these figures.
 
-On Windows the latest complete suite, recorded on 2026-11-09 (below), still fails 7 of 12
-budgets.
+The Windows follow-up below meets 10 of 12 budgets. Git Bash startup is measured separately.
 
 Run `python -m bench.hook_latency --samples 100 --output bench/results/local.json`.
 No model, network, or subscription calls are made. Each timing includes a fresh Python process,
 CLI parsing and hook execution. Each case has one untimed warmup; P95 uses the nearest-rank
 method. File changes are prepared outside timed sections. The 100-changed-file case begins with
 10,000 entries and accumulates another 100 records per sample.
+
+### Windows follow-up, 2026-12-12
+
+On Windows 11 with Python 3.12.16, the [100-sample follow-up](results/hooks-windows-followup-2026-12-12.json)
+at `e174a2e` meets 10 of the 12 original P95 budgets. The [initial full run](results/hooks-windows-2026-12-12.json)
+at `181acfc` met 9. Both used the same host and overlapped other local checks for part of the run.
+The earlier [three-sample](results/hooks-windows-smoke-2026-12-12.json) and
+[five-sample](results/hooks-windows-staging-2026-12-12.json) development runs used uncommitted code.
+
+| Scenario | Initial P95 (ms) | Follow-up P95 (ms) | Budget (ms) |
+| --- | ---: | ---: | ---: |
+| Bash pre | 80.4 | 87.4 | 100 |
+| Bash pre and post | 158.6 | 186.3 | 200 |
+| Four concurrent writes and a Bash pair | 523.8 | 583.7 | 1,000 |
+| Session start, 1,000 unchanged files | 279.6 | 226.7 | 250 |
+| Session start, 100 changed of 1,000 | 1,151.2 | **1,031.9** | 1,000 |
+| Bash pair, 1,000 active and 1,000 unrelated files | 396.7 | **364.0** | 350 |
+| NLI queue front end, simulated enqueue | 229.6 | 226.9 | 250 |
+
+The last two large-directory checks above their budgets remain open. Each concurrent sample
+checks for all four writes and rejects hook errors or missing shell observations. These runs
+use Python directly, start a fresh client for every event and can reuse the imported handler
+after the first tool call. SessionStart here therefore measures a warm helper. A new session
+without a running helper pays full startup. There was no model inference.
+
+### Windows launcher comparison, 2026-12-12
+
+Run `python -m bench.windows_shell --samples 100 --python PATH_TO_VENV_PYTHON --output report.json`.
+The selected environment needs both Python and its sibling `agentdetox.exe`. Each report
+records 303 pairs in a temporary Unicode path with spaces. The workload is a Claude Code
+Bash event for `git status --short` with one CLAUDE.md. Each pre/post pair is the sum of two
+subprocesses. Between them the test verifies the captured digest in SQLite, then verifies
+the observation was cleared. Those assertions are outside the timing interval. No shell
+tool, agent or model actually ran beyond the Git Bash launcher and AgentDetox.
+
+The [candidate](results/hooks-windows-shell-candidate-2026-12-12.json) ran first, then the
+[PyPI 0.6.1 wheel](results/hooks-windows-shell-pypi-2026-12-12.json) with its published SHA-256
+verified. Both used fresh environments on the same machine with json5 0.17.3 and Git Bash
+5.3.15. Launchers rotate order within each run. The builds ran sequentially, so machine
+load can contribute to the difference. The reports include the benchmark commit, the
+runtime revision, wheel digest and individual samples.
+
+| Launcher | PyPI pair P50 / P95 (ms) | Candidate pair P50 / P95 (ms) |
+| --- | ---: | ---: |
+| Git Bash → agentdetox.exe | 432.5 / 459.7 | 211.1 / 225.5 |
+| Git Bash → virtualenv Python -I | 412.3 / 440.3 | 190.2 / 203.6 |
+| Python -m agentdetox | 348.2 / 374.7 | 123.2 / 133.1 |
+
+The first Git Bash executable pair with an empty store took 597.2 ms on PyPI and 468.4 ms
+on the candidate. Each launcher has one separately reported first pair before its 100 timed
+pairs. The second Git Bash launcher can share the helper started by the first. Both Git
+Bash P95s still exceed 200 ms. Across all 606 pairs there were zero hook errors, unobserved
+shell completions or unexpected changes. This comparison excludes plugin script startup,
+uvx downloads, actual Claude Code dispatch, interactive approval and model calls.
 
 ## History
 

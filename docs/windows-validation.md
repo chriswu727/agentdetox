@@ -2,6 +2,33 @@
 
 ## Current status
 
+On 2026-12-12, Windows 11 build 26300 and Python 3.12.16, runtime `e174a2e`:
+
+- `python scripts/check.py` passed Ruff and mypy, with 2,430 tests passed, 102 skipped and six
+  expected failures. The expected failures track known misses and false alarms. The first
+  [CI run](https://github.com/chriswu727/agentdetox/actions/runs/48958234374) caught an
+  ambiguous cleanup case and a hook interface regression. Windows also exposed test isolation
+  problems. Restoring the whole process environment discarded empty values inherited by Git
+  and worker processes. Tests that discard a project-supplied store override now set a
+  temporary system home for the fallback path too.
+- The [45-case gallery](../bench/results/accuracy-windows-2026-12-12.json) and
+  [21-case frozen set](../bench/results/acceptance-windows-2026-12-12.json) met their regression
+  gates. All restores matched the original bytes. Two and three known semantic misses respectively
+  remain in the results. These authored cases do not estimate real-world accuracy.
+- The [local wheel journey](../bench/results/journey-windows-2026-12-12.json) passed all nine
+  stages in isolation. It exercised the Git Bash commands installed under a path containing
+  spaces and non-ASCII characters, upgrade alongside another hook, review, selective cleanup,
+  restore and uninstall. The candidate keeps the 0.6.1 version string and has its own wheel
+  digest. No release was made.
+- Claude Code 2.1.317 validated both manifests. The plugin directory check warned about a
+  missing icon. The version check warned with a local 0.4.1 executable and stayed silent with
+  the matching CLI. These checks used subprocesses and fixtures. They did not spend a Claude
+  session or validate interactive delivery.
+- See [timing and raw samples](../bench/HOOK_LATENCY.md#windows-follow-up-2026-12-12)
+  for both full runs, failed budgets, first invocations and the separate PyPI wheel comparison.
+
+### Earlier model and path checks
+
 For 0.6.0, on one real Windows machine: the full development check, which found that `clean`,
 `restore` and quarantine failed for a file in a folder deep enough to pass 260 characters
 (fixed in 0.6.0); the optional model check with real model calls; and the message for a
@@ -12,8 +39,9 @@ apart from the desktop app's, and `doctor` says so). See the
 
 What is still open on Windows:
 
-- Hook latency is over budget in 7 of 12 cases, as last measured on 2026-11-09
-  ([HOOK_LATENCY.md](../bench/HOOK_LATENCY.md#complete-follow-up-suite)).
+- Two large-directory cases exceed their budgets. The installed Git Bash virtualenv command
+  measures 203.6 ms P95 for an ordinary pre/post pair, above the 200 ms target.
+  See the [launcher comparison](../bench/HOOK_LATENCY.md#windows-launcher-comparison-2026-12-12).
 - Applying a library cleanup (`clean M<ID>`) is refused, because the file's folder cannot be
   held open; the preview works.
 - Shell analysis covers Git Bash (`/c/...` paths, `.exe` names), not PowerShell or cmd.exe.
