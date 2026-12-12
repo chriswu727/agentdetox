@@ -11,18 +11,22 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import compat
+from . import __version__, compat
 from .context import claude_dir, codex_dir, home_dir
 from .integrity import is_self_hook
 
 
 def hook_command(agent: str) -> str:
-    # Prefer the executable from the environment AgentDetox is running in, so the hook
-    # keeps working when that environment is not on the agent's PATH.
-    sibling = Path(sys.executable).with_name("agentdetox.exe" if compat.WINDOWS else "agentdetox")
-    exe = str(sibling) if sibling.exists() else shutil.which("agentdetox")
-    if exe:
-        return f"{compat.quote_executable(exe)} hook {agent}"
+    python = Path(sys.executable)
+    # In a Windows venv skip the extra agentdetox.exe process on every tool call.
+    # Outside a venv, -I could hide a package installed in the user's site directory.
+    direct = (compat.WINDOWS and sys.prefix != sys.base_prefix
+              and python.is_relative_to(sys.prefix) and python.is_file())
+    if not direct:
+        sibling = python.with_name("agentdetox.exe" if compat.WINDOWS else "agentdetox")
+        exe = str(sibling) if sibling.exists() else shutil.which("agentdetox")
+        if exe:
+            return f"{compat.quote_executable(exe)} hook {agent}"
     # -I: hooks run in the project directory, and plain -m would import an `agentdetox`
     # package planted at the top of a cloned repository.
     return f"{compat.quote_executable(sys.executable)} -I -m agentdetox hook {agent}"
@@ -261,11 +265,29 @@ def plugin_state(project: Path) -> tuple[str | None, str]:
         except (OSError, ValueError, KeyError, TypeError):
             continue
         missing = missing_hooks(registered)
-        outdated = (f"the {OWN_PLUGIN} plugin is an older version that does not register "
-                    + ", ".join(missing) + "; update it with `claude plugin update " + OWN_PLUGIN + "`") if missing else ""
-        return OWN_PLUGIN, "; ".join(filter(None, (outdated, foreign)))
+        if missing:
+            problem = (f"the {OWN_PLUGIN} plugin is an older version that does not register "
+                       + ", ".join(missing) + "; update it with `claude plugin update " + OWN_PLUGIN + "`")
+        else:
+            problem = _plugin_version_warning(folder)
+        return OWN_PLUGIN, "; ".join(filter(None, (problem, foreign)))
     return None, (f"the {OWN_PLUGIN} plugin is enabled in settings but is not installed, so it runs no hooks"
                   + (f"; {foreign}" if foreign else ""))
+
+
+def _plugin_version_warning(folder: Path) -> str:
+    # The registered hooks can be identical across releases, even when the plugin
+    # has new checks which an older local CLI cannot perform.
+    try:
+        manifest = json.loads((folder / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        version = manifest["version"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or version == __version__:
+        return ""
+    return (f"the {OWN_PLUGIN} plugin is {version}, this CLI is {__version__}. Update the older component "
+            f"with your CLI installer (e.g. `uv tool upgrade agentdetox`) or `claude plugin update {OWN_PLUGIN}`, "
+            "then restart Claude Code")
 
 
 def missing_hooks(registered: object, own=None) -> list[str]:
@@ -293,6 +315,8 @@ def missing_hooks(registered: object, own=None) -> list[str]:
 def plugin_command() -> list[str] | None:
     """What the plugin's hook script runs, looked up in the same order as the script."""
     local = home_dir() / ".local" / "bin" / "agentdetox"
+    if compat.WINDOWS and local.with_suffix(".exe").is_file():
+        local = local.with_suffix(".exe")
     if os.access(local, os.X_OK):
         return [str(local)]
     if exe := shutil.which("agentdetox"):

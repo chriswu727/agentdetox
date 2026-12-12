@@ -5,11 +5,35 @@
 # at session start: a hook that failed would only show errors on every tool call.
 VERSION=0.6.1
 
+installed=
 if [ -x "$HOME/.local/bin/agentdetox" ]; then
-  exec "$HOME/.local/bin/agentdetox" hook claude-code
+  installed="$HOME/.local/bin/agentdetox"
+elif command -v agentdetox >/dev/null 2>&1; then
+  installed=agentdetox
 fi
-if command -v agentdetox >/dev/null 2>&1; then
-  exec agentdetox hook claude-code
+
+# A separate SessionStart handler keeps the actual hook's input and output intact,
+# even with an older CLI. Never start uvx just to check a version.
+if [ "${1-}" = --check-version ]; then
+  [ -n "$installed" ] || exit 0
+  reported=$("$installed" --version </dev/null 2>/dev/null) || reported=
+  cr=$(printf '\r')
+  reported=${reported%"$cr"}
+  [ "$reported" != "agentdetox $VERSION" ] || exit 0
+  # Do not forward arbitrary command output into JSON or the agent's context.
+  cli=${reported#agentdetox }
+  case "$cli" in
+    ''|*[!0-9.]*)
+      message="AgentDetox plugin $VERSION could not verify the local CLI. Run \`agentdetox doctor\` to check your installation." ;;
+    *)
+      message="AgentDetox plugin $VERSION uses local CLI $cli. Update the older component with your CLI installer (e.g. \`uv tool upgrade agentdetox\`) or \`claude plugin update agentdetox@agentdetox\`. Restart Claude Code and run \`agentdetox doctor\`." ;;
+  esac
+  printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"Mention this to the user once. %s"}}\n' "$message" "$message"
+  exit 0
+fi
+
+if [ -n "$installed" ]; then
+  exec "$installed" hook claude-code
 fi
 if command -v uvx >/dev/null 2>&1; then
   exec uvx --quiet --from "agentdetox==$VERSION" agentdetox hook claude-code

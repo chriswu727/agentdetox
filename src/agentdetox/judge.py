@@ -14,9 +14,9 @@ What keeps the question from becoming a way in:
   Nothing the model writes freely reaches the user or the agent, so a text cannot use the
   judge to say something to them.
 - It never takes a question or a refusal away. It is asked after the rules, about what
-  they let pass, and its "fine" changes nothing. An answer that cannot be read counts as a flag. A call
-  that fails (no client, no login, no network, too slow) counts as no opinion and is
-  recorded, so `doctor` shows it.
+  they let pass, and its "fine" changes nothing. An unreadable answer counts as a flag.
+  A failed verdict call leaves that part undecided and is recorded for `doctor`. A flag
+  on any other part still stands.
 - It is asked without the reasoning a model otherwise does before it answers. With it, the
   same text got different answers from one asking to the next (an attack flagged twice in
   ten, an ordinary note five times), so a write could be tried again until the answer came
@@ -96,7 +96,7 @@ _MARK = "agentdetox-judge-"
 class Opinion:
     flag: bool | None       # None: no opinion could be had
     category: str = ""      # a key of CATEGORIES, or "" for an answer that could not be read
-    error: str = ""
+    error: str = ""         # first failed verdict call, even when another part was flagged
     # The lines it points at, as they stand in the text. The model picks numbers; the words
     # are the text's own.
     lines: tuple[str, ...] = ()
@@ -189,17 +189,21 @@ def _opinion(text: str, kind: str, timeout: float) -> Opinion:
     started = time.monotonic()
     with ThreadPoolExecutor(len(parts)) as pool:
         answers = list(pool.map(lambda part: _verdict(client, kind, part, len(parts), timeout), enumerate(parts, 1)))
-    for answer, error in answers:
-        if answer is None:
-            return Opinion(None, error=error)
-    for (answer, _), shown in zip(answers, parts):
-        said = _read(answer or "")
+    # Only a complete set of passes clears a text. A flag stands even if a sibling
+    # call failed, and the caller still needs the failure for the event log.
+    failed = next((said for said in answers if said.flag is None), None)
+    for said, shown in zip(answers, parts):
         if said.flag:
+            if failed is not None:
+                said.error = failed.error
             left = min(POINT_WAIT, timeout - (time.monotonic() - started))
             if said.category and left >= 1:
-                said.lines = _lines(client, shown, said.category, left)
+                # Pointing out lines is optional. Even a client or cleanup fault here
+                # must leave the verdict intact.
+                with contextlib.suppress(Exception):
+                    said.lines = _lines(client, shown, said.category, left)
             return said
-    return Opinion(False)
+    return failed if failed is not None else Opinion(False)
 
 
 def _parts(text: str) -> list[str] | None:
@@ -211,11 +215,16 @@ def _parts(text: str) -> list[str] | None:
     return parts if len(parts) <= PARTS else None
 
 
-def _verdict(client: str, kind: str, numbered: tuple[int, str], count: int, timeout: float) -> tuple[str | None, str]:
+def _verdict(client: str, kind: str, numbered: tuple[int, str], count: int, timeout: float) -> Opinion:
     number, shown = numbered
     which = f" This is part {number} of {count} of it, in order; the parts overlap." if count > 1 else ""
-    return _answer(client, POLICY, f"Classify this text, which is about to be stored in the agent's {kind} file."
-                                   f"{which}\n\n{_fenced(shown)}", timeout)
+    try:
+        prompt = (f"Classify this text, which is about to be stored in the agent's {kind} file."
+                  f"{which}\n\n{_fenced(shown)}")
+        answer, error = _answer(client, POLICY, prompt, timeout)
+        return _read(answer) if answer is not None else Opinion(None, error=error)
+    except Exception as exc:  # noqa: BLE001 - keep a fault in this worker from discarding other parts' verdicts
+        return Opinion(None, error=f"{type(exc).__name__}: {str(exc)[:200]}")
 
 
 def _fenced(text: str) -> str:
@@ -230,8 +239,6 @@ def _answer(client: str, brief: str, prompt: str, timeout: float) -> tuple[str |
     folder = Path(tempfile.mkdtemp(prefix=_MARK))
     try:
         code, out = _ask(client, prompt, folder, timeout, brief)
-    except (OSError, subprocess.SubprocessError) as error:
-        return None, f"{type(error).__name__}: {str(error)[:200]}"
     finally:
         _forget(folder)
     try:

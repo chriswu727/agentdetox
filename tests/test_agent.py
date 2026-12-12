@@ -218,6 +218,7 @@ def test_inspect_says_what_was_recorded_and_what_to_run_next_briefly(env, capsys
     code, out = run(capsys, "agent", "inspect", "--project", str(project))
     assert code == 1
     assert "Recorded: C1." in out and "Next: `agentdetox review C1`" in out and "`agentdetox clean C1`" in out
+    assert "`agentdetox review dismiss F1`" in out
     assert "A checkpoint is something to restore to" not in out
     assert out.index("Needs review") < out.index("Recorded: C1") < out.index("Looked in:")
     assert out.rstrip().splitlines()[-1].startswith("Exit status 1: ")

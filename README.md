@@ -81,6 +81,8 @@ claude plugin install agentdetox@agentdetox
 
 The plugin uses your installed `agentdetox`. Without it, the plugin needs `uvx` to fetch and run
 its pinned release from PyPI. Installing the CLI above also gives you review and recovery commands.
+If the local CLI and plugin versions differ, SessionStart shows both. Update the older component
+and restart Claude Code.
 
 </details>
 
@@ -103,8 +105,10 @@ agentdetox doctor
 agentdetox status
 ```
 
-On Windows, install Git for Windows: shell-write analysis reads Git Bash syntax, not PowerShell
-or cmd.exe ([Windows validation](docs/windows-validation.md)).
+On Windows, install Git for Windows. Shell-write analysis understands Git Bash syntax.
+PowerShell and cmd.exe syntax are outside its scope. Claude Code hooks can reuse a local Python
+process for up to 60 seconds between calls. Set `AGENTDETOX_WARM=0` to disable reuse.
+[Windows validation](docs/windows-validation.md)
 
 `doctor` reports missing, outdated or duplicate hooks. The first session scans existing context
 before recording recovery checkpoints. [Installation, upgrades and removal →](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#install)
@@ -212,8 +216,9 @@ store, including `objects/`, and review retention before deleting history.
   events or whether remembered text is true.
   [Integration matrix](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#other-agents).
 - **A model's reading (off by default):** `agentdetox config judge ask` has a
-  small model read each write to memory, rules and skills for what it would make the agent do;
-  it catches what the rules' wordings miss and can only add a question.
+  small model review added text in memory, rules and skills. It can add a question.
+  A long text can cost four calls plus one to locate flagged lines.
+  A flag stands even if another part times out.
   [What it costs and what it is not](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#a-models-reading-of-each-write-optional).
 - **Contradiction checks:** optional local NLI, recorded in the background by default because of
   false positives. [Setup and limits](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#contradiction-detection-experimental).

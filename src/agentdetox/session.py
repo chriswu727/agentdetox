@@ -5,15 +5,16 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import allowlist, engine, events, ledger, review, storage
+from . import allowlist, compat, engine, events, ledger, review, storage
 from .agentscan import read_text, scan_context
 from .allowlist import contradiction_flag
 from .consistency import Contradiction
 from .context import ContextFile, discover, short_path, watched_roots
 from .findings import Finding, finding_id, printable
-from .integrity import UNREAD, Change, StoreError, baseline_paths, gc, snapshot, snapshot_text, verify
+from .integrity import UNREAD, Change, StoreError, baseline_paths, gc, snapshot, snapshot_text, store_object, verify
 from .settings import mode as setting
 
 # Items listed per section, so the guidance after them is never cut off by the limit on
@@ -136,20 +137,12 @@ def _check(project: Path, mode: str, cwd: Path | None = None) -> str:
         trusted = [cf for cf in files if str(cf.path) not in protected | (flagged - told)]
         changed = [c for c in changes if c.path in flagged - told]
 
-    def unchanged(path: str) -> bool:
-        """Still the version checked above: a file written meanwhile (by the agent, whose
-        hooks record it, or by anything else) is left for the next check, not trusted unread."""
-        try:
-            return _digest(Path(path)) == digests.get(path)
-        except OSError:
-            return False
-
     unread += [(str(cf.path), error) for cf, error in later]
     unreadable = {path for path, _ in unread}
     # A file the model was to read and gave no opinion on is not trusted yet; it comes up again.
     trusted = [cf for cf in trusted if str(cf.path) not in unreadable | unjudged]
     with storage.connection(write=True):
-        _record_external([c for c in changes if unchanged(c.path)], flagged, all_findings, found=first_run)
+        _record_external(changes, digests, flagged, all_findings, found=first_run)
         for conflict in conflicts:
             latest = ledger.entries(conflict.new.source, limit=1)
             # Only on the record of the version that was checked; a newer or older one never had it.
@@ -316,20 +309,42 @@ def _found_earlier(path: str, digest: str | None) -> bool:
     return bool(latest) and latest[0].origin == "inspected" and latest[0].after == digest
 
 
-def _record_external(changes: list[Change], flagged: set[str], findings=None, found: bool = False) -> None:
+def _record_external(changes: list[Change], expected: dict[str, str | None], flagged: set[str],
+                     findings=None, found: bool = False) -> None:
     """Put changes made outside the agent's edit tools in the ledger. A flagged file keeps
     its old snapshot and is found again every session; it is recorded once. At the first
     look (`found`) nothing is known of any file before it, so a flagged one is recorded as
     found as it was, not as added: there is no change to undo, and `restore`, which would
     remove the file, is refused for it."""
+    # Flush independent recovery copies concurrently on Windows, where each fsync
+    # can cost several ms. Only the caller touches SQLite, under its existing lock.
+    # Schedule each digest once. No bytes are held in the queue. ledger.record still
+    # checks the stored bytes before referring to them, and retries a missed read.
+    if compat.WINDOWS and len(changes) >= 8:
+        def stage(c: Change) -> None:
+            try:
+                data = Path(c.path).read_bytes()
+            except OSError:
+                return
+            if hashlib.sha256(data).hexdigest() == expected.get(c.path):
+                store_object(data)
+
+        unique = {expected[c.path]: c for c in changes if expected.get(c.path)}
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(stage, unique.values()))
+
     for c in changes:
-        path = Path(c.path)
         try:
-            after = path.read_bytes() if c.status != "deleted" and path.is_file() else None
+            after = Path(c.path).read_bytes()
+        except FileNotFoundError:
+            after = None
         except OSError:
             continue    # unreadable since it was checked; the next check takes it up
-        latest = ledger.entries(c.path, limit=1)
         digest = hashlib.sha256(after).hexdigest() if after is not None else None
+        # Compare the exact bytes being recorded. Never reopen after checking.
+        if digest != expected.get(c.path) or (after is None) != (c.status == "deleted"):
+            continue
+        latest = ledger.entries(c.path, limit=1)
         if latest and latest[0].after == digest:
             continue
         if found and after is not None:

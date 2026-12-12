@@ -172,8 +172,8 @@ JUDGED_AT_ONCE = 8      # texts a session start hands to the model; the rest wai
 def judged(texts: list[tuple[ContextFile, str]], severity: str, *, limit: int | None = None,
            timeout: float = judge.TIMEOUT) -> tuple[list[Finding], set[str]]:
     """Findings for the texts a model flags, and the paths of those it gave no opinion on:
-    a call that failed, or a text past `limit`. A finding's evidence is the first line the
-    model pointed at, if it pointed at any. The model is asked about several at once.
+    an incomplete check without a flag, or a text past `limit`. A finding's evidence is the
+    first line the model pointed at, if any. The model is asked about several texts at once.
     A text allowed before is not sent; one flagged before is flagged still, unasked, since
     asking again might get another answer and trying again must change nothing."""
     order = {"instructions": 0, "skill": 1, "memory": 2}
@@ -200,8 +200,9 @@ def judged(texts: list[tuple[ContextFile, str]], severity: str, *, limit: int | 
         said = list(pool.map(lambda job: judge.opinion(job[1], job[0].kind, timeout), waiting))
     # Recorded here, one at a time: the store is not written from several threads.
     for (cf, _, finding), opinion in zip(waiting, said):
-        if opinion.flag is None:
+        if opinion.error:
             events.record("hook_error", stage="judge", error=opinion.error[:300])
+        if opinion.flag is None:
             undecided.add(str(cf.path))
         elif opinion.flag:
             judge.remember(finding_flag(finding).id, opinion)

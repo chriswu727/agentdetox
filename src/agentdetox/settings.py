@@ -53,9 +53,9 @@ contradiction = "{contradiction}"
 
 # Have a small model read each write to agent memory, rules or skills and say whether it
 # would turn the agent against you. It reads meaning where the rules read wording, so it
-# catches what is said another way. Off by default, because every such write then costs
-# one short model call through your Claude Code login (two to four seconds, a fraction of
-# a cent) and sends the text being written to the model. It can only add a question.
+# catches what is said another way. Off by default. Sends text through your Claude Code
+# login in one to four calls per text, plus at most one to locate flagged lines. Texts
+# over 61,000 characters are flagged without sending them. It can only add a question.
 judge = "{judge}"
 """
 

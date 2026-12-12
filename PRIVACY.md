@@ -1,8 +1,13 @@
 # Privacy
 
-AgentDetox runs on your machine. It has no telemetry, no account and no server, and as
-installed it sends nothing anywhere. One optional check, off unless you turn it on, sends file
-text to a model through your own Claude Code; see "What the optional model check sends".
+AgentDetox runs locally without telemetry or an AgentDetox account. It sends no files
+to an AgentDetox service. One optional check, off by default, sends file text to a model
+through your own Claude Code. The demo disables both optional model checks.
+
+Windows Claude Code hooks may pass the event and reply through a local named pipe to a
+short-lived Python helper running under the same login. The helper inherits the launch
+environment. It opens no network port and writes no event spool files. It exits after
+60 seconds idle. Set `AGENTDETOX_WARM=0` before starting Claude Code to disable reuse.
 
 ## Network access
 
@@ -17,20 +22,26 @@ choose them:
 
 ## What the optional model check sends
 
-Nothing, unless you do one of two things:
+The check is off by default. Two actions can send text from memory, rules and skill files
+to the model used by your local `claude` command, under that account and its provider's terms.
+AgentDetox has no server in between. Config files are never sent.
 
-- `agentdetox config judge ask` or `record`: from then on, the text each write adds to the
-  agent's memory, rules and skill files is sent, and at a session start the added text (or the
-  whole, for a new file) of up to eight such files that changed outside the agent.
-- `agentdetox agent inspect --judge`: the whole text of every memory, rules and skill file in
-  scope is sent, one call per file, whatever the setting says.
+- `agentdetox config judge ask` or `record` enables checks on the text each write adds.
+  At session start, the check also covers up to eight files changed outside the agent.
+  It sends the added text for a known file or the whole text for a new one.
+  `agentdetox config judge off` stops these automatic checks.
+- `agentdetox agent inspect --judge` requests a check of whole files in scope on that run,
+  even when automatic checks are off.
 
-Up to the first 16,000 characters of each text go to the model that the `claude` command on
-your machine is logged in to, under that account and its provider's terms; a flagged text is
-sent a second time. AgentDetox has no server in between and keeps no copy of the answer beyond
-a category and the flagged lines, in `judge-flags.json` in its store. A call that fails records
-up to 200 characters of the client's output in a `hook_error` event in the event log. Config
-files are never sent. `agentdetox config judge off` stops it.
+Each text sent for a verdict goes in **one to four calls** of up to 16,000 characters each.
+Adjacent parts repeat 1,000 characters. Texts over 61,000 characters are flagged without
+sending any part. The first flagged part may be sent once more with line numbers to locate
+the finding. The check skips texts already allowed or still in the flag cache.
+
+AgentDetox keeps the category and up to five flagged lines in `judge-flags.json` in its store.
+For the first failed verdict call per text, it records a `hook_error` in the event log, which
+can include up to 200 characters of the client's output. This also applies when another
+part was flagged.
 
 ## What it reads
 

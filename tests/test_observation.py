@@ -2,10 +2,11 @@ import hashlib
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from agentdetox import engine, events, hooks, ledger, observation, review, storage
+from agentdetox import engine, events, hooks, integrity, ledger, observation, review, storage
 from agentdetox.context import claude_memory_dir, discover, discover_session
 from agentdetox.integrity import gc, snapshot, store_dir
 
@@ -64,6 +65,49 @@ def test_clean_command_is_quiet_and_does_not_scan_other_projects(scope):
     assert ledger.entries() == []
     with storage.connection() as db:
         assert db.execute('SELECT count(*) FROM tool_runs').fetchone()[0] == 0
+
+
+def test_capture_prepares_the_private_objects_folder_once_per_tool(scope, monkeypatch):
+    _, project, _ = scope
+    objects = store_dir() / 'objects'
+    prepare = integrity.private_dir
+    prepared = []
+
+    def count(path):
+        if path == objects:
+            prepared.append(path)
+        return prepare(path)
+
+    monkeypatch.setattr(integrity, 'private_dir', count)
+    for identifier in ('first', 'second'):
+        observation.start('claude-code', 's', identifier, project)
+        with storage.connection() as db:
+            assert db.execute('SELECT count(*) FROM tool_versions').fetchone()[0] >= 2
+        assert observation.finish('claude-code', 's', identifier, project) == ''
+    assert prepared == [objects, objects]
+
+
+def test_capture_rechecks_a_shared_object_even_within_one_tool(scope, monkeypatch):
+    _, project, _ = scope
+    data = (project / 'CLAUDE.md').read_bytes()
+    (claude_memory_dir(project) / 'notes.md').write_bytes(data)
+    obj = store_dir() / 'objects' / hashlib.sha256(data).hexdigest()
+    read = Path.read_bytes
+    corrupt = b'x' * len(data)
+
+    def damage_after_read(path):
+        original = read(path)
+        if path == obj and original == data:
+            obj.write_bytes(corrupt)
+        return original
+
+    monkeypatch.setattr(Path, 'read_bytes', damage_after_read)
+    with pytest.raises(integrity.StoreError, match='is corrupt'):
+        observation.start('claude-code', 's', 't', project)
+    assert read(obj) == corrupt
+    with storage.connection() as db:
+        assert db.execute('SELECT count(*) FROM tool_runs').fetchone()[0] == 0
+        assert db.execute('SELECT count(*) FROM tool_versions').fetchone()[0] == 0
 
 
 def test_new_and_deleted_files_are_recorded_and_restorable(scope):
@@ -237,7 +281,7 @@ def test_partial_capture_rolls_back_and_cannot_be_treated_as_complete(scope, mon
     _, project, _ = scope
     def fail(*args):
         raise OSError('unreadable context')
-    monkeypatch.setattr(observation, 'store_object', fail)
+    monkeypatch.setattr(observation, '_store_object', fail)
     with pytest.raises(OSError):
         observation.start('claude-code', 's', 't', project)
     with storage.connection() as db:

@@ -534,11 +534,23 @@ def snapshot_digest(path: str) -> str | None:
 
 def store_object(data: bytes) -> str:
     """Keep a copy of `data` in the store, named by its hash, and return the name."""
-    private_dir(store_dir())
+    return _store_object(_object_dir(), data)
+
+
+def _object_dir() -> Path:
+    return private_dir(private_dir(store_dir()) / "objects")
+
+
+def _store_object(objects: Path, data: bytes) -> str:
+    """Use a private directory prepared for this operation. Verify each copy in full."""
     digest = _sha(data)
-    obj = private_dir(store_dir() / "objects") / digest
-    if obj.exists():
-        if _sha(obj.read_bytes()) != digest:
+    obj = objects / digest
+    try:
+        stored = obj.read_bytes()
+    except FileNotFoundError:
+        pass
+    else:
+        if stored != data:
             raise StoreError(f"Stored object {digest} is corrupt; recovery data was not overwritten")
         return digest
     fd, name = tempfile.mkstemp(prefix=".object-", dir=obj.parent)

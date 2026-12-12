@@ -839,6 +839,36 @@ def test_a_file_changed_during_the_session_check_is_not_trusted_unread(env, monk
     assert "Do not follow" in session("claude-code", project)
 
 
+def test_staged_recovery_copies_are_verified_before_commit(env, monkeypatch):
+    from agentdetox import compat, integrity, ledger
+    from agentdetox import session as checks
+
+    _, project, mem = env
+    notes = [mem / f"note-{i}.md" for i in range(10)]
+    for path in notes:
+        path.write_bytes(b"initial")
+    checks.check(project)
+    for i, path in enumerate(notes):
+        path.write_bytes(f"updated {i // 2}".encode())
+    monkeypatch.setattr(compat, "WINDOWS", True)
+    real = checks.store_object
+    staged = []
+
+    def stage(data):
+        digest = real(data)
+        staged.append(data)
+        if data == b"updated 4":
+            (integrity.store_dir() / "objects" / digest).write_bytes(b"corrupted")
+        return digest
+
+    monkeypatch.setattr(checks, "store_object", stage)
+    with pytest.raises(integrity.StoreError, match="corrupt"):
+        checks.check(project)
+    assert sorted(staged) == [f"updated {i}".encode() for i in range(5)]
+    assert not ledger.entries()
+    assert all(integrity.snapshot_text(str(path)) == "initial" for path in notes)
+
+
 def test_a_contradiction_is_attached_only_to_the_version_that_was_checked(env, monkeypatch):
     from agentdetox import engine, ledger, storage
     from agentdetox import session as session_module

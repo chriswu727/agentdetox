@@ -44,11 +44,18 @@ def test_trace_cli(tmp_path, clean_docs, poisoned_docs, capsys):
 
 
 def test_demo_runs_in_a_throwaway_folder(tmp_path, monkeypatch, capsys):
+    import pytest
+
+    from agentdetox import judge
+
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "cc"))
+    monkeypatch.setenv("AGENTDETOX_JUDGE", "ask")
+    monkeypatch.setattr(judge, "opinion", lambda *args, **kwargs: pytest.fail("demo requested a model check"))
     before = dict(os.environ)
     assert main(["demo"]) == 0
     out = capsys.readouterr().out
     assert "blocks the write" in out and "agentdetox restore C1 --apply" in out
+    assert out.index("uv tool install agentdetox") < out.index("agentdetox install claude-code --apply")
     assert dict(os.environ) == before
     assert not (tmp_path / "store").exists() and not (tmp_path / "cc").exists()
 

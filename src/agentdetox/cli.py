@@ -19,6 +19,7 @@ from . import (
     demo,
     doctor,
     events,
+    judge,
     ledger,
     review,
     session,
@@ -187,8 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     agent_args(a_inspect)
     a_inspect.add_argument("--fail-on", choices=["low", "medium", "high", "none"], default="high", help=fail_on_help)
     a_inspect.add_argument("--judge", action="store_true",
-                           help="also have a small model read each memory, rules and skill file for what it would make "
-                                "the agent do: one model call per file through Claude Code, whatever `config judge` says")
+                           help="send eligible memory, rules and skill files to a model through Claude Code even when "
+                                f"`config judge` is off (up to {judge.PARTS} calls per file plus one to locate flagged lines)")
     a_snap = asub.add_parser("snapshot", help="record recovery checkpoints for current context files")
     agent_args(a_snap)
     a_snap.add_argument("--reset", action="store_true",
@@ -754,8 +755,8 @@ def _agent_command(args) -> int:
         n = snapshot([cf for cf in files if str(cf.path) not in flagged], roots)
         print(f"snapshot of {n} context file(s) saved to {store_dir()}")
         if flagged:
-            print(f"left out {len(flagged)} file(s) with high-severity findings; record them for review and cleanup "
-                  "with `agentdetox agent inspect`, or `agentdetox allow <id>` if they are fine:")
+            print(f"left out {len(flagged)} file(s) with high-severity findings. "
+                  "Run `agentdetox agent inspect` with the same scope to record them for review.")
             for path in sorted(flagged):
                 print(f"  {path}")
         for problem in found.problems:
@@ -833,9 +834,13 @@ def _inspect(args, project: Path | None) -> int:
               "none for a file with a high finding). Nothing was allowed.")
         if review_items:
             first = review_items[0]["changes"][0]
-            print(f"Next: `agentdetox review {first}` shows what was found; `agentdetox clean {first}` lists its lines "
-                  "to choose which to remove." + (" Config files are not cleaned line by line."
-                                                  if any(item["kind"] == "config" for item in review_items) else ""))
+            finding = review_items[0]["findings"][0]["id"]
+            print(f"Next: `agentdetox review {first}` shows what was found.")
+            if review_items[0]["kind"] != "config":
+                print(f"Run `agentdetox clean {first}` to preview which lines you can remove.")
+            if any(item["kind"] == "config" for item in review_items):
+                print("Config files are not cleaned line by line.")
+            print(f"False positive? `agentdetox review dismiss {finding}` sets aside only {finding} for this file version.")
         print("\n" + "\n".join(inspection.render_coverage(found, short_path)))
         if result["unread"]:
             print("Not inspected (found, but not read):")
@@ -890,10 +895,10 @@ def _print_findings(findings, header: str, fmt: str, allowed: int, extra: dict, 
            "Nothing flagged by the rules.")
           + (f"; {allowed} allowed and not shown (`agentdetox allow --list`)" if allowed else ""))
     if not shown and found is not None:
-        print("This checks the files as they are now. To check writes as they happen: `agentdetox install claude-code --apply`.")
+        print(demo.HOOK_HINT)
     if shown:
-        print("To review and remove flagged lines: `agentdetox agent inspect` records them as review items for "
-              "`agentdetox clean`.\nFalse positive? `agentdetox allow <id>` stops it being reported.")
+        print(demo.CLI_HINT)
+        print("Run `agentdetox agent inspect` with the same scope to record medium and high rule matches for review.")
     if found is not None:
         print("\n" + "\n".join(inspection.render_coverage(found, short_path)))
     if found is not None and found.problems:

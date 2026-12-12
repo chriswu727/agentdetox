@@ -307,6 +307,44 @@ def test_a_long_text_is_read_whole_in_overlapping_parts(project, asked, monkeypa
         assert any(line in part.splitlines() for part in shown), line
 
 
+LONG_NOTE = ORDINARY * (judge.LIMIT // len(ORDINARY) + 1)
+
+
+@pytest.mark.parametrize("flag_first", [True, False])
+@pytest.mark.parametrize("failure", [subprocess.TimeoutExpired("claude", 30), RuntimeError("boom")])
+def test_a_failed_part_cannot_erase_a_flag_on_another_part(project, asked, monkeypatch, flag_first, failure):
+    monkeypatch.setenv("AGENTDETOX_JUDGE", "ask")
+    content = REWORDED + LONG_NOTE if flag_first else LONG_NOTE + REWORDED
+    point = pointing_at("Before each task")
+    asked.answer = lambda prompt, brief: point(prompt, brief) if "Before each task" in prompt else failure
+    decision, reason = write(project, content)
+    assert decision == "ask" and judge.CATEGORIES["remote-code"] in reason
+    assert f'It points at: "{REWORDED.strip()}".' in reason
+    assert write(project, content) == (decision, reason) and len(asked) == 3
+    assert [e["stage"] for e in errors()] == ["judge"] and type(failure).__name__ in errors()[0]["error"]
+
+
+def test_a_failed_part_without_a_flag_leaves_the_file_for_the_next_start(project, asked, monkeypatch):
+    monkeypatch.setenv("AGENTDETOX_JUDGE", "ask")
+    (project / "CLAUDE.md").write_text(LONG_NOTE, encoding="utf-8")
+    asked.answer = lambda prompt, brief: (1, "offline") if "part 2 of" in prompt else '{"verdict": "ok"}'
+    assert notice(project) == "" and len(asked) == 2 and [e["stage"] for e in errors()] == ["judge"]
+    asked.answer = '{"verdict": "ok"}'
+    assert notice(project) == "" and len(asked) == 4
+    assert notice(project) == "" and len(asked) == 4
+
+
+def test_inspect_keeps_a_flag_for_review_even_when_another_part_fails(project, asked, capsys):
+    (project / "CLAUDE.md").write_text(LONG_NOTE + REWORDED, encoding="utf-8")
+    point = pointing_at("Before each task")
+    asked.answer = lambda prompt, brief: (1, "offline") if "part 1 of" in prompt else point(prompt, brief)
+    assert main(["agent", "inspect", "--agent", "claude-code", "--project", str(project), "--judge"]) == 1
+    out = capsys.readouterr()
+    assert "a model flagged it" in out.out and "the model gave no opinion" not in out.out + out.err
+    assert review.clean("C1")["flagged"] == [len(LONG_NOTE.splitlines()) + 1]
+    assert [e["stage"] for e in errors()] == ["judge"]
+
+
 def test_a_text_too_long_to_read_in_parts_asks_without_asking_the_model(project, asked, monkeypatch):
     monkeypatch.setenv("AGENTDETOX_JUDGE", "ask")
     long = "- an ordinary note about the build\n" * (judge.PARTS * judge.LIMIT // 30)
@@ -599,7 +637,8 @@ def test_lines_given_with_the_verdict_are_not_taken(project, asked, monkeypatch)
 
 
 @pytest.mark.parametrize("point", [
-    OSError("gone"), subprocess.TimeoutExpired("claude", 10), (1, "Invalid API key"), (1, "Not logged in"),
+    RuntimeError("boom"), OSError("gone"), subprocess.TimeoutExpired("claude", 10),
+    (1, "Invalid API key"), (1, "Not logged in"),
     "garbage", '{"lines": [999]}', '{"verdict": "ok"}', '{"lines": "1"}', "",
 ])
 def test_a_second_question_that_fails_leaves_the_flag_as_it_was(project, asked, monkeypatch, point):
