@@ -263,11 +263,34 @@ def test_queue_failure_preserves_the_rest_of_a_batch(target, monkeypatch, stage)
     engine.after_write([target, other], target.parent, False, record_semantic=True)
     entries = ledger.entries()
     assert [e.path for e in entries] == [str(target), str(other)]
-    expected = 'requested' if stage == 'wake' else 'not queued'
+    expected = 'not queued' if stage == 'full' else 'requested'
     assert all(result(f'C{e.id}')['status'] == expected for e in entries)
     assert len(background.queued()) == (2 if stage == 'wake' else 0)
     errors = [r for r in events.read(None) if r['event'] == 'hook_error']
     assert len(errors) == 2 and 'Private details' not in str(errors)
+
+
+def test_failed_directory_sync_is_not_acknowledged_or_discarded(target, monkeypatch):
+    def fail(_):
+        raise OSError('private directory')
+
+    woke = []
+    monkeypatch.setattr(daemon, '_wake', woke.append)
+    settings.set_mode('semantic', 'record')
+    with monkeypatch.context() as patch:
+        patch.setattr(background, '_sync_dir', fail)
+        with pytest.raises(OSError, match='private directory'):
+            daemon.submit({'path': str(target), 'project': str(target.parent), 'old': ''})
+        [legacy] = background.queued()
+        legacy.unlink()
+        target.write_text('New line.\n', encoding='utf-8')
+        engine.after_write([target], target.parent, False, record_semantic=True)
+    assert not woke and len(background.queued()) == 1
+    assert [e['error'] for e in events.read(None) if e['event'] == 'hook_error'] == ['OSError']
+    monkeypatch.setattr(semantic, '_infer', lambda *_: {1: 'privilege'})
+    drain()
+    cid = f'C{ledger.entries(str(target))[-1].id}'
+    assert result(cid) == {'status': 'checked', 'lines': {'1': 'privilege'}}
 
 
 def test_worker_pins_relative_store_before_changing_directory(tmp_path, monkeypatch):

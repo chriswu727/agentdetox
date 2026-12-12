@@ -11,6 +11,13 @@ a missing directory icon as a warning. No new version was published.
 An earlier focused run caught two mistakes in new tests. They used the wrong
 doctor status attribute and did not seed a snapshot for an existing file.
 
+The [first CI run](https://github.com/chriswu727/agentdetox/actions/runs/49033701784)
+exposed a POSIX directory-sync regression. A queue rename may succeed before
+syncing the directory fails. Submission must propagate the error without waking
+the worker. The per-job hook boundary now records the error and continues
+processing other files. A cross-platform fault-injection test also verifies that
+the saved request can still complete on a later drain.
+
 The [model results and failed runs](../bench/ACCURACY.md#local-post-write-review)
 use local inference on this host. The [default-mode comparison](../bench/HOOK_LATENCY.md#local-review-disabled-2026-12-12)
 uses no inference. Neither uses live Claude sessions.

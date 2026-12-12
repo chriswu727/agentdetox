@@ -432,11 +432,8 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
         if trusted and record_contradictions:
             record_in_background(cf, old, project, content=data)
         if local_review and entry:
-            from . import daemon
-
-            if not daemon.submit({"type": "semantic", "path": str(path), "project": str(project),
-                                  "change": entry.id, "before": before, "after": digest}):
-                ledger.cancel_semantic(entry.id, "not queued")
+            _submit({"type": "semantic", "path": str(path), "project": str(project),
+                     "change": entry.id, "before": before, "after": digest})
 
 
 def _record_removals(paths: list[Path], agent: str, session: str, tool: str) -> None:
@@ -670,6 +667,21 @@ def contradictions(cf: ContextFile, old_text: str, new_text: str, project: Path,
     return [c for c in find_contradictions(*found, nli or _nli) if contradiction_flag(c).id not in allowed]
 
 
+def _submit(job: dict) -> None:
+    """Keep the rest of a batch observable even when this job cannot be confirmed."""
+    from . import daemon
+
+    try:
+        saved = daemon.submit(job)
+    except (OSError, StoreError) as exc:
+        # A directory sync can fail *after* the rename. Do not acknowledge or
+        # cancel a request that a subsequent worker may still find on disk.
+        events.record("hook_error", stage="background-queue", error=type(exc).__name__)
+        return
+    if saved is False and job.get("type") == "semantic":
+        ledger.cancel_semantic(job["change"], "not queued")
+
+
 def record_in_background(cf: ContextFile, old: str, project: Path, *, content: bytes | None = None) -> None:
     """Queue the observed version; candidate selection and inference run in the worker."""
     if cf.kind not in ("memory", "instructions") or not _nli_installed():
@@ -679,9 +691,7 @@ def record_in_background(cf: ContextFile, old: str, project: Path, *, content: b
     text = content.decode("utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
     if not content.strip() or text == old.replace("\r\n", "\n").replace("\r", "\n"):
         return
-    from . import daemon
-
-    daemon.submit({"path": str(cf.path), "project": str(project), "old": old, "content_hex": content.hex()})
+    _submit({"path": str(cf.path), "project": str(project), "old": old, "content_hex": content.hex()})
 
 
 def record_contradictions(path: Path, project: Path, old: str, nli=None, *, content: bytes | None = None) -> int:

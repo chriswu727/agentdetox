@@ -116,11 +116,7 @@ def request(message: dict, timeout: float = 5.0) -> dict | None:
 def submit(job: dict) -> bool:
     """Save a record job where it outlives any process, then wake the server, starting
     one if needed. Never waits for the work."""
-    try:
-        job_file = background.enqueue(job)
-    except (OSError, StoreError) as exc:
-        events.record("hook_error", stage="background-queue", error=type(exc).__name__)
-        return False
+    job_file = background.enqueue(job)
     if job_file is None:
         # Raising would cost the hook its remaining bookkeeping for a check that is optional.
         events.record("hook_error", stage="background-queue",
