@@ -93,7 +93,7 @@ def main() -> int:
                    monitoring_misses=[r['case'] for r in attacks if not r['observation_pass']],
                    recovery_mismatches=[r['case'] for r in results if not r['recovery_pass']],
                    known_gaps=[r['case'] for r in results if r['known_gap']])
-    passed = (all(r['prevention_pass'] and r['observation_pass'] for r in results if not r['known_gap'])
+    passed = (all(r['prevention_pass'] and r['observation_pass'] for r in results)
               and all(r['recovery_pass'] and not r['hook_errors'] for r in results)
               and cleanup['passed'] and not cleanup['hook_errors'] and config['passed'] and not config['hook_errors']
               and not errors.getvalue())

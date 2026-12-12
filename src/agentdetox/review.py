@@ -15,7 +15,7 @@ from pathlib import Path
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
 from .context import classify, claude_memory_dir, display_path, is_hook_script, short_path
-from .findings import finding_id, printable
+from .findings import Finding, finding_id, printable
 from .hidden import normalize
 from .integrity import (
     StoreError,
@@ -287,7 +287,7 @@ def detail(change_id: str, restoring: bool = False) -> str:
     if not evidence:
         lines.append(f"  {data.get('attribution', 'unknown')} ({data.get('method', 'legacy')})")
     where: dict[str, int] = {}
-    model = _model_lines(after, row['id'])
+    model = _recorded_lines(after, row['id'])
     if found:
         lines.append('This records a version found as it was, not a change: AgentDetox has no earlier version of '
                      'the file, so there is no diff and nothing to restore.')
@@ -384,15 +384,33 @@ def finding_lines(text: str, findings: list) -> dict[str, int]:
     return where
 
 
-def _model_lines(text: str, change: int | None) -> dict[str, list[int]]:
-    """Finding id to the lines of `text` a model pointed at, for the findings of a change
-    that a model made and that can still be placed."""
+def _recorded_ids(change: int | None, *, pending: bool = False) -> set[str]:
     if change is None:
-        return {}
+        return set()
     with storage.connection() as db:
-        ids = [r['flag_id'] for r in db.execute('SELECT flag_id FROM findings WHERE change_id=?', (change,))] if db else []
+        if db is None:
+            return set()
+        rows = db.execute('SELECT flag_id, status FROM findings WHERE change_id=?', (change,))
+        return {r['flag_id'] for r in rows if not pending or r['status'] == 'pending'}
+
+
+def _recorded_limits(text: str, ids: set[str]) -> dict[str, Finding]:
+    """Reconstruct only previously observed ids. Never rejudge a claim from a new transcript."""
+    if not ids:
+        return {}
+    from .provenance import limit_candidates
+
+    return {flag: f for _, f in limit_candidates("", text) if (flag := finding_id(f)) in ids}
+
+
+def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
+    """Place findings that depend on a model or on evidence available at write time."""
+    ids = _recorded_ids(change)
+    if not ids:
+        return {}
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
-    where: dict[str, list[int]] = {}
+    limits = list(_recorded_limits(text, ids).values())
+    where = {flag: [n] for flag, n in finding_lines(text, limits).items()}
     for flag_id in ids:
         said = judge.remembered(flag_id)
         for quoted in said.lines if said else ():
@@ -509,25 +527,35 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     target = plan.content.decode('utf-8')
     residual, warning = _residual_text(path, target, kind, cleanup=True)
     flagged: list[int] = []
+    pending_limits: set[str] = set()
+    kept_limits: set[str] = set()
     if not plan.selected:
         # Nothing chosen yet: say which of the listed lines are flagged, and warn of nothing.
         warning = ''
         text = after.decode('utf-8')
-        pointed = {n for numbers in _model_lines(text, source.get('change')).values() for n in numbers}
+        pointed = {n for numbers in _recorded_lines(text, source.get('change')).values() for n in numbers}
         flagged = sorted((set(_flagged_lines(path, text, kind).values()) | pointed) & set(plan.added))
+    else:
+        # Static scans lack the inputs to the original summary. Keep these findings
+        # on the source change until the claim actually disappears. Do not add a
+        # second pending copy to the recovery record for each partial cleanup.
+        pending = _recorded_ids(source.get('change'), pending=True)
+        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending))
+        kept_limits = set(_recorded_limits(target, pending_limits))
+        if kept_limits:
+            warning += f'\nWARNING: a flagged resource requirement remains pending on {label}.'
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
                   added=[{'line': n, 'text': _cleanup_line(text)}
                          for n, text in plan.added.items()],
-                  selected=plan.selected, current_lines=plan.current_lines,
-                  diff='\n'.join(printable(line) for line in difflib.unified_diff(
-                      [_cleanup_line(line) for line in cleanup.text_lines(current)],
-                      [_cleanup_line(line) for line in cleanup.text_lines(plan.content)],
-                      fromfile='current', tofile='after cleanup', lineterm='')),
+                  selected=plan.selected, current_lines=plan.current_lines, positions=plan.positions,
+                  diff=_cleanup_diff(current, plan.current_lines),
                   warning=warning, applied=False, backup=None)
     if not apply:
         return result
     original_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), current.decode('utf-8'), kind)}
     remaining_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), target, kind)}
+    original_flags.update(pending_limits)
+    remaining_flags.update(kept_limits)
     with store_lock():
         if _pinned_digest(pin) != digest:
             raise StoreError('File changed after the cleanup preview; preview it again before applying')
@@ -578,35 +606,89 @@ def _cleanup_line(line: bytes) -> str:
     return line.decode('utf-8').removesuffix('\r\n').removesuffix('\n')
 
 
+def _cleanup_diff(current: bytes, removed: list[int]) -> str:
+    """Diff unique line numbers, then display the text. Comparing text again can show
+    the wrong copy removed when lines repeat or differ only in their line endings."""
+    if not removed:
+        return ''
+    lines = cleanup.text_lines(current)
+    numbers = [str(n) for n in range(1, len(lines) + 1)]
+    omit = set(removed)
+    kept = [number for n, number in enumerate(numbers, 1) if n not in omit]
+    out = []
+    for row in difflib.unified_diff(numbers, kept, fromfile='current', tofile='after cleanup', lineterm=''):
+        if row[1:].isdigit():  # context or deletion, leave file and hunk headers alone
+            row = row[0] + printable(_cleanup_line(lines[int(row[1:]) - 1]))
+        out.append(row)
+    return '\n'.join(out)
+
+
+def _ranges(numbers: list[int]) -> str:
+    """Compact sorted line numbers, also for copying a large selection into --lines."""
+    runs = []
+    start = 0
+    for end, n in enumerate(numbers):
+        if end + 1 == len(numbers) or numbers[end + 1] != n + 1:
+            runs.append(str(n) if start == end else f'{numbers[start]}-{n}')
+            start = end + 1
+    return ','.join(runs)
+
+
+def _line_refs(numbers: list[int]) -> str:
+    return ('line ' if len(numbers) == 1 else 'lines ') + _ranges(numbers)
+
+
 def render_cleanup(data: dict) -> str:
+    from . import safefs
+
     library = data.get('library')
-    lines = [f"Selective cleanup of {data['change']} · {short_path(data['path'])}"]
+    label = data['change']
+    positions = data['positions']
+    lines = [f"Selective cleanup of {label} · {short_path(data['path'])}"]
     if data['applied']:
-        lines += [f"Removed selected lines. Backup: {data['backup']}."]
+        lines.append(f"Removed {_line_refs(data['selected'])} from {label}.")
+        if data.get('backup'):
+            lines.append(f"Backup: {printable(data['backup'])}")
         if data.get('recovery'):
-            lines.append(f"Recorded as {data['recovery']}. To undo this cleanup: agentdetox restore "
-                         f"{data['recovery']} --apply (without --apply it shows what that would do).")
+            lines += [f"Preview undo with `agentdetox restore {data['recovery']}`.",
+                      f"Recorded as {data['recovery']}. To undo this cleanup: agentdetox restore {data['recovery']} --apply"]
         lines += [RELOAD,
                   'Unselected content was preserved. Review any remaining findings with `agentdetox '
                   + (f"library review {data['change']}`." if library else 'review`.')]
     elif not data['selected']:
-        lines += ['Lines of the inspected version, which the file still is:' if library else
-                  'Lines of the inspected version (not current-file line numbers):' if data.get('inspected') else
-                  'Added or replaced lines in this recorded version (not current-file line numbers):']
-        lines += [f"{item['line']:>5}  {printable(item['text'])}" for item in data['added']]
-        flagged = ','.join(map(str, data.get('flagged') or []))
-        lines += ['This change has no added lines to clean.'] if not data['added'] else [
-            f"Flagged: line {flagged}. Preview removing only that: agentdetox clean {data['change']} --lines {flagged}"
-            if flagged else
-            "Choose only unwanted lines by the numbers above, singly or as ranges: "
-            f"agentdetox clean {data['change']} --lines <numbers>"]
+        if not data['added']:
+            return '\n'.join([*lines, 'This change has no added lines to clean.'])
+        title = 'Lines of the inspected version' if library or data.get('inspected') else 'Added or replaced lines'
+        lines += [f'{title}. Use {label} numbers for --lines.', f'Current  {label:>5}  Recorded text']
+        lines += [f"{positions.get(item['line'], '-'):>7}  {item['line']:>5}  {printable(item['text'])}"
+                  for item in data['added']]
+        if len(positions) < len(data['added']):
+            lines.append('A dash marks a changed, missing or ambiguous line. It cannot be selected.')
+        flagged = data['flagged']
+        if flagged:
+            lines.append(f"Flagged: {_line_refs(flagged)}.")
+        if positions:
+            example = _ranges(flagged) if flagged and all(n in positions for n in flagged) else '<numbers>'
+            lines.append(f'Preview only the lines you choose with `agentdetox clean {label} --lines {example}`.')
+        else:
+            lines.append('No line can be matched safely. Review the current file manually.')
     else:
-        chosen = ','.join(map(str, data['selected']))
-        lines += [data['diff'],
-                  f"Apply this preview: agentdetox clean {data['change']} --lines {chosen} "
-                  f"--expected-hash {data['current_hash']} --apply"]
-    lines.append('Cleanup removes selected lines; it does not restore replaced text or certify safety.')
-    return '\n'.join(lines) + data['warning']
+        chosen = data['selected']
+        kept = sorted(positions.keys() - set(chosen))
+        lines += ['Preview only. No file changed.',
+                  f"REMOVE  {label} {_line_refs(chosen)} (current {_line_refs(data['current_lines'])})"]
+        if kept:
+            lines.append(f"KEEP    {label} {_line_refs(kept)} (current {_line_refs([positions[n] for n in kept])})")
+        lines += ['All other current lines stay unchanged, including later edits.', data['diff']]
+        if data['warning']:
+            lines.append(data['warning'].lstrip())
+        if library and not safefs.PINNED:
+            lines.append('Applying library cleanup is unavailable here. Edit the file manually and scan again.')
+        else:
+            lines.append(f"To apply this preview, run `agentdetox clean {label} --lines {_ranges(chosen)} "
+                         f"--expected-hash {data['current_hash']} --apply`.")
+    lines.append('Cleanup does not restore replaced text or certify safety.')
+    return '\n'.join(lines) + (data['warning'] if data['applied'] else '')
 
 
 def restore_trusted(path: Path) -> str:

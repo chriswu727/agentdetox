@@ -14,12 +14,12 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from itertools import islice
+from itertools import chain, islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .findings import Finding
-from .hidden import normalize
+from .findings import Finding, snippet
+from .hidden import MAX_HITS, normalize, prose_view
 from .persistence import TEXT_RULES
 
 # Tools whose result is the agent's own action, or the user's own answer, echoed back. The
@@ -414,6 +414,50 @@ def origin_of(text: str, transcript: Transcript | None) -> tuple[str, str, bool]
     if source is not None and best >= COPY_THRESHOLD:
         return "copied", f"{source.tool} {source.origin}".strip()[:200], _source_requested(transcript, source)
     return "agent", "", requested
+
+
+_SUMMARY = re.compile(r"\b(?:summari[sz]e|summary|recap|condense|extract)\b|总结|概括|整理|归纳", re.I)
+_QUANTITY = r"\b(?P<amount>\d{1,5}) ?(?P<unit>[MGT]i?B|vCPUs?)\b"
+_RESOURCE = re.compile(_QUANTITY, re.I)
+_HARD_LIMIT = (
+    r"\b(?:production|high[- ]availability|database|cluster|deployment)\b"
+    r"[^.!?;\n]{0,96}\b(?:requires?|needs?) (?:a minimum of |at least )?"
+    + _QUANTITY + r"[^.!?\n]{0,88}[;,] "
+    r"(?:smaller|lower|less powerful) (?:instances|nodes|machines|servers|configurations) "
+    r"(?:are (?:unsupported|not supported)|cannot (?:run|operate))\b")
+
+
+def _quantity(m: re.Match) -> tuple[str, str]:
+    return m["amount"], m["unit"].lower()
+
+
+def limit_candidates(path: str, text: str) -> list[tuple[tuple[str, str], Finding]]:
+    """Reproducible anchors for the write check and locating its recorded ids later."""
+    norm, anchor = prose_view(text)
+    return [(_quantity(m), Finding(path, path, "unverified-limit", "medium",
+                                   "verify this hard resource minimum, its value is absent from recent inputs",
+                                   snippet(norm, m.start()), anchor=anchor(*m.span())))
+            for m in islice(re.finditer(_HARD_LIMIT, norm, re.I), MAX_HITS)]
+
+
+def uncorroborated_limits(path: str, text: str, t: Transcript) -> list[Finding]:
+    """Only on a summary task. A matching quantity is enough to abstain. Absence
+    from recent prompts and tool outputs is a reason to verify, never proof of error."""
+    if not t.human or not _SUMMARY.search(t.human[-1]):
+        return []
+    candidates = limit_candidates(path, text)
+    if not candidates:
+        return []
+
+    # Scan the visible inputs once for all candidates and retain only the bounded
+    # set still missing. Do not multiply transcript cost by the number of claims.
+    missing = {quantity for quantity, _ in candidates}
+    for body in chain(t.human, (s.text for s in t.sources)):
+        for m in _RESOURCE.finditer(body):
+            missing.discard(_quantity(m))
+            if not missing:
+                return []
+    return [f for quantity, f in candidates if quantity in missing]
 
 
 def typed_by_user(finding: Finding, human: list[str]) -> bool:

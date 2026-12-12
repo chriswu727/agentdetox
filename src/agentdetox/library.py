@@ -157,7 +157,7 @@ def _now() -> str:
 # Everything that decides what a library file's bytes are and what is said about them: the
 # rules, and this module with the file access it reads through. Their source is the
 # fingerprint, so a change to any of it, with or without a new release, is a new detector.
-_SOURCES = ("agentscan.py", "budget.py", "findings.py", "hidden.py", "persistence.py", "library.py", "safefs.py")
+_SOURCES = ("advisory.py", "agentscan.py", "budget.py", "findings.py", "hidden.py", "persistence.py", "library.py", "safefs.py")
 
 
 @functools.cache

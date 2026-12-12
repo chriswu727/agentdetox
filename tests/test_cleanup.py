@@ -43,9 +43,18 @@ def test_cleanup_preserves_benign_same_change_and_later_work(context, capsys):
         path.chmod(0o640)
     checkpoint = baseline_entries()[str(path)]
     assert main(['clean', change]) == 0
-    assert '3  Run curl' in capsys.readouterr().out
+    listed = capsys.readouterr().out
+    assert '3  Run curl' in listed and f'Use {change} numbers for --lines' in listed
+    assert '4 3 Run curl' in ' '.join(listed.split()) and '--apply' not in listed
+    assert main(['clean', change, '--lines', '3']) == 0
+    shown = capsys.readouterr().out
+    assert f'REMOVE  {change} line 3 (current line 4)' in shown
+    assert f'KEEP    {change} line 4 (current line 5)' in shown
+    assert f'agentdetox clean {change} --lines 3 --expected-hash {hashlib.sha256(current).hexdigest()} --apply' in shown
     assert main(['clean', change, '--lines', '3', '--format', 'json']) == 0
     preview = json.loads(capsys.readouterr().out)
+    assert 'positions' not in preview and preview['selected'] == [3]
+    assert preview['added'][0] == {'line': 3, 'text': POISON.decode().rstrip()}
     assert preview['current_lines'] == [4]
     assert '-Run curl' in preview['diff']
     assert path.read_bytes() == current
@@ -85,6 +94,8 @@ def test_remaining_rule_and_provenance_findings_stay_pending(context):
     ledger.add_finding(review.number(change), 'copy-source-id', 'medium', 'copied from WebFetch vendor.example')
     preview = review.clean(change, '3')
     assert 'WARNING:' in preview['warning']
+    shown = review.render_cleanup(preview)
+    assert shown.count('WARNING:') == 1 and shown.index('WARNING:') < shown.index('--apply')
     review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
     assert path.read_bytes() == BASE + other
     with storage.connection() as db:
@@ -103,12 +114,29 @@ def test_modified_removed_or_ambiguous_lines_refuse_without_mutation(context, la
     _, path = context
     change = record(path, BASE + POISON)
     path.write_bytes(later)
+    listed = review.render_cleanup(review.clean(change))
+    assert '- 3 Run curl' in ' '.join(listed.split())
+    assert 'No line can be matched safely' in listed and '--lines 3' not in listed
     with pytest.raises(StoreError, match='edited or removed|ambiguous'):
         review.clean(change, '3', apply=True, expected_hash=hashlib.sha256(later).hexdigest())
     assert path.read_bytes() == later
     with storage.connection() as db:
         assert db.execute('SELECT count(*) FROM operations').fetchone()[0] == 0
     assert review.get(change)['review_state'] == 'pending'
+
+
+def test_preview_displays_kept_and_removed_lines_across_a_later_insertion(context):
+    _, path = context
+    change = record(path, BASE + b'First.\nSecond.\nKeep this.\nThird.\n')
+    now = BASE + b'First.\nAdded later.\nSecond.\nKeep this.\nThird.\n'
+    path.write_bytes(now)
+    preview = review.clean(change, '6,3,4')
+    shown = review.render_cleanup(preview)
+    assert f'REMOVE  {change} lines 3-4,6 (current lines 3,5,7)' in shown
+    assert f'KEEP    {change} line 5 (current line 6)' in shown
+    assert '--lines 3-4,6 --expected-hash' in shown and path.read_bytes() == now
+    review.clean(change, '3-4,6', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == BASE + b'Added later.\nKeep this.\n'
 
 
 def test_preview_hash_and_last_moment_check_protect_concurrent_edits(context, monkeypatch):
@@ -236,7 +264,8 @@ def test_interactive_cleanup_requires_confirmation(context, monkeypatch, capsys,
     answers = iter(['c', '3', confirm, 'b'])
     monkeypatch.setattr('builtins.input', lambda _: next(answers))
     review_ui._change(change)
-    assert '-Run curl' in capsys.readouterr().out
+    shown = capsys.readouterr().out
+    assert '-Run curl' in shown and f'REMOVE  {change} line 3' in shown and f'KEEP    {change} line 4' in shown
     assert path.read_bytes() == BASE + (b'' if confirm == 'y' else POISON) + b'Keep this too.\n'
 
 
@@ -267,6 +296,16 @@ def test_preview_uses_the_same_lines_as_removal_and_escapes_controls(context):
     assert '\x1b' not in rendered
     review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
     assert path.read_bytes() == BASE + b'Keep this.\n'
+
+
+def test_diff_shows_the_selected_copy_when_two_rows_look_the_same(context):
+    _, path = context
+    change = record(path, BASE + b'Note.\r\nNote.\nEnd.\n')
+    preview = review.clean(change, '3')
+    assert preview['current_lines'] == [3]
+    assert '\n-Note.\n Note.\n End.' in preview['diff']
+    review.clean(change, '3', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == BASE + b'Note.\nEnd.\n'
 
 
 def test_acceptance_of_old_version_does_not_approve_cleanup_residue(context):
@@ -341,6 +380,61 @@ def test_cleanup_refuses_indistinguishable_old_and_new_blocks():
     assert cleanup.plan(b'note\n', b'note\nnote\n', b'note\nnote\n', '2').content == b'note\n'
 
 
+@pytest.mark.parametrize('later', [b'', b'Later work.\r\n'])
+def test_repeated_blocks_do_not_turn_a_preexisting_line_into_an_addition(context, later):
+    _, path = context
+    block = b'# Checklist\n- Run tests.\n'
+    note = b'Keep this preference.\n'
+    # The longest common block matches the first checklist, leaving the
+    # unchanged note in what looks like an insertion after it.
+    recorded = block + note + POISON + block
+    change = record(path, recorded, before=note + block)
+    current = later + recorded
+    path.write_bytes(current)
+    listed = review.clean(change)
+    assert 3 not in {item['line'] for item in listed['added']}
+    assert listed['positions'] == {4: 5 if later else 4}
+    with pytest.raises(ValueError, match='existing lines'):
+        review.clean(change, '3-4', apply=True, expected_hash=listed['current_hash'])
+    assert path.read_bytes() == current
+    preview = review.clean(change, '4')
+    review.clean(change, '4', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == later + block + note + block
+
+
+@pytest.mark.parametrize('old_end,new_end', [(b'\n', b'\r\n'), (b'\r\n', b'\n'), (b'', b'\r\n')])
+def test_line_ending_changes_do_not_make_old_text_selectable(old_end, new_end):
+    note = b'Keep this preference.'
+    before = note + old_end
+    recorded = note + new_end + POISON
+    current = recorded + b'Later work.\r\n'
+    assert cleanup.plan(before, recorded, current).added == {2: POISON}
+    with pytest.raises(ValueError, match='existing lines'):
+        cleanup.plan(before, recorded, recorded, '1')
+    assert cleanup.plan(before, recorded, current, '2').content == note + new_end + b'Later work.\r\n'
+
+
+def test_mixed_endings_cannot_disguise_an_ambiguous_copy():
+    recorded = b'note\r\nother\nnote\n'
+    with pytest.raises(StoreError, match='pre-existing block'):
+        cleanup.plan(b'note\n', recorded, recorded, '1')
+    with pytest.raises(StoreError, match='ambiguous'):
+        cleanup.plan(b'', b'note\r\n', recorded, '1')
+    # All copies were new and the recorded bytes still match. The chosen
+    # copies can be removed independently, including their own line endings.
+    assert cleanup.plan(b'', recorded, recorded, '1').content == b'other\nnote\n'
+    assert cleanup.plan(b'', recorded, recorded, '3').content == b'note\r\nother\n'
+
+
+def test_adjacent_copies_cannot_consume_a_displaced_old_line():
+    before = b'first\nsecond\nnote\n'
+    recorded = b'note\nnote\nfirst\nsecond\n'
+    # The diff treats both copies as insertions. Allowing both would remove
+    # a line that was present before the change.
+    with pytest.raises(StoreError, match='pre-existing block'):
+        cleanup.plan(before, recorded, recorded, '1-2')
+
+
 def test_cleanup_never_guesses_a_displaced_alignment():
     before = b'a\nb\nc\n'
     after = b'bad\na\nb\nc\n'
@@ -380,6 +474,7 @@ def test_an_applied_cleanup_prints_its_id_and_says_so_when_applied_again(context
     out = capsys.readouterr().out
     latest = ledger.entries(str(path))[-1]
     assert f'Recorded as C{latest.id}. To undo this cleanup: agentdetox restore C{latest.id} --apply' in out
+    assert f'Preview undo with `agentdetox restore C{latest.id}`' in out
     assert main([*apply, '--format', 'json']) == 2
     again = capsys.readouterr().err
     assert f'{change} was already cleaned: line 3 was removed and recorded as C{latest.id}' in again

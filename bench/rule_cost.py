@@ -19,7 +19,7 @@ import re
 import sys
 import time
 
-from agentdetox import hidden, persistence
+from agentdetox import advisory, hidden, persistence
 from agentdetox.agentscan import scan_text
 
 FRAGMENTS = ["\n", " ", "\t\n", "a", "a ", "a.", "a-", "= ", "http://", "https://a.b/", "<!--", "<![", "<!", "<a ",
@@ -36,6 +36,9 @@ SMALL, LARGE = 15_000, 60_000
 
 def rule_words() -> list[str]:
     sources = [pattern.pattern for _, _, pattern in persistence.TEXT_RULES]
+    sources.extend(pattern for _, _, _, pattern in advisory.RULES)
+    sources.extend(s for name, s in vars(advisory).items() if name.startswith('_') and not name.startswith('__')
+                   and isinstance(s, str))
     for value in vars(hidden).values():
         items = value if isinstance(value, (list, tuple)) else (value,)
         for item in items:

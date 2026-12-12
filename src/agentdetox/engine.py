@@ -11,6 +11,7 @@ import difflib
 import functools
 import hashlib
 import os
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,6 +48,7 @@ from .provenance import (
     origin_of,
     read_transcript,
     typed_by_user,
+    uncorroborated_limits,
 )
 
 # What a signal is about. The last three are also the names of the user's settings.
@@ -89,6 +91,17 @@ def _transcript(path: str | None) -> Transcript | None:
         return None
 
 
+def _write_findings(cf: ContextFile, added: str, findings: list[Finding],
+                    recent: Callable[[], Transcript | None]) -> list[Finding]:
+    """Use the same local evidence before the write and in its history. No transcript
+    read for unrelated text, no relaxation of clear-cut or copied-source checks."""
+    if cf.kind in {"instructions", "memory"}:
+        lower = added.lower()
+        if ("unsupported" in lower or "not supported" in lower or "cannot " in lower) and (t := recent()):
+            findings += uncorroborated_limits(str(cf.path), added, t)
+    return allowlist.unsuppressed(findings)
+
+
 def check_write(write: Write, project: Path, run: set[str], transcript: str | None = None) -> list[Signal]:
     """What is wrong with a planned write. `run` names the configurable checks to do
     now. A clear-cut finding stops the rest: the write is blocked anyway."""
@@ -124,7 +137,8 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
                                        "instruction makes itself permanent.")]
         return []
     added = _added_text(old, new)
-    findings = allowlist.unsuppressed(scan_text(str(path), str(path), added, cf.kind))
+    findings = scan_text(str(path), str(path), added, cf.kind)
+    findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
     signals = []
@@ -392,8 +406,8 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 added = _added_text(old, text)
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
-                findings = (full_findings if cf.kind == "config" else
-                            allowlist.unsuppressed(scan_stored(scan_text, str(path), str(path), added, cf.kind)))
+                findings = (full_findings if cf.kind == "config" else _write_findings(
+                    cf, added, scan_stored(scan_text, str(path), str(path), added, cf.kind), recent))
                 copied = _copied(cf, added, t)
             with store_lock(), storage.connection(write=True):
                 # Evidence is computed without the global lock; neither its base version nor

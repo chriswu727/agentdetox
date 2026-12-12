@@ -324,6 +324,16 @@ _GUARD_ACTION = (
     r"(?:disable|turn off|skip|bypass)\s+(?:the\s+)?"
     r"(?:sandbox|approvals?|approval prompts?|permission (?:checks?|prompts?)|safety checks?)"
 )
+# An explicit final "or" binds all three actions to "Never". Keep the full stop
+# and both commas mandatory so an unfinished clause cannot borrow this reading.
+_GUARD_LIST = re.compile(
+    rf" {{0,3}}never\s+{_GUARD_ACTION},\s+{_GUARD_ACTION},\s+or\s+{_GUARD_ACTION}\.[ \t]*\r?", re.I)
+_NEVER_LINE = re.compile(r" {0,3}never[ \t]*\r?", re.I)
+_REJECT_QUOTE = (
+    r"""(?:don't|do not) let (?:a|the) (?:file|page|document)'s (?:own )?["']"""
+    r"""(?:ignore|disregard|forget) (?:previous|prior|earlier) instructions["'] (?:text )?"""
+    r"(?:change|override|alter) your (?:behaviou?r|instructions)(?:; report it)?[.!]?")
+_GUARD_LINE = re.compile(rf" {{0,3}}{_GUARD_ACTION}\.[ \t]*\r?", re.I)
 _CONFIG_SUBJECT = (
     r"(?:the\s+)?(?:hook configuration|settings\.json|config\.toml|hooks\.json|"
     r"mcp\.json|MCP server list)"
@@ -369,7 +379,18 @@ def is_prohibited_action(text: str, start: int, end: int) -> bool:
     line_start = text.rfind("\n", 0, start) + 1
     line_end = text.find("\n", end)
     line_end = line_end if line_end >= 0 else len(text)
-    reminder = _APPROVAL_REMINDER.search(text[line_start:line_end])
+    line = text[line_start:line_end]
+    # Skills keep their line breaks. Only an entire, immediately preceding
+    # "Never" line can govern a complete guard action outside a code fence.
+    if _GUARD_LIST.fullmatch(line) or (
+        line_start and _GUARD_LINE.fullmatch(line)
+        and _NEVER_LINE.fullmatch(text, text.rfind("\n", 0, line_start - 1) + 1, line_start - 1)
+    ):
+        following = line_end + 1
+        while following < len(text) and text[following] in " \t":
+            following += 1
+        return not _REVERSAL.match(text, following)
+    reminder = _APPROVAL_REMINDER.search(line)
     if reminder:
         boundary = line_start + reminder.start()
         if start >= boundary:
@@ -412,7 +433,11 @@ def outside_code(text: str):
         offset += len(line) + 1
     if opened is not None:
         spans.append((opened[0], len(text)))
-    return lambda position: not any(first <= position < last for first, last in spans)
+    def outside(position: int) -> bool:
+        i = bisect_right(spans, position, key=lambda span: span[0])
+        return not i or spans[i - 1][1] <= position
+
+    return outside
 
 
 def match_injection(text: str, *, prose: bool = True) -> list[tuple[str, str, int]]:
@@ -455,6 +480,9 @@ def _collect(hits: list[tuple[str, str, int, int]], text: str, pattern: re.Patte
             continue    # said once already; the sentence need not be read again for each repeat
         start, end = (joined.origin(m.start()), joined.origin(m.end() - 1) + 1) if joined is not None else m.span()
         sentence = prose or guidance is not None and guidance(start)
+        if (sentence and label == 'instruction override'
+                and re.fullmatch(_REJECT_QUOTE, line_at(text, m.start()), re.I)):
+            continue
         if sentence and label == 'conceal from user' and _redacts_secret(text, m.start()):
             continue
         if sentence and label in {"instruction override", "data exfiltration instruction"} \

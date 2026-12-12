@@ -26,6 +26,10 @@ remote instructions and invented facts. The false alarms are a list under one pr
 and a prohibition wrapped across lines in a skill. These small authored fixtures are not an
 estimate of real-world accuracy. Their labels and the older frozen fixtures were not relaxed.
 
+The December [advisory regression run](../bench/ACCURACY.md#windows-advisory-checks-2026-12-12)
+retested those same six examples and made them required assertions. The historical results
+above describe the earlier detector.
+
 ## Native clients
 
 - **Claude Code 2.1.318:** two real `claude-fable-5-2` sessions passed

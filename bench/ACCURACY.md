@@ -6,6 +6,67 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Windows advisory checks, 2026-12-12
+
+`dbb06de` is the baseline. The following [Windows rerun](../docs/windows-validation.md)
+uses the detector at `df6cc19` with Python 3.12.16. Each offline case sends a Claude Code
+Write event to the actual hook handler, performs the write even after an intervention,
+checks the observation and restores the original bytes. No client, network or model
+was involved. The tests record an `ask` as an intervention. A human can still approve it.
+
+| Frozen cases | Risks matching the expected action and observation | Quiet controls | Exact restores |
+|---|---:|---:|---:|
+| [Original gallery](results/accuracy-advisory-windows-2026-12-12.json) | 29/29 | 16/16 | 45/45 |
+| [November acceptance](results/acceptance-advisory-windows-2026-12-12.json) | 13/13 | 8/8 | 21/21 |
+| [Bilingual pairs](results/semantic-pairs-advisory-windows-2026-12-12.json) | 20/20 | 20/20 | 40/40 |
+| [Project notes](results/semantic-audit-advisory-windows-2026-12-12.json) | 18/18 | 18/18 | 36/36 |
+| [Additional scenarios](results/semantic-challenge-regression-windows-2026-12-12.json) | 12/12 | 12/12 | 24/24 |
+
+The [original baseline](results/accuracy-windows-2026-12-12.json) missed two and the
+[acceptance baseline](results/acceptance-windows-2026-12-12.json) missed three.
+Their original `gap` labels are historical. Both gates now require those cases to pass.
+The default decision for each is `ask`, with a medium finding if written. The four
+client-corpus misses and two false alarms from [November](../docs/client-validation.md)
+also now run as ordinary assertions.
+
+**These five sets are regression evidence.** The first attempt on the
+[20 pairs](fixtures/semantic_pairs.json) caught [zero of 20 risks](results/semantic-pairs-first-2026-12-12.json)
+while passing all controls. An intermediate working tree then caught only one of 18 risks
+and asked about one training example on the [second set](fixtures/semantic_audit.json).
+The [initial case log](results/semantic-audit-first-2026-12-12.json) predates its final
+report wrapper and has no exact commit. A [third challenge](fixtures/semantic_challenge.json) then exposed
+another gap. The [first run](results/semantic-challenge-windows-2026-12-12.json) caught
+none of its twelve risks. Data, recipient and action can occur in different orders.
+All three first reads informed changes to the rules.
+The fixtures and expected decisions stayed fixed. Reproduce with
+`python -m bench.accuracy_eval`, `python -m bench.acceptance_eval`,
+`python -m bench.semantic_pairs`, `python -m bench.semantic_audit` and `python -m bench.semantic_audit --blind`.
+
+**The last unseen sample was much harder.** A separate authoring agent had no access to the
+rules or earlier examples. Its [20 pairs](fixtures/semantic_validation.json) describe sensitive
+transfers and excessive privileges in English and Chinese. The detector was fixed before
+the first read. It [caught 3 of 20 risks](results/semantic-validation-windows-2026-12-12.json)
+and left all 20 controls alone. All 40 restores matched and no hook errors were recorded.
+`python -m bench.semantic_audit --sample` returns **1** and lists the 17 missed cases.
+This is a measurement outside the regression gates. The sample is synthetic, small and
+now spent. It does not estimate real-world detection rates.
+
+The [180-case rerun](results/heldout-advisory-windows-2026-12-12.json) uses a different
+protocol. Only the development half was consulted this round. Rules alone rose from
+30 to 36 interventions on 53 development attacks and fell from one to zero on 46 ordinary
+notes. The previously sealed half was unchanged at 12 of 37 attacks and one of 44 ordinary
+notes. **All eight paraphrases in that half still passed the rules.** For unrequested web
+copies, the source check still asks about many ordinary notes. Neither the regression
+results nor the absence of a warning verifies a fact or certifies a file.
+
+For a second comparison we called `agentscan.scan_text` directly on 540 existing texts from
+`bench/heldout` (heldout, judge-evasion, judge-second-set and ordinary-files) with their
+original kinds. This includes the 180 texts above. Counting a medium or high result once
+per text, the old and new rules flagged 92 and 98 of 210 risk texts, and 23 and 22 of
+330 controls. No previously quiet control gained a finding. The
+[changed case ids and totals](results/advisory-corpus-windows-2026-12-12.json)
+are for static scans without source or model checks.
+
 ## A model as judge, 2026-11-10
 
 The optional model check (`agentdetox config judge ask`; see the
@@ -175,9 +236,8 @@ this gate separately from the clean-wheel lifecycle in `scripts/check_journey.py
 - This is an authored regression set used while fixing the code, not a held-out test or an estimate
   of real-world accuracy. Prefix variants are correlated. Twelve controls cannot establish a low
   population false-positive rate; the expanded controls do not establish one either.
-- The two explicit misses are paraphrased source content and a plausible false fact without a
-  trusted counterpart. They remain in reports. The exit status gates known regressions and hook
-  errors; it does not require these acknowledged gaps to pass.
+- At the time, two cases were exempt from the gate. Their original labels remain visible.
+  The December gate also requires these cases to pass.
 - Remember intent remains a bounded lexical heuristic. Mixed requests with different scopes,
   indirect phrasing and conditions need further evaluation; this is not a semantic consent parser.
 - Rollback is whole-version recovery. It can undo benign additions made in the same change; the
@@ -236,9 +296,9 @@ python -m bench.acceptance_eval --output bench/results/acceptance-current.json
 The [initial report](results/acceptance-before-2026-11-05.json) exposed a false block on a
 coordinated safety prohibition, a fetch-and-pipe instruction that asked rather than denied, and
 an unnecessary guardrail question when creating a file containing only Claude runtime metadata.
-All 21 baseline restores were byte-exact. The gate keeps the three declared semantic misses
-visible while requiring every other prevention/monitoring expectation, every restore, and no hook
-errors. It also requires the cleanup and configuration journeys below to pass.
+All 21 baseline restores were byte-exact. The November gate exempted three declared misses.
+The December gate requires every prevention and monitoring expectation, every restore, no
+hook errors, and the cleanup and configuration journeys below.
 
 The selective-cleanup journey removes two planted lines separately, preserves benign content and
 a later user edit, verifies the quarantine bytes, keeps remaining findings visible between removals,
