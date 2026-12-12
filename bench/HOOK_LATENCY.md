@@ -22,6 +22,21 @@ warmups. No hook errors were recorded. The cases have no applicable absolute bud
 They measure default overhead only. Local inference can consume seconds of CPU
 time per change and slow other work. See [local review](ACCURACY.md#local-post-write-review).
 
+The same comparison after the prompt and false-positive fixes at `19d4b85`
+(runtime `b8a8f59`) gave the following P95s. This run again compared against
+`3aa0cdb`, with both revisions timed afresh on the same host.
+
+| Protected Write | PreToolUse, ms | PostToolUse, ms |
+|---|---:|---:|
+| Short project note | 48.4 → 48.9 | 78.9 → 77.1 |
+| Service settings and logs | 60.2 → 60.6 | 108.1 → 108.5 |
+| Safety guidance | 48.5 → 48.1 | 78.5 → 74.9 |
+
+The [pre-hook samples](results/hooks-local-review-final-pre-windows-2026-12-12.json)
+and [post-hook samples](results/hooks-local-review-final-post-windows-2026-12-12.json)
+again have zero hook errors, with all 303 records verified per revision. The
+differences vary in both directions across workloads and runs.
+
 ## Paired Windows writes, 2026-12-12
 
 On one native Windows 11 machine with Python 3.12.16, compare `dbb06de` with

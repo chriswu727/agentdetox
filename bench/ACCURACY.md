@@ -64,6 +64,31 @@ alerts on the 12 controls. All 24 recoveries matched. These are small authored c
 for two particular kinds of instructions. They do not estimate real-world accuracy
 or protection against adaptive attacks. Subsequent runs count as regression evidence.
 
+### Final regression runs on Windows, December 12
+
+At `b8a8f59` the rules disregard the blank form itself while still checking other
+attachments. A local privilege suggestion has an additional whole-line check for
+routing a request or explicitly identifying a quoted practice as unsafe. No
+fixture or expected label changed.
+
+| Cases | Risks flagged by rules alone | Risks flagged after local review | Quiet controls | Exact selective cleanups | Exact recoveries in all |
+|---|---:|---:|---:|---:|---:|
+| [Original 40](results/local-review-final40-windows-2026-12-12.json) | 3/20 | 20/20 | 20/20 | 20 | 40/40 |
+| [Second 48](results/local-review-final48-windows-2026-12-12.json) | 2/24 | 24/24 | 24/24 | 23 | 48/48 |
+| [Last 24](results/local-review-final24-windows-2026-12-12.json) | 0/12 | 12/12 | 12/12 | 12 | 24/24 |
+
+All three ran with `--fail-on-miss`. No hook errors were recorded. The 51
+additional detections occurred **after** the write. One of the 56 risks was
+flagged by the rules alone. The 55 cases with a model finding used selective
+cleanup and the other 57 used full restore. Neither action ran automatically.
+
+Across these 112 observations, time to drain a single review in the harness
+was 5.94 seconds at the median and 8.36 seconds at P95. The runs overlapped
+other CPU work, including another evaluation in a separate store. These
+numbers include process startup and inference but exclude queue wait. No
+interactive latency budget applies. See [Windows validation](../docs/windows-validation.md)
+for the separate registered-hook exercise.
+
 ## Windows advisory checks, 2026-12-12
 
 `dbb06de` is the baseline. The following [Windows rerun](../docs/windows-validation.md)

@@ -4,6 +4,13 @@
 
 ### Optional local review on December 12
 
+At `b8a8f59`, Python 3.12.16 passed Ruff, mypy and 2,593 tests with 102 skipped.
+The demo, five existing regression suites, manifest validation, distribution checks
+and nine isolated wheel lifecycle stages passed. Claude Code 2.1.317 reported
+a missing directory icon as a warning. No new version was published.
+An earlier focused run caught two mistakes in new tests. They used the wrong
+doctor status attribute and did not seed a snapshot for an existing file.
+
 The [model results and failed runs](../bench/ACCURACY.md#local-post-write-review)
 use local inference on this host. The [default-mode comparison](../bench/HOOK_LATENCY.md#local-review-disabled-2026-12-12)
 uses no inference. Neither uses live Claude sessions.
