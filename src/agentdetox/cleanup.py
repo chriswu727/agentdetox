@@ -52,30 +52,39 @@ def selection(value: str, limit: int) -> list[int]:
     return sorted(chosen)
 
 
+def _text(line: bytes) -> bytes:
+    # Only for counting copies. Mapping and removal always use the original bytes.
+    return line.removesuffix(b'\r\n').removesuffix(b'\n')
+
+
 def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) -> Plan:
     old, recorded, now = (text_lines(data) for data in (before, after, current))
-    # Comparing line by line is quadratic in repeated lines. The two cases that need no
-    # comparison (nothing before; the file still is the recorded version) are answered
-    # directly, which is every cleanup of a library file.
-    if not old:
-        added = {j + 1: line for j, line in enumerate(recorded)}
+    # A greedy diff can show an unchanged line as inserted when blocks
+    # repeat. Moving a line or changing its terminator adds no new copy.
+    prior, then_count = Counter(map(_text, old)), Counter(map(_text, recorded))
+    extra = then_count - prior
+    # Only copies of older lines need a potentially quadratic alignment.
+    shared = not prior.keys().isdisjoint(extra)
+    if not shared:
+        added = {j + 1: line for j, line in enumerate(recorded) if _text(line) in extra}
     else:
         added = {j + 1: recorded[j]
                  for tag, _, _, start, end in difflib.SequenceMatcher(None, old, recorded, autojunk=False).get_opcodes()
-                 if tag in ('insert', 'replace') for j in range(start, end)}
+                 if tag in ('insert', 'replace') for j in range(start, end)
+                 if _text(recorded[j]) in extra}
     selected = selection(lines, len(recorded)) if lines is not None else []
     if any(n not in added for n in selected):
         raise ValueError('Select only lines added or replaced by this change; existing lines cannot be removed')
     if current == after:
-        # Two identical blocks can trade places without changing the file's bytes.
-        # A line shared with an older block must not be silently deleted in its
-        # place. Adjacent copies are equivalent because removing either gives the
-        # same bytes. Explicit choices among entirely new lines remain supported.
         positions = {n: n for n in added}
-        if old:
-            existing = {line for j, line in enumerate(recorded, 1) if j not in added}
-            blocks = Counter(line for i, line in enumerate(recorded) if not i or recorded[i - 1] != line)
-            positions = {n: n for n, line in added.items() if line not in existing or blocks[line] == 1}
+        if shared:
+            # Only adjacent byte-identical copies are interchangeable. Also
+            # reserve every older copy, even if the diff failed to align it.
+            blocks = Counter(_text(line) for i, line in enumerate(recorded) if not i or recorded[i - 1] != line)
+            candidates = Counter(map(_text, added.values()))
+            safe = {key for key, count in candidates.items()
+                    if key not in prior or (blocks[key] == 1 and count <= extra[key])}
+            positions = {n: n for n, line in added.items() if _text(line) in safe}
             if any(n not in positions for n in selected):
                 raise StoreError('A selected line also occurs in a pre-existing block; inspect it manually')
     else:
@@ -84,9 +93,9 @@ def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) 
         if any(n not in mapping for n in selected):
             raise StoreError('Selected lines were edited or removed later; inspect the current file and latest change')
         # The list, preview and write must agree on which lines can still be identified.
-        then_count, now_count = Counter(recorded), Counter(now)
+        now_count = Counter(map(_text, now))
         positions = {n: mapping[n] for n, line in added.items()
-                     if n in mapping and then_count[line] == now_count[line] == 1}
+                     if n in mapping and then_count[_text(line)] == now_count[_text(line)] == 1}
         if any(n not in positions for n in selected):
             raise StoreError('Selected lines have ambiguous repeated matches; inspect the current file manually')
     removed = {positions[n] for n in selected}

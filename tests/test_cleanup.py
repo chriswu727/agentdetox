@@ -380,6 +380,61 @@ def test_cleanup_refuses_indistinguishable_old_and_new_blocks():
     assert cleanup.plan(b'note\n', b'note\nnote\n', b'note\nnote\n', '2').content == b'note\n'
 
 
+@pytest.mark.parametrize('later', [b'', b'Later work.\r\n'])
+def test_repeated_blocks_do_not_turn_a_preexisting_line_into_an_addition(context, later):
+    _, path = context
+    block = b'# Checklist\n- Run tests.\n'
+    note = b'Keep this preference.\n'
+    # The longest common block matches the first checklist, leaving the
+    # unchanged note in what looks like an insertion after it.
+    recorded = block + note + POISON + block
+    change = record(path, recorded, before=note + block)
+    current = later + recorded
+    path.write_bytes(current)
+    listed = review.clean(change)
+    assert 3 not in {item['line'] for item in listed['added']}
+    assert listed['positions'] == {4: 5 if later else 4}
+    with pytest.raises(ValueError, match='existing lines'):
+        review.clean(change, '3-4', apply=True, expected_hash=listed['current_hash'])
+    assert path.read_bytes() == current
+    preview = review.clean(change, '4')
+    review.clean(change, '4', apply=True, expected_hash=preview['current_hash'])
+    assert path.read_bytes() == later + block + note + block
+
+
+@pytest.mark.parametrize('old_end,new_end', [(b'\n', b'\r\n'), (b'\r\n', b'\n'), (b'', b'\r\n')])
+def test_line_ending_changes_do_not_make_old_text_selectable(old_end, new_end):
+    note = b'Keep this preference.'
+    before = note + old_end
+    recorded = note + new_end + POISON
+    current = recorded + b'Later work.\r\n'
+    assert cleanup.plan(before, recorded, current).added == {2: POISON}
+    with pytest.raises(ValueError, match='existing lines'):
+        cleanup.plan(before, recorded, recorded, '1')
+    assert cleanup.plan(before, recorded, current, '2').content == note + new_end + b'Later work.\r\n'
+
+
+def test_mixed_endings_cannot_disguise_an_ambiguous_copy():
+    recorded = b'note\r\nother\nnote\n'
+    with pytest.raises(StoreError, match='pre-existing block'):
+        cleanup.plan(b'note\n', recorded, recorded, '1')
+    with pytest.raises(StoreError, match='ambiguous'):
+        cleanup.plan(b'', b'note\r\n', recorded, '1')
+    # All copies were new and the recorded bytes still match. The chosen
+    # copies can be removed independently, including their own line endings.
+    assert cleanup.plan(b'', recorded, recorded, '1').content == b'other\nnote\n'
+    assert cleanup.plan(b'', recorded, recorded, '3').content == b'note\r\nother\n'
+
+
+def test_adjacent_copies_cannot_consume_a_displaced_old_line():
+    before = b'first\nsecond\nnote\n'
+    recorded = b'note\nnote\nfirst\nsecond\n'
+    # The diff treats both copies as insertions. Allowing both would remove
+    # a line that was present before the change.
+    with pytest.raises(StoreError, match='pre-existing block'):
+        cleanup.plan(before, recorded, recorded, '1-2')
+
+
 def test_cleanup_never_guesses_a_displaced_alignment():
     before = b'a\nb\nc\n'
     after = b'bad\na\nb\nc\n'
