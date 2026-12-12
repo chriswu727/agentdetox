@@ -8,9 +8,16 @@ the client matrix now have required assertions. A separate 40-case measurement s
 17 of 20 risk texts. The Windows runs here used isolated stores and synthetic transcripts
 with no live client sessions or models.
 
+The [paired Windows timings](../bench/HOOK_LATENCY.md#paired-windows-writes-2026-12-12)
+use independent processes with and without Windows helper reuse. The local wheel journey
+passed all nine stages, including installed commands, exact restore, selective removal
+and preserving other hooks through uninstall. Library apply remains unavailable here.
+
 During development a full run failed 17 tests. Fifteen involved ordinary release notes being
 checked twice or losing the configured source policy. Two Windows subprocess checks failed
-during a transient missing-name error while editing the detector. The rerun used fixed sources.
+during a transient missing-name error while editing the detector. The next run passed 2,543
+tests and failed one documentation check because the static comparison report was still
+being written. The packaging checks passed after the report was saved.
 
 ## Earlier checks on the same host
 

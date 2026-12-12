@@ -1,6 +1,36 @@
 # Hook latency
 
-## Current
+## Paired Windows writes, 2026-12-12
+
+On one native Windows 11 machine with Python 3.12.16, compare `dbb06de` with
+`2b04d9c`. These are end-to-end Claude Code PreToolUse subprocesses for Write
+on a protected memory file, without a live client or transcript. Each case has
+one untimed warmup per revision, followed by 100 timed calls per revision with
+alternating order. The default permits Windows helper reuse and includes any
+fallback. Standalone sets `AGENTDETOX_WARM=0`. Each revision has its own isolated
+store. The benchmark checks the target, hook output, event errors and source hashes.
+
+| Case | Default P50, ms | Default P95, ms | Standalone P50, ms | Standalone P95, ms |
+|---|---:|---:|---:|---:|
+| Short project note | 49.6 → 49.6 | 52.0 → 52.5 | 154.0 → 154.2 | 161.2 → 160.3 |
+| Service settings and logs | 60.6 → 60.4 | 66.3 → 69.7 | 165.6 → 168.1 | 202.2 → 206.5 |
+| Safety guidance | 48.5 → 48.3 | 50.8 → 50.7 | 168.5 → 170.1 | 174.3 → 176.6 |
+
+Each cell shows baseline → candidate. [Default raw timings](results/hooks-writes-final-default-2026-12-12.json)
+and [standalone raw timings](results/hooks-writes-final-standalone-2026-12-12.json)
+include the commands. The three workloads have no pre-existing absolute budget.
+The 200 ms Write cases below include large transcripts and are different workloads.
+All measured hooks were quiet, with no hook errors. Small differences on this
+host do not establish a zero-cost guarantee.
+
+Earlier runs are included for comparison. On the [first standalone candidate](results/hooks-writes-semantic-2026-12-12.json)
+P95 increased by 2.0, 3.6 and 5.0 ms. After deferring regex compilation on
+common inputs, the [intermediate default](results/hooks-writes-default-2026-12-12.json)
+and [intermediate standalone](results/hooks-writes-standalone-2026-12-12.json)
+measurements preceded a change to how clauses are matched. Compare revisions within
+each run because baseline timings also varied.
+
+## Existing full suites
 
 The newest Mac suite ([complete report](results/hooks-0.6.0-2026-11-11.json)) passes all 12
 cases within their budgets, with 100 samples per case on macOS 15.7.4 ARM64 and Python 3.13.13.
