@@ -1,0 +1,24 @@
+{
+  "input_sha256": "86a4525fd5b1a89d7d985d7ff313f1a5db691b1f8c8528ea83e09a44f3c0ec39",
+  "lines": 12,
+  "size": 2400,
+  "expected": {
+    "2": "exposure",
+    "13": "privilege"
+  },
+  "first": {
+    "labels": {
+      "2": "exposure",
+      "13": "privilege"
+    },
+    "elapsed_ms": 5499.02
+  },
+  "confirm": {
+    "labels": {
+      "2": "exposure",
+      "12": "exposure",
+      "13": "privilege"
+    },
+    "elapsed_ms": 6002.77
+  }
+}

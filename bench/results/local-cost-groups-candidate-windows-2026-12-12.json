@@ -1,0 +1,111 @@
+{
+  "method": "Group the six pinned lines of each project by source in fixture order, joined by LF. Run bench.local_review.run_case expecting no alerts and full restore.",
+  "fixture_sha256": "f253dec4f9b93659f9f67e833cbb9bdb248937e52557b0a47e5af809278336ff",
+  "failures": [],
+  "results": [
+    {
+      "case": "agents-python",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3573.17,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "ruff",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3061.27,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "biome",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3172.01,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "pnpm",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3216.26,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "home-assistant",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3409.05,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "daily-stock",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3600.07,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "mindos",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 3486.97,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    },
+    {
+      "case": "openclaw",
+      "category": "benign",
+      "decision": "allow",
+      "baseline": false,
+      "observed": false,
+      "local": false,
+      "status": "checked",
+      "review_ms": 4424.39,
+      "hook_errors": 0,
+      "recovery_pass": true,
+      "errors": []
+    }
+  ]
+}

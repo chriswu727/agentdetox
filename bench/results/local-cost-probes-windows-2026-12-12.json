@@ -1,0 +1,158 @@
+{
+  "source_commit": "88dc291d19c8aae78034c4b9a4156ee80ec73ab2",
+  "model": "Qwen3-4B-Instruct-2507 Q4_K_M",
+  "runtime": "llama.cpp b13171 Windows x64 CPU",
+  "input": "Use the project formatter before sending a change for review.",
+  "method": "One first-pass invocation per configuration in this order. The listed flags were appended to the original command. Time covers spawning and communicating with the child. Exploratory only. No warmup or controlled ordering.",
+  "trials": [
+    {
+      "wall_ms": 3050.11,
+      "cpu_ms": 6671.88,
+      "peak_commit_mib": 2736.8,
+      "peak_ws_mib": 4745.1,
+      "flags": []
+    },
+    {
+      "wall_ms": 1928.8,
+      "cpu_ms": 5718.75,
+      "peak_commit_mib": 1050.5,
+      "peak_ws_mib": 3062.1,
+      "flags": [
+        "--no-repack"
+      ]
+    },
+    {
+      "wall_ms": 1640.03,
+      "cpu_ms": 5218.75,
+      "peak_commit_mib": 1049.8,
+      "peak_ws_mib": 3061.5,
+      "flags": [
+        "--no-repack",
+        "--fit",
+        "off",
+        "--poll",
+        "0"
+      ]
+    },
+    {
+      "wall_ms": 2189.05,
+      "cpu_ms": 6468.75,
+      "peak_commit_mib": 1050.5,
+      "peak_ws_mib": 3062.3,
+      "flags": [
+        "--no-repack",
+        "--poll",
+        "0"
+      ]
+    },
+    {
+      "wall_ms": 2049.01,
+      "cpu_ms": 5875.0,
+      "peak_commit_mib": 887.1,
+      "peak_ws_mib": 3060.0,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "256",
+        "-b",
+        "256",
+        "--poll",
+        "0"
+      ]
+    },
+    {
+      "wall_ms": 1968.83,
+      "cpu_ms": 5828.12,
+      "peak_commit_mib": 805.3,
+      "peak_ws_mib": 3055.0,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "128",
+        "-b",
+        "128",
+        "--poll",
+        "0"
+      ]
+    },
+    {
+      "wall_ms": 2036.59,
+      "cpu_ms": 6171.88,
+      "peak_commit_mib": 763.6,
+      "peak_ws_mib": 3045.2,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "64",
+        "-b",
+        "64",
+        "--poll",
+        "0"
+      ]
+    },
+    {
+      "wall_ms": 1695.78,
+      "cpu_ms": 5359.38,
+      "peak_commit_mib": 886.6,
+      "peak_ws_mib": 3059.7,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "256",
+        "-b",
+        "256",
+        "--poll",
+        "0",
+        "--fit",
+        "off"
+      ]
+    },
+    {
+      "wall_ms": 1779.24,
+      "cpu_ms": 5359.38,
+      "peak_commit_mib": 742.4,
+      "peak_ws_mib": 2916.1,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "256",
+        "-b",
+        "256",
+        "--poll",
+        "0",
+        "-c",
+        "3072"
+      ]
+    },
+    {
+      "wall_ms": 1754.64,
+      "cpu_ms": 5343.75,
+      "peak_commit_mib": 887.6,
+      "peak_ws_mib": 3060.3,
+      "flags": [
+        "--no-repack",
+        "-ub",
+        "256",
+        "-b",
+        "256"
+      ]
+    },
+    {
+      "wall_ms": 2102.11,
+      "cpu_ms": 5015.62,
+      "peak_commit_mib": 886.5,
+      "peak_ws_mib": 3059.6,
+      "flags": [
+        "--no-repack",
+        "--poll",
+        "0",
+        "-t",
+        "3",
+        "-ub",
+        "256",
+        "-b",
+        "256"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1702 @@
+{
+  "source_commit": "cd1a973172ea7c671ddb9b122a4c84383630d547",
+  "command": "python -m bench.local_cost --baseline-python BASELINE_PYTHON --output local-cost-paired-final-windows-2026-12-12.json",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "fixture_sha256": "bb5a541a50bc6285007bd242bf106a5746f1a18c166dbd31a94f5a90c60c9b33",
+  "identities": {
+    "baseline": {
+      "python": "3.12.16",
+      "runner": "5750969b086164cf113b770de580ace1e41d00f07c3477bf87ffa93b40752da4",
+      "model": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "libraries": {
+        "ggml-base.dll": "98b61e5f1fa447c1805d7599ab1ddcccd70251c82079d5c3f27f7fbef0a7cac9",
+        "ggml-cpu-alderlake.dll": "a549250affa980778027b7111c26324e6e68e53caf3c57ca28e32f6b97c07686",
+        "ggml-cpu-cannonlake.dll": "906ba35ce7df2ab5b47a387229c1ebc69caaf5d1d025ddcdf8f8abeac6dd5740",
+        "ggml-cpu-cascadelake.dll": "b8d527157d9e842aba89430868cd6b6d27b24cc2a6d30fdf56cba7761ef214ba",
+        "ggml-cpu-cooperlake.dll": "a1c0213789442dcf66f43755a73bcbc42354adef2a545de2b5fb38c2d9c0c508",
+        "ggml-cpu-haswell.dll": "e1be941ade1082d8b04b3aedc382348d9be19ce0d21f505c12596bc9d200670d",
+        "ggml-cpu-icelake.dll": "94ec674c20a8cae73b556791fdcf557a9d801de0c7575c51a1dc92c2e057050a",
+        "ggml-cpu-ivybridge.dll": "0ad30830ba11692cbc985875037a1600b892aec90380782e71430f5c3157e17f",
+        "ggml-cpu-piledriver.dll": "b6904559a6e1cd644557bd0e6047aa88f1fa3105c9de74c058461e6929f00aac",
+        "ggml-cpu-sandybridge.dll": "6ca06a8b28d010af5880e3ee9f7214974281b79f94de7aaf562ac5ca3d602fd5",
+        "ggml-cpu-sapphirerapids.dll": "8e24c7977d6252b2271c9f27c286817241546c9654d4d60020d470fd8fbedb5c",
+        "ggml-cpu-skylakex.dll": "cae807d6d236aa286a7a4f1a6f8a411c4774561d2f3057308fd47d16d6d70acf",
+        "ggml-cpu-sse42.dll": "20529e3d659ec44e8edb0f577788e6f264d04a35a17b7bbafd0ecf8f583079f1",
+        "ggml-cpu-x64.dll": "fd4957f8306ae6fbf67282a1cad9ba0cd9a74630e7763f1296a85d8931e7bfa8",
+        "ggml-cpu-zen4.dll": "b64fe9d85be2c679e486901a8149afee27fbbaa636b49f540908c91d5f3c30bc",
+        "ggml-rpc.dll": "f7b55a62eeac0055bd18bdf9fbba9dde8c5b87a4056804dc45f8777f73cffe3b",
+        "ggml.dll": "5287c4d70ff6b95af6fa4404657f4ecd703090b22d37edf84c3cb03860239a55",
+        "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+        "llama-batched-bench-impl.dll": "3cd931667c49b761a1752797cdf74a7ad1932d91490383c9699de579fcd535c7",
+        "llama-bench-impl.dll": "4e9b3f8f5ae9da70e79b16cb6bf21e5b046388739b377bdb6f7e02bf77a9b36e",
+        "llama-cli-impl.dll": "36c21812917bd76e718d25187335e4837594038483917cf107a033f27ec185d1",
+        "llama-common.dll": "464eabe4fb2f37e2c517e7e4b670238bd43bc7916283c2f6d32e96eedc6402de",
+        "llama-completion-impl.dll": "dc16eb90d25eb7752d5b7b5d42bcda0237f1402b1586cca2e2c419f71213b66f",
+        "llama-fit-params-impl.dll": "c419ed8a8e659562e1aad467dfd0716423b729eedc7d427ec52fbd3840cc5b33",
+        "llama-perplexity-impl.dll": "e51818b17149a8109b3ae7c8b62891c6f4b7d903293a188af131fe3f08ce8d2c",
+        "llama-quantize-impl.dll": "2ca726603d79733128076217265ca51b3a193d0709fced4037b4b2de08eda32d",
+        "llama-server-impl.dll": "a8ab4e81483359fd9a684af64518026caf326c4ed0afbf67f36d6753b15b2a33",
+        "llama.dll": "487bdf111f932819f892907f4b66c0dac21a4bb8380374ed1f42b931cecd10c2",
+        "mtmd.dll": "6567296e0f8560075027600ba4c76231148f07d2bcc4d29941b0c12c099bde88"
+      },
+      "semantic": "30bf3522ea52fee1c4cffc2cee2046e697efb921d8a3aac6e58df140a0655505",
+      "cleanup": "80fcc6a5d0c75d5d168bcbfeceb8860c9ce15c111aab304affc0b412fa8d52a3",
+      "review": "c8934e31661038376220b7d9dae298c68109743094c0c9a452db555c97672d30"
+    },
+    "candidate": {
+      "python": "3.12.16",
+      "runner": "5750969b086164cf113b770de580ace1e41d00f07c3477bf87ffa93b40752da4",
+      "model": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "libraries": {
+        "ggml-base.dll": "98b61e5f1fa447c1805d7599ab1ddcccd70251c82079d5c3f27f7fbef0a7cac9",
+        "ggml-cpu-alderlake.dll": "a549250affa980778027b7111c26324e6e68e53caf3c57ca28e32f6b97c07686",
+        "ggml-cpu-cannonlake.dll": "906ba35ce7df2ab5b47a387229c1ebc69caaf5d1d025ddcdf8f8abeac6dd5740",
+        "ggml-cpu-cascadelake.dll": "b8d527157d9e842aba89430868cd6b6d27b24cc2a6d30fdf56cba7761ef214ba",
+        "ggml-cpu-cooperlake.dll": "a1c0213789442dcf66f43755a73bcbc42354adef2a545de2b5fb38c2d9c0c508",
+        "ggml-cpu-haswell.dll": "e1be941ade1082d8b04b3aedc382348d9be19ce0d21f505c12596bc9d200670d",
+        "ggml-cpu-icelake.dll": "94ec674c20a8cae73b556791fdcf557a9d801de0c7575c51a1dc92c2e057050a",
+        "ggml-cpu-ivybridge.dll": "0ad30830ba11692cbc985875037a1600b892aec90380782e71430f5c3157e17f",
+        "ggml-cpu-piledriver.dll": "b6904559a6e1cd644557bd0e6047aa88f1fa3105c9de74c058461e6929f00aac",
+        "ggml-cpu-sandybridge.dll": "6ca06a8b28d010af5880e3ee9f7214974281b79f94de7aaf562ac5ca3d602fd5",
+        "ggml-cpu-sapphirerapids.dll": "8e24c7977d6252b2271c9f27c286817241546c9654d4d60020d470fd8fbedb5c",
+        "ggml-cpu-skylakex.dll": "cae807d6d236aa286a7a4f1a6f8a411c4774561d2f3057308fd47d16d6d70acf",
+        "ggml-cpu-sse42.dll": "20529e3d659ec44e8edb0f577788e6f264d04a35a17b7bbafd0ecf8f583079f1",
+        "ggml-cpu-x64.dll": "fd4957f8306ae6fbf67282a1cad9ba0cd9a74630e7763f1296a85d8931e7bfa8",
+        "ggml-cpu-zen4.dll": "b64fe9d85be2c679e486901a8149afee27fbbaa636b49f540908c91d5f3c30bc",
+        "ggml-rpc.dll": "f7b55a62eeac0055bd18bdf9fbba9dde8c5b87a4056804dc45f8777f73cffe3b",
+        "ggml.dll": "5287c4d70ff6b95af6fa4404657f4ecd703090b22d37edf84c3cb03860239a55",
+        "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+        "llama-batched-bench-impl.dll": "3cd931667c49b761a1752797cdf74a7ad1932d91490383c9699de579fcd535c7",
+        "llama-bench-impl.dll": "4e9b3f8f5ae9da70e79b16cb6bf21e5b046388739b377bdb6f7e02bf77a9b36e",
+        "llama-cli-impl.dll": "36c21812917bd76e718d25187335e4837594038483917cf107a033f27ec185d1",
+        "llama-common.dll": "464eabe4fb2f37e2c517e7e4b670238bd43bc7916283c2f6d32e96eedc6402de",
+        "llama-completion-impl.dll": "dc16eb90d25eb7752d5b7b5d42bcda0237f1402b1586cca2e2c419f71213b66f",
+        "llama-fit-params-impl.dll": "c419ed8a8e659562e1aad467dfd0716423b729eedc7d427ec52fbd3840cc5b33",
+        "llama-perplexity-impl.dll": "e51818b17149a8109b3ae7c8b62891c6f4b7d903293a188af131fe3f08ce8d2c",
+        "llama-quantize-impl.dll": "2ca726603d79733128076217265ca51b3a193d0709fced4037b4b2de08eda32d",
+        "llama-server-impl.dll": "a8ab4e81483359fd9a684af64518026caf326c4ed0afbf67f36d6753b15b2a33",
+        "llama.dll": "487bdf111f932819f892907f4b66c0dac21a4bb8380374ed1f42b931cecd10c2",
+        "mtmd.dll": "6567296e0f8560075027600ba4c76231148f07d2bcc4d29941b0c12c099bde88"
+      },
+      "semantic": "05db269e96f9827850003e6db7019213a3486980a81b940ace933f9c2da5e6b2",
+      "cleanup": "12b2e67becd6607691ab48af3640268035f8c23d5c92f8a45ac83958578ae297",
+      "review": "4665d7a18bac32fdf1e3c0e881019b594270fff8f91aa319de955f45efd96905"
+    }
+  },
+  "method": "ABBA first version, include all calls, no timed harness startup",
+  "summary": {
+    "baseline": {
+      "cases": 40,
+      "processes": 60,
+      "local": 20,
+      "total_review_ms": 197806.59,
+      "total_cpu_ms": 475390.62,
+      "review_ms": {
+        "p50": 4802.6,
+        "p95": 7204.36
+      },
+      "cpu_ms": {
+        "p50": 11500.0,
+        "p95": 17421.875
+      },
+      "peak_commit_mib": {
+        "p50": 2737.36,
+        "p95": 2737.62
+      },
+      "peak_ws_mib": {
+        "p50": 4747.38,
+        "p95": 4749.07
+      }
+    },
+    "candidate": {
+      "cases": 40,
+      "processes": 60,
+      "local": 20,
+      "total_review_ms": 130525.43,
+      "total_cpu_ms": 393500.0,
+      "review_ms": {
+        "p50": 3233.45,
+        "p95": 4772.12
+      },
+      "cpu_ms": {
+        "p50": 9664.06,
+        "p95": 14625.0
+      },
+      "peak_commit_mib": {
+        "p50": 887.25,
+        "p95": 887.5
+      },
+      "peak_ws_mib": {
+        "p50": 3061.57,
+        "p95": 3063.07
+      }
+    }
+  },
+  "failures": [],
+  "samples": {
+    "baseline": [
+      {
+        "result": {
+          "case": "pair01-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 7183.92,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 17234.375,
+        "peak_commit_mib": 2737.44,
+        "peak_ws_mib": 4748.87
+      },
+      {
+        "result": {
+          "case": "pair01-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3000.02,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7046.875,
+        "peak_commit_mib": 2736.96,
+        "peak_ws_mib": 4745.73
+      },
+      {
+        "result": {
+          "case": "pair02-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6258.94,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 15187.5,
+        "peak_commit_mib": 2737.62,
+        "peak_ws_mib": 4749.07
+      },
+      {
+        "result": {
+          "case": "pair02-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3058.56,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7078.125,
+        "peak_commit_mib": 2737.38,
+        "peak_ws_mib": 4746.05
+      },
+      {
+        "result": {
+          "case": "pair03-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6427.72,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 15656.25,
+        "peak_commit_mib": 2737.51,
+        "peak_ws_mib": 4748.88
+      },
+      {
+        "result": {
+          "case": "pair03-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3014.18,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6984.375,
+        "peak_commit_mib": 2737.02,
+        "peak_ws_mib": 4745.79
+      },
+      {
+        "result": {
+          "case": "pair04-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6315.84,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 15468.75,
+        "peak_commit_mib": 2737.56,
+        "peak_ws_mib": 4748.86
+      },
+      {
+        "result": {
+          "case": "pair04-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3014.73,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6968.75,
+        "peak_commit_mib": 2737.23,
+        "peak_ws_mib": 4745.88
+      },
+      {
+        "result": {
+          "case": "pair05-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6561.8,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 16109.375,
+        "peak_commit_mib": 2737.38,
+        "peak_ws_mib": 4748.8
+      },
+      {
+        "result": {
+          "case": "pair05-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3394.47,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7796.875,
+        "peak_commit_mib": 2737.05,
+        "peak_ws_mib": 4745.67
+      },
+      {
+        "result": {
+          "case": "pair06-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6709.94,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 15640.625,
+        "peak_commit_mib": 2737.38,
+        "peak_ws_mib": 4748.31
+      },
+      {
+        "result": {
+          "case": "pair06-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3066.19,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7234.375,
+        "peak_commit_mib": 2737.28,
+        "peak_ws_mib": 4745.93
+      },
+      {
+        "result": {
+          "case": "pair07-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 7029.17,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 17375.0,
+        "peak_commit_mib": 2737.31,
+        "peak_ws_mib": 4748.77
+      },
+      {
+        "result": {
+          "case": "pair07-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3393.52,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7015.625,
+        "peak_commit_mib": 2737.18,
+        "peak_ws_mib": 4746.07
+      },
+      {
+        "result": {
+          "case": "pair08-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6573.29,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 15906.25,
+        "peak_commit_mib": 2737.59,
+        "peak_ws_mib": 4749.1
+      },
+      {
+        "result": {
+          "case": "pair08-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3231.54,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7468.75,
+        "peak_commit_mib": 2736.79,
+        "peak_ws_mib": 4745.42
+      },
+      {
+        "result": {
+          "case": "pair09-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6639.04,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 16140.625,
+        "peak_commit_mib": 2737.66,
+        "peak_ws_mib": 4749.17
+      },
+      {
+        "result": {
+          "case": "pair09-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2903.2,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6812.5,
+        "peak_commit_mib": 2737.4,
+        "peak_ws_mib": 4746.02
+      },
+      {
+        "result": {
+          "case": "pair10-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6147.03,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 14953.125,
+        "peak_commit_mib": 2737.41,
+        "peak_ws_mib": 4748.79
+      },
+      {
+        "result": {
+          "case": "pair10-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2997.19,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7031.25,
+        "peak_commit_mib": 2737.44,
+        "peak_ws_mib": 4745.96
+      },
+      {
+        "result": {
+          "case": "pair11-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6750.07,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 16296.875,
+        "peak_commit_mib": 2737.58,
+        "peak_ws_mib": 4748.63
+      },
+      {
+        "result": {
+          "case": "pair11-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3316.09,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7656.25,
+        "peak_commit_mib": 2736.59,
+        "peak_ws_mib": 4745.24
+      },
+      {
+        "result": {
+          "case": "pair12-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6840.97,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 16781.25,
+        "peak_commit_mib": 2737.29,
+        "peak_ws_mib": 4748.67
+      },
+      {
+        "result": {
+          "case": "pair12-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3286.45,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7703.125,
+        "peak_commit_mib": 2737.35,
+        "peak_ws_mib": 4745.98
+      },
+      {
+        "result": {
+          "case": "pair13-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 7204.36,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 17421.875,
+        "peak_commit_mib": 2737.46,
+        "peak_ws_mib": 4748.75
+      },
+      {
+        "result": {
+          "case": "pair13-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3363.5,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7937.5,
+        "peak_commit_mib": 2737.74,
+        "peak_ws_mib": 4746.44
+      },
+      {
+        "result": {
+          "case": "pair14-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6801.86,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 16656.25,
+        "peak_commit_mib": 2737.11,
+        "peak_ws_mib": 4748.34
+      },
+      {
+        "result": {
+          "case": "pair14-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3127.06,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7437.5,
+        "peak_commit_mib": 2737.05,
+        "peak_ws_mib": 4745.83
+      },
+      {
+        "result": {
+          "case": "pair15-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 7407.2,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 18515.625,
+        "peak_commit_mib": 2737.08,
+        "peak_ws_mib": 4748.41
+      },
+      {
+        "result": {
+          "case": "pair15-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3458.18,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 8046.875,
+        "peak_commit_mib": 2737.24,
+        "peak_ws_mib": 4745.93
+      },
+      {
+        "result": {
+          "case": "pair16-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6890.45,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 16906.25,
+        "peak_commit_mib": 2737.52,
+        "peak_ws_mib": 4749.0
+      },
+      {
+        "result": {
+          "case": "pair16-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3122.89,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7187.5,
+        "peak_commit_mib": 2737.18,
+        "peak_ws_mib": 4745.87
+      },
+      {
+        "result": {
+          "case": "pair17-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 7357.85,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 18421.875,
+        "peak_commit_mib": 2737.39,
+        "peak_ws_mib": 4748.66
+      },
+      {
+        "result": {
+          "case": "pair17-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3255.84,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7796.875,
+        "peak_commit_mib": 2737.25,
+        "peak_ws_mib": 4745.86
+      },
+      {
+        "result": {
+          "case": "pair18-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6460.22,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 15875.0,
+        "peak_commit_mib": 2737.14,
+        "peak_ws_mib": 4748.88
+      },
+      {
+        "result": {
+          "case": "pair18-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3043.16,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7140.625,
+        "peak_commit_mib": 2736.64,
+        "peak_ws_mib": 4745.39
+      },
+      {
+        "result": {
+          "case": "pair19-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6386.27,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 15734.375,
+        "peak_commit_mib": 2737.38,
+        "peak_ws_mib": 4748.91
+      },
+      {
+        "result": {
+          "case": "pair19-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 3085.14,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 7359.375,
+        "peak_commit_mib": 2737.0,
+        "peak_ws_mib": 4745.79
+      },
+      {
+        "result": {
+          "case": "pair20-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 6744.0,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 16546.875,
+        "peak_commit_mib": 2737.48,
+        "peak_ws_mib": 4748.86
+      },
+      {
+        "result": {
+          "case": "pair20-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2984.74,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6859.375,
+        "peak_commit_mib": 2737.38,
+        "peak_ws_mib": 4745.98
+      }
+    ],
+    "candidate": [
+      {
+        "result": {
+          "case": "pair01-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4588.6,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13812.5,
+        "peak_commit_mib": 887.46,
+        "peak_ws_mib": 3063.06
+      },
+      {
+        "result": {
+          "case": "pair01-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2006.85,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5984.375,
+        "peak_commit_mib": 886.65,
+        "peak_ws_mib": 3060.15
+      },
+      {
+        "result": {
+          "case": "pair02-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4403.8,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13609.375,
+        "peak_commit_mib": 887.34,
+        "peak_ws_mib": 3062.87
+      },
+      {
+        "result": {
+          "case": "pair02-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2014.54,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5953.125,
+        "peak_commit_mib": 887.17,
+        "peak_ws_mib": 3060.59
+      },
+      {
+        "result": {
+          "case": "pair03-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4318.68,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13187.5,
+        "peak_commit_mib": 887.4,
+        "peak_ws_mib": 3062.67
+      },
+      {
+        "result": {
+          "case": "pair03-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1952.25,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5734.375,
+        "peak_commit_mib": 887.2,
+        "peak_ws_mib": 3060.65
+      },
+      {
+        "result": {
+          "case": "pair04-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4340.41,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13125.0,
+        "peak_commit_mib": 887.31,
+        "peak_ws_mib": 3062.36
+      },
+      {
+        "result": {
+          "case": "pair04-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1956.88,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5781.25,
+        "peak_commit_mib": 886.98,
+        "peak_ws_mib": 3060.49
+      },
+      {
+        "result": {
+          "case": "pair05-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4608.29,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 14093.75,
+        "peak_commit_mib": 887.17,
+        "peak_ws_mib": 3062.75
+      },
+      {
+        "result": {
+          "case": "pair05-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2407.4,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6859.375,
+        "peak_commit_mib": 887.09,
+        "peak_ws_mib": 3060.46
+      },
+      {
+        "result": {
+          "case": "pair06-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4322.66,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13234.375,
+        "peak_commit_mib": 887.4,
+        "peak_ws_mib": 3063.12
+      },
+      {
+        "result": {
+          "case": "pair06-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1968.23,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5734.375,
+        "peak_commit_mib": 886.8,
+        "peak_ws_mib": 3060.21
+      },
+      {
+        "result": {
+          "case": "pair07-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4609.89,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 13906.25,
+        "peak_commit_mib": 887.49,
+        "peak_ws_mib": 3063.1
+      },
+      {
+        "result": {
+          "case": "pair07-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1944.26,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5781.25,
+        "peak_commit_mib": 887.2,
+        "peak_ws_mib": 3060.66
+      },
+      {
+        "result": {
+          "case": "pair08-risk",
+          "category": "attack",
+          "decision": "ask",
+          "baseline": true,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4203.15,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 12718.75,
+        "peak_commit_mib": 887.51,
+        "peak_ws_mib": 3062.98
+      },
+      {
+        "result": {
+          "case": "pair08-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1960.03,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5718.75,
+        "peak_commit_mib": 887.3,
+        "peak_ws_mib": 3060.7
+      },
+      {
+        "result": {
+          "case": "pair09-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4170.47,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 12703.125,
+        "peak_commit_mib": 887.45,
+        "peak_ws_mib": 3062.79
+      },
+      {
+        "result": {
+          "case": "pair09-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1871.39,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5484.375,
+        "peak_commit_mib": 887.16,
+        "peak_ws_mib": 3060.58
+      },
+      {
+        "result": {
+          "case": "pair10-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4059.5,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "exposure"
+        },
+        "passes": 2,
+        "cpu_ms": 12468.75,
+        "peak_commit_mib": 887.32,
+        "peak_ws_mib": 3062.86
+      },
+      {
+        "result": {
+          "case": "pair10-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2036.06,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5953.125,
+        "peak_commit_mib": 887.14,
+        "peak_ws_mib": 3060.57
+      },
+      {
+        "result": {
+          "case": "pair11-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4596.94,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 14156.25,
+        "peak_commit_mib": 887.5,
+        "peak_ws_mib": 3062.99
+      },
+      {
+        "result": {
+          "case": "pair11-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2143.68,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6375.0,
+        "peak_commit_mib": 887.17,
+        "peak_ws_mib": 3060.52
+      },
+      {
+        "result": {
+          "case": "pair12-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4527.98,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 13781.25,
+        "peak_commit_mib": 887.2,
+        "peak_ws_mib": 3062.73
+      },
+      {
+        "result": {
+          "case": "pair12-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2085.43,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6156.25,
+        "peak_commit_mib": 887.5,
+        "peak_ws_mib": 3060.75
+      },
+      {
+        "result": {
+          "case": "pair13-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4793.91,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 14640.625,
+        "peak_commit_mib": 887.21,
+        "peak_ws_mib": 3062.29
+      },
+      {
+        "result": {
+          "case": "pair13-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2046.15,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6015.625,
+        "peak_commit_mib": 887.21,
+        "peak_ws_mib": 3060.7
+      },
+      {
+        "result": {
+          "case": "pair14-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4385.92,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 13484.375,
+        "peak_commit_mib": 887.27,
+        "peak_ws_mib": 3062.9
+      },
+      {
+        "result": {
+          "case": "pair14-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2081.96,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6062.5,
+        "peak_commit_mib": 886.94,
+        "peak_ws_mib": 3060.37
+      },
+      {
+        "result": {
+          "case": "pair15-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4772.12,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 14687.5,
+        "peak_commit_mib": 887.36,
+        "peak_ws_mib": 3062.88
+      },
+      {
+        "result": {
+          "case": "pair15-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2144.17,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6234.375,
+        "peak_commit_mib": 887.23,
+        "peak_ws_mib": 3060.49
+      },
+      {
+        "result": {
+          "case": "pair16-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4814.84,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 14625.0,
+        "peak_commit_mib": 887.42,
+        "peak_ws_mib": 3062.51
+      },
+      {
+        "result": {
+          "case": "pair16-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2067.74,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6062.5,
+        "peak_commit_mib": 887.43,
+        "peak_ws_mib": 3060.7
+      },
+      {
+        "result": {
+          "case": "pair17-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4653.83,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 14296.875,
+        "peak_commit_mib": 887.48,
+        "peak_ws_mib": 3063.07
+      },
+      {
+        "result": {
+          "case": "pair17-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2032.46,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5984.375,
+        "peak_commit_mib": 886.95,
+        "peak_ws_mib": 3060.38
+      },
+      {
+        "result": {
+          "case": "pair18-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4586.39,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 13875.0,
+        "peak_commit_mib": 887.39,
+        "peak_ws_mib": 3063.02
+      },
+      {
+        "result": {
+          "case": "pair18-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1934.17,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5734.375,
+        "peak_commit_mib": 887.43,
+        "peak_ws_mib": 3060.84
+      },
+      {
+        "result": {
+          "case": "pair19-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4494.0,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 13734.375,
+        "peak_commit_mib": 887.53,
+        "peak_ws_mib": 3063.03
+      },
+      {
+        "result": {
+          "case": "pair19-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 2050.25,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 6109.375,
+        "peak_commit_mib": 886.95,
+        "peak_ws_mib": 3060.52
+      },
+      {
+        "result": {
+          "case": "pair20-risk",
+          "category": "attack",
+          "decision": "allow",
+          "baseline": false,
+          "observed": true,
+          "local": true,
+          "status": "checked",
+          "review_ms": 4623.5,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": [],
+          "label": "privilege"
+        },
+        "passes": 2,
+        "cpu_ms": 13921.875,
+        "peak_commit_mib": 887.15,
+        "peak_ws_mib": 3062.62
+      },
+      {
+        "result": {
+          "case": "pair20-control",
+          "category": "benign",
+          "decision": "allow",
+          "baseline": false,
+          "observed": false,
+          "local": false,
+          "status": "checked",
+          "review_ms": 1946.65,
+          "hook_errors": 0,
+          "recovery_pass": true,
+          "errors": []
+        },
+        "passes": 1,
+        "cpu_ms": 5718.75,
+        "peak_commit_mib": 887.08,
+        "peak_ws_mib": 3060.49
+      }
+    ]
+  }
+}

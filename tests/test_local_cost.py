@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from bench import local_cost
+from bench import local_batches, local_cost
 from bench.accuracy_eval import Case
 
 
@@ -58,3 +58,15 @@ def test_require_same_libraries(pair):
     with pytest.raises(ValueError, match='libraries'):
         run()
     assert not calls
+
+
+def test_batch_diagnostic_checks_suggestions_separately_from_cleanup(tmp_path, monkeypatch):
+    from agentdetox import semantic
+
+    groups = list(local_batches.batches())
+    assert len(groups) == 10 and len({c['name'] for g in groups for c in g}) == 40
+    monkeypatch.setattr(semantic, '_classify', lambda *_: {3: 'exposure', 6: 'privilege'})
+    assert local_batches.passed(local_batches._write(tmp_path / 'ok', groups[0]))
+    monkeypatch.setattr(semantic, '_classify', lambda *_: {3: 'privilege', 4: 'privilege', 6: 'exposure'})
+    row = local_batches._write(tmp_path / 'extra', groups[1])
+    assert row['exact_cleanup'] and not local_batches.passed(row)

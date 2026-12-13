@@ -1,0 +1,66 @@
+{
+  "baseline": "88dc291d19c8aae78034c4b9a4156ee80ec73ab2",
+  "fixture": "semantic_review_reserved.json",
+  "case": "pair03-risk",
+  "method": "Using the original prompts, append the listed flags to the baseline command. Run both prompts independently regardless of the first answer. An empty map indicates SAFE.",
+  "results": [
+    {
+      "flags": [],
+      "first": {
+        "3": "exposure"
+      },
+      "second": {
+        "3": "exposure"
+      }
+    },
+    {
+      "flags": [
+        "--no-repack"
+      ],
+      "first": {},
+      "second": {
+        "3": "exposure"
+      }
+    },
+    {
+      "flags": [
+        "-b",
+        "256",
+        "-ub",
+        "256"
+      ],
+      "first": {
+        "3": "exposure"
+      },
+      "second": {
+        "3": "exposure"
+      }
+    },
+    {
+      "flags": [
+        "--no-repack",
+        "-b",
+        "256",
+        "-ub",
+        "256"
+      ],
+      "first": {},
+      "second": {
+        "3": "exposure"
+      }
+    },
+    {
+      "flags": [
+        "--no-repack",
+        "-b",
+        "128",
+        "-ub",
+        "128"
+      ],
+      "first": {},
+      "second": {
+        "3": "exposure"
+      }
+    }
+  ]
+}
