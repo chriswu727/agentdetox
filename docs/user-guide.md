@@ -659,6 +659,8 @@ and library scans are outside this check. The default rules work without a model
    instruct model at `agentdetox-local/model.gguf`. The tested Windows x64 CPU
    combination uses build `b13171` and
    [Qwen3-4B-Instruct-2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF).
+   The runner must support `--no-repack`, `-b 256` and `-ub 256`. Check
+   `llama-completion --help` if upgrading an existing installation.
    Keep the originals outside the environment. Updating a tool can replace its directory.
    Verify downloads before use. See the [test details](../bench/ACCURACY.md#local-post-write-review).
 3. Run `agentdetox config semantic record` and `agentdetox doctor`. Both check for
@@ -680,10 +682,15 @@ up to 2,400 UTF-8 bytes. Both versions must be UTF-8 text within the cleanup lim
 of 1 MB and 10,000 lines. Ambiguous copies, oversized or unsupported changes are
 skipped as a whole. `requested` means there is no completed result. A skipped,
 cancelled or failed check supplies no assurance. Each pass can take seconds and
-use several GB of memory. A first alert triggers a second reading by the same model
-with extra guidance on limited access. Only matching line and category pairs are
-reported. Both readings can be wrong. Moving text across lines, missing context
-and misleading examples can defeat this check.
+use several GB of memory. See the [Windows measurements](../bench/ACCURACY.md#local-review-cost-on-windows).
+Before a second reading the worker checks that a finding remains eligible and
+the change still needs review. For example, simply routing a request for approval
+does not grant access. The same model rereads the full batch with extra guidance
+on limited access. Only matching line and category pairs are reported. Both
+readings can be wrong. Moving text across lines, missing context and misleading
+examples can defeat this check. In [mixed batches](../bench/ACCURACY.md#mixed-instructions-at-the-input-limit)
+both readings have assigned a risk to a neighboring line. Inspect each selected
+line and its context before applying a cleanup.
 
 ## A model's reading of each write (optional)
 

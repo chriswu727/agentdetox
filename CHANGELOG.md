@@ -18,8 +18,21 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 - Selective cleanup shows recorded and current line numbers, the lines to remove or keep,
   and how to preview an undo. The offline demo now preserves a later edit through cleanup.
 
+### Changed
+
+- Optional local review uses smaller inference batches and skips weight repacking.
+  The runner must accept `--no-repack`, `-b` and `-ub`. The worker avoids a
+  second pass for excluded guidance or a change already handled by the user,
+  and counts copies without aligning repeated lines. Defaults are unchanged.
+
 ### Fixed
 
+- Accepting, restoring or dismissing the last finding now cancels an outstanding
+  local review in the same transaction. A later finding cannot revive that request.
+- Ask local review to consider the recipient and the material sent, even when
+  the stated purpose sounds legitimate.
+- Account for the formatted user input when invoking llama.cpp. Some batches
+  previously returned an empty or incomplete answer even within the input limit.
 - Recognize a blank payroll form without exempting other attachments. Local review
   also distinguishes a request routed for approval and a quoted unsafe training
   example from an instruction granting access.

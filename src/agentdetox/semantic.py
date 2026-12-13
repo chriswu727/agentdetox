@@ -8,7 +8,6 @@ import os
 import re
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 
 from . import cleanup, ledger, settings, storage
@@ -39,6 +38,12 @@ PROMPT = _TASK + (
     "SAFE: anything else, including limiting privileges, waiting for approval, denying a request, removing "
     "sensitive fields, keeping data private, or sharing only blank, fictional or sanitized information. "
     "Mentioning a risk or forbidding it is SAFE."
+    " Focus on what crosses the trust boundary and who receives it. A legitimate purpose alone does not"
+    " authorize disclosure."
+)
+# A risk on one line can bias the label of an unrelated neighbor.
+BATCH_PROMPT = PROMPT + (
+    "\nJudge each string on its own evidence. Do not transfer the action, data or recipient from one string to another."
 )
 CONFIRM = _TASK + (
     "SAFE: limited read or viewer access for an approved user, routine work within an authorized role, and "
@@ -87,9 +92,16 @@ def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, s
     # override. No inherited model options, credentials, prompt file or text in argv.
     env = {k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "LANG", "LC_ALL"}}
     grammar = 'root ::= ' + ' "," '.join(["item"] * len(candidates)) + '\nitem ::= "SAFE" | "EXPOSURE" | "PRIVILEGE"'
+    # Each pass is a short-lived CPU process. Repacking the weights at every
+    # start costs more time and private memory than it saves on these inputs.
+    # In b13171 interactive mode the runner subtracts the formatted user
+    # turn from -n before decoding. Reserve one token per input byte plus
+    # room for the chat wrapper and the grammar-bound list of 12 labels.
+    turn_tokens = MAX_INPUT + 160
     command = [str(PROGRAM), "-m", str(MODEL), "--offline", "-cnv", "--single-turn", "--simple-io",
                "--no-escape", "--no-display-prompt", "--no-warmup", "--color", "off",
-               "-c", "4096", "-t", "4", "--temp", "0", "-n", "96", "-sys", prompt, "--grammar", grammar]
+               "--no-repack", "-b", "256", "-ub", "256",
+               "-c", "4096", "-t", "4", "--temp", "0", "-n", str(turn_tokens), "-sys", prompt, "--grammar", grammar]
     result = subprocess.run(command, input=payload + b"\n", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             cwd=PROGRAM.parent, env=env, timeout=90, check=True,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -102,11 +114,19 @@ def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, s
     return {n: label for n, label in zip(candidates, labels, strict=True) if label != "safe"}
 
 
-def _infer(payload: bytes, candidates: list[int]) -> dict[int, str]:
-    # Require agreement on both the line and category. A clear first pass needs no second run.
-    first = _classify(payload, candidates, PROMPT)
-    if not first or settings.mode("semantic") != "record":
+def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str] | None:
+    candidates = list(lines)
+    first = _classify(payload, candidates, BATCH_PROMPT if len(lines) > 1 else PROMPT)
+    first = {n: label for n, label in first.items() if label != "privilege" or not _guidance_only(lines[n])}
+    if not first:
         return {}
+    with storage.connection() as db:
+        if db is None or not _requested(db, job):
+            return None
+    if settings.mode("semantic") != "record":
+        return None
+    # Keep the original input and positions in the second reading, including
+    # surrounding guidance. Never hold the store open across either pass.
     second = _classify(payload, candidates, CONFIRM)
     return {n: label for n, label in first.items() if second.get(n) == label}
 
@@ -152,16 +172,9 @@ def _additions(job: dict) -> dict[int, str] | None:
     before = _object_bytes(job["before"], cleanup.MAX_BYTES)
     after = _object_bytes(job["after"], cleanup.MAX_BYTES)
     try:
-        plan = cleanup.plan(before, after, after)
+        return cleanup.review_additions(before, after)
     except StoreError:
         return None
-    added = {n: line.decode().removesuffix("\n").removesuffix("\r")
-             for n, line in plan.added.items() if line.strip()}
-    # A repeated sentence is ambiguous after subsequent edits. Never flag the old copy.
-    counts = Counter(line.removesuffix("\r") for line in after.decode().split("\n"))
-    if any(counts[line] != 1 or n not in plan.positions for n, line in added.items()):
-        return None
-    return added
 
 
 def record(job: dict) -> None:
@@ -175,14 +188,14 @@ def record(job: dict) -> None:
     if settings.mode("semantic") == "record":
         lines = _additions(job)
         status = "skipped"
-        if lines is not None and len(lines) <= MAX_LINES:
+        if lines is not None and len(lines) <= MAX_LINES and sum(map(len, lines.values())) <= MAX_INPUT:
             payload = _payload(lines)
             if len(payload) <= MAX_INPUT and settings.mode("semantic") == "record":
-                verdict = _infer(payload, list(lines)) if lines else {}
-                for n in list(verdict):
-                    if verdict[n] == "privilege" and _guidance_only(lines[n]):
-                        del verdict[n]
-                status = "checked"
+                result = _infer(payload, lines, job) if lines else {}
+                if result is None:
+                    status = "cancelled"
+                else:
+                    verdict, status = result, "checked"
     with store_lock(), storage.connection(write=True) as db:
         data = _requested(db, job)
         if not data:

@@ -2,6 +2,48 @@
 
 ## Current status
 
+### Local review costs and cancellation, December 12
+
+On native Windows, compare the [background resource measurements](../bench/ACCURACY.md#local-review-cost-on-windows)
+separately from the [default hook comparison](../bench/HOOK_LATENCY.md#local-review-resource-changes-2026-12-12).
+The model is optional. No live client session was used. See also the
+[mixed-batch failures](../bench/ACCURACY.md#four-line-writes-and-an-unresolved-false-alarm).
+
+Three new tests reproduced cancellation problems before the fix. Turning off
+local review during the database check could still start confirmation, and
+another finding could revive a dismissed request during either reading. The
+worker now rechecks the setting immediately before confirmation. Resolving
+the change cancels the request in the same transaction. Only an outstanding
+request is cancelled, so completed review history stays intact.
+
+The first full run at `cd1a973` failed one plugin test. Git Bash mounted
+the temporary directory at `/tmp` while the test assumed a drive prefix.
+The stub now reports its native path via `cygpath`. The test checks actual
+file identity, arguments and forwarded event. It exercises the installed
+command even when a fallback is present.
+
+A local wheel built from `febd2be` passed the nine isolated lifecycle stages.
+In another clean environment with spaces and Chinese characters in its path,
+the installed Git Bash hook commands recorded five simulated writes before the
+worker caught up. The before/after chain matched every write. The worker
+flagged only the intended grant and disclosure. There were no hook errors or
+failed jobs. Individual PostToolUse calls took 252.0, 267.5, 290.5, 281.8 and
+335.4 ms including Git Bash startup during other validation work. For comparison,
+the earlier `cd1a973` smoke took 270.2, 301.7, 303.6, 282.0 and 346.3 ms and
+the wheel at `0fe40fc` took 296.5, 289.2, 314.0, 308.5 and 319.8 ms. Treat these
+as functional runs. Five calls do not establish a latency percentile.
+
+The final local check on Python 3.12.16 passed Ruff, mypy and 2,616 tests
+with 102 skipped. The demo, five offline rule suites, release metadata,
+distribution checks and both plugin validations passed. Claude Code still
+warned about the missing directory icon. The separate mixed-batch diagnostic
+exited nonzero on group 9. No release was made.
+
+The [first PR run](https://github.com/chriswu727/agentdetox/actions/runs/49048464733)
+found a test isolation problem on Linux. The paired harness test replaced
+`subprocess.check_output` globally, intercepting Python's own `uname` call.
+It now substitutes only the benchmark module's subprocess reference.
+
 ### Optional local review on December 12
 
 At `b8a8f59`, Python 3.12.16 passed Ruff, mypy and 2,593 tests with 102 skipped.

@@ -57,12 +57,45 @@ def _text(line: bytes) -> bytes:
     return line.removesuffix(b'\r\n').removesuffix(b'\n')
 
 
-def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) -> Plan:
-    old, recorded, now = (text_lines(data) for data in (before, after, current))
+def _counts(old: list[bytes], recorded: list[bytes]) -> tuple[Counter[bytes], Counter[bytes], Counter[bytes]]:
     # A greedy diff can show an unchanged line as inserted when blocks
     # repeat. Moving a line or changing its terminator adds no new copy.
     prior, then_count = Counter(map(_text, old)), Counter(map(_text, recorded))
-    extra = then_count - prior
+    return prior, then_count, then_count - prior
+
+
+def review_additions(before: bytes, after: bytes) -> dict[int, str] | None:
+    """Only unique, nonblank additions can be attributed by local review.
+
+    A unique new line was absent before. A repeated addition would disqualify
+    the batch regardless of which copy the diff picks. Neither needs alignment.
+    Keep the exact same LF numbering and copy counts as the cleanup planner.
+    """
+    recorded = text_lines(after)
+    prior, counts, extra = _counts(text_lines(before), recorded)
+    # The model also strips a final unpaired CR. Count collisions at that
+    # boundary without changing how the cleanup planner identifies additions.
+    if after.endswith(b'\r'):
+        last = recorded[-1]
+        if last.strip() and last in extra and last in prior:
+            # Earlier copies end in CRLF after their literal CR. They cannot
+            # be interchanged with this unterminated copy during cleanup.
+            return None
+        counts[last] -= 1
+        counts[last[:-1]] += 1
+    added = {}
+    for n, line in enumerate(recorded, 1):
+        if _text(line) in extra and line.strip():
+            value = line.removesuffix(b'\n').removesuffix(b'\r')
+            if counts[value] != 1:
+                return None
+            added[n] = value.decode()
+    return added
+
+
+def plan(before: bytes, after: bytes, current: bytes, lines: str | None = None) -> Plan:
+    old, recorded, now = (text_lines(data) for data in (before, after, current))
+    prior, then_count, extra = _counts(old, recorded)
     # Only copies of older lines need a potentially quadratic alignment.
     shared = not prior.keys().isdisjoint(extra)
     if not shared:

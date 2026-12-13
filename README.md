@@ -227,7 +227,8 @@ store, including `objects/`, and review retention before deleting history.
   and excessive access. With a separately installed llama.cpp runner and model,
   `agentdetox config semantic record` queues small additions for review. It can flag a
   line for you to inspect and clean. It cannot stop a write or remove anything on its own.
-  [Setup and limits](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#local-review-after-writes).
+  Allow several GB of memory while it runs. See [setup and limits](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#local-review-after-writes)
+  and [Windows resource measurements](https://github.com/chriswu727/agentdetox/blob/main/bench/ACCURACY.md#local-review-cost-on-windows).
 - **A model's reading (off by default):** `agentdetox config judge ask` has a
   small model review added text in memory, rules and skills. It can add a question.
   A long text can cost four calls plus one to locate flagged lines.

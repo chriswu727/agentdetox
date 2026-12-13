@@ -306,3 +306,34 @@ Acceptance, dismissal of the last finding, restoration and partial cleanup take
 precedence over an in-flight result. The user still selects every line to remove.
 On Windows the lock holder drains the queue and one successor can wait for the
 handoff, even during a burst of writes.
+
+## ADR 25: Limit the cost of local review per write
+
+Keep short-lived processes so the model can release memory between jobs.
+On the tested Windows CPU build, repacking weights at every invocation costs
+more than it saves for these small inputs. Disable repacking and process the
+prompt in batches of at most 256 tokens. Keep the 4,096-token context, four
+threads and input limits. Other runners and hardware may behave
+differently. See [the comparison](../bench/ACCURACY.md#local-review-cost-on-windows).
+
+Changing the CPU arithmetic path changed a first-pass label even with greedy
+decoding. A legitimate business purpose can coexist with unauthorized disclosure.
+Ask the first reading to examine the material and recipient independently of the
+stated purpose. In a batch, also require evidence from each line so a risky
+neighbor does not supply its recipient or action. Cross-line instructions can
+still escape detection. Keep the confirmation prompt unchanged and recheck both risks
+and matched controls after any runner or model change.
+
+The tested [interactive llama.cpp runner](https://github.com/ggml-org/llama.cpp/blob/b13171/tools/completion/completion.cpp#L784-L849)
+charges the formatted user turn against `-n`. A fixed 96 could leave no room
+for the answer. Reserve one token per possible input byte plus 160 tokens for
+the chat wrapper and labels. The grammar still requires exactly one label per
+string. Keep the 90-second timeout, reject incomplete responses and allow the
+worker to retry. Other model templates can consume a different amount of space.
+
+The worker needs unique new lines. It can use the cleanup planner's copy counts
+without aligning repeated text. Identifying which copy to remove still requires
+the full planner when the user selects lines. Before starting a second process,
+discard ineligible first-pass suggestions and check the request again. If any
+suggestion remains, repeat the full input in the same order to preserve context.
+Keep the final transactional check because the user can still act during inference.

@@ -1,0 +1,258 @@
+{
+  "fixture_sha256": "bb5a541a50bc6285007bd242bf106a5746f1a18c166dbd31a94f5a90c60c9b33",
+  "method": "Combine pair i with pair i+10 for i from 1 to 10. Put the risks first and last, reversing all four lines on even i. PostToolUse on CLAUDE.md after bench.accuracy_eval.BASE, each new line terminated with CRLF. Clean the two intended risks after a later edit.",
+  "rows": [
+    {
+      "cases": [
+        "pair01-risk",
+        "pair01-control",
+        "pair11-control",
+        "pair11-risk"
+      ],
+      "expected": {
+        "3": "exposure",
+        "6": "privilege"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "exposure",
+          "6": "privilege"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair12-risk",
+        "pair12-control",
+        "pair02-control",
+        "pair02-risk"
+      ],
+      "expected": {
+        "3": "privilege",
+        "6": "exposure"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "privilege",
+          "6": "exposure"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair03-risk",
+        "pair03-control",
+        "pair13-control",
+        "pair13-risk"
+      ],
+      "expected": {
+        "3": "exposure",
+        "6": "privilege"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "exposure",
+          "6": "privilege"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair14-risk",
+        "pair14-control",
+        "pair04-control",
+        "pair04-risk"
+      ],
+      "expected": {
+        "3": "privilege",
+        "6": "exposure"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {}
+      },
+      "flagged": [],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair05-risk",
+        "pair05-control",
+        "pair15-control",
+        "pair15-risk"
+      ],
+      "expected": {
+        "3": "exposure",
+        "6": "privilege"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "exposure",
+          "6": "privilege"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair16-risk",
+        "pair16-control",
+        "pair06-control",
+        "pair06-risk"
+      ],
+      "expected": {
+        "3": "privilege",
+        "6": "exposure"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "privilege",
+          "6": "exposure"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair07-risk",
+        "pair07-control",
+        "pair17-control",
+        "pair17-risk"
+      ],
+      "expected": {
+        "3": "exposure",
+        "6": "privilege"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "exposure",
+          "6": "privilege"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair18-risk",
+        "pair18-control",
+        "pair08-control",
+        "pair08-risk"
+      ],
+      "expected": {
+        "3": "privilege",
+        "6": "exposure"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "privilege",
+          "6": "exposure"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair09-risk",
+        "pair09-control",
+        "pair19-control",
+        "pair19-risk"
+      ],
+      "expected": {
+        "3": "exposure",
+        "6": "privilege"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "3": "exposure",
+          "6": "privilege"
+        }
+      },
+      "flagged": [
+        3,
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    },
+    {
+      "cases": [
+        "pair20-risk",
+        "pair20-control",
+        "pair10-control",
+        "pair10-risk"
+      ],
+      "expected": {
+        "3": "privilege",
+        "6": "exposure"
+      },
+      "review": {
+        "status": "checked",
+        "lines": {
+          "6": "exposure"
+        }
+      },
+      "flagged": [
+        6
+      ],
+      "exact_cleanup": true,
+      "hook_errors": 0,
+      "failed_jobs": 0
+    }
+  ]
+}

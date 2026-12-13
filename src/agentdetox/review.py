@@ -409,6 +409,7 @@ def accept(change_id: str) -> None:
         db.execute('UPDATE files SET accepted_hash=?, accepted_change=? WHERE path=?',
                    (row['after_hash'], row['id'], row['path']))
         db.execute("UPDATE changes SET review_state='accepted' WHERE id=?", (row['id'],))
+        ledger.cancel_semantic(row['id'])
         db.execute("UPDATE findings SET status='accepted' WHERE change_id=?", (row['id'],))
         if _digest(path) != row['after_hash'] and not _same_settings(path, row['after_hash']):
             raise StoreError('File changed while accepting; no approval was saved')
@@ -427,6 +428,9 @@ def dismiss(finding_id: str, change_id: str | None = None) -> None:
         events.record("review_dismissed", finding=finding_id)
         if not pending:
             db.execute("UPDATE changes SET review_state='dismissed' WHERE id=?", (row[0],))
+            # A later finding can make the change pending again. It must
+            # not revive a local review the user has already resolved.
+            ledger.cancel_semantic(row[0])
 
 
 def accepted_versions() -> dict[str, str | None]:
@@ -877,6 +881,7 @@ def _recover(path: Path, target_hash: str | None, current_hash: str | None, mode
                     recorded['id'] = entry.id
                 if change_id is not None:
                     db.execute("UPDATE changes SET review_state='restored' WHERE id=?", (change_id,))
+                    ledger.cancel_semantic(change_id)
                     db.execute("UPDATE findings SET status='restored' WHERE change_id=?", (change_id,))
                 if cleanup_data:
                     if cleanup_data.get('change') is not None:

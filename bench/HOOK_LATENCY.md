@@ -1,5 +1,25 @@
 # Hook latency
 
+## Local review resource changes, 2026-12-12
+
+On Windows 11 with Python 3.12.16, compare `88dc291` → `cd1a973` with the
+optional local model off. These P95 values in milliseconds cover 100 timed
+calls per revision for each case after one warmup, with alternating order,
+isolated stores, the normal Windows helper and no transcript or client.
+
+| Protected Write | [PreToolUse](results/hooks-lean-local-pre-windows-2026-12-12.json) | [PostToolUse](results/hooks-lean-local-post-windows-2026-12-12.json) |
+|---|---:|---:|
+| Short project note | 59.1 → 59.9 | 104.0 → 95.9 |
+| Service settings and logs | 71.1 → 73.5 | 121.2 → 119.2 |
+| Safety guidance | 58.6 → 58.7 | 84.9 → 84.4 |
+
+Pre-hook P95 rose by 0.1–2.4 ms and post-hook P95 fell by 0.5–8.1 ms.
+Pre-hook medians were flat or lower. These cases have no applicable budget.
+Both revisions recorded all 303 writes including warmups with matching paths,
+tools and before/after hashes. No hook errors were recorded. These runs cannot
+establish an improvement to foreground latency. See [background inference](ACCURACY.md#local-review-cost-on-windows)
+for a separate comparison with the model enabled.
+
 ## Local review disabled, 2026-12-12
 
 Native Windows 11, Python 3.12.16. Each cell shows P95 milliseconds from

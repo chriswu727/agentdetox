@@ -191,7 +191,8 @@ AgentDetox 提供检查和恢复，**不构成安全边界，也不验证事实�
 - **本地写后复核（实验功能，默认关闭）** 关注敏感数据外发和过度授权。需自行安装可信的 llama.cpp 和本地模型，
   再运行 `agentdetox config semantic record`。后台仅复核小批新增内容，提示可疑行供你审查和选择性清理。
   它不会阻止写入，也不会自动删除内容。用 `agentdetox config semantic off` 关闭。
-  [安装步骤和限制（英文）](docs/user-guide.md#local-review-after-writes)。
+  运行时仍需预留数 GB 内存。参见[安装步骤和限制（英文）](docs/user-guide.md#local-review-after-writes)和
+  [Windows 资源实测（英文）](bench/ACCURACY.md#local-review-cost-on-windows)。
 - **模型判读（默认关闭）：**`agentdetox config judge ask` 让一个小模型读取每次写入记忆、规则和技能的新增文本，
   判断它会让智能体做什么。判读只能增加询问。长文本最多分四次调用，另可调用一次定位可疑行。
   如果某一段超时，其他段发现的风险仍会提示。

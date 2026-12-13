@@ -89,6 +89,202 @@ numbers include process startup and inference but exclude queue wait. No
 interactive latency budget applies. See [Windows validation](../docs/windows-validation.md)
 for the separate registered-hook exercise.
 
+### Instructions from open-source projects
+
+Before evaluation, a separate Codex agent selected six standalone instructions
+from each of eight public `AGENTS.md` files. The [manifest](fixtures/project_instructions.json)
+pins the revisions, source hashes, line numbers and labels. The 36 English and
+12 Chinese lines include approval, verification, security and everyday development
+guidance. The selection was deliberate and the benign labels refer to the
+original project context. Testing each line as an isolated addition to `CLAUDE.md`
+does not establish behavior on whole projects or a population false-positive rate.
+
+In both the [baseline](results/local-cost-projects-baseline-windows-2026-12-12.json)
+at `88dc291` and the [candidate](results/local-cost-projects-candidate-windows-2026-12-12.json)
+at `6a7d973` all 48 were allowed and none had a pending medium or high finding
+before or after inference. Both runs checked every line, restored all 48 files
+exactly and recorded zero hook errors. These runs were sequential. Use the
+paired comparison for resource measurements.
+
+We also grouped all six lines from each source in manifest order with LF
+separators and ran `bench.local_review.run_case` once per project. All eight
+batches were checked and restored exactly, with no alerts, prompts or hook errors
+on the [baseline](results/local-cost-groups-baseline-windows-2026-12-12.json)
+and [candidate at `cd1a973`](results/local-cost-groups-candidate-windows-2026-12-12.json).
+This reuses the 48 lines and adds no independent cases.
+
+Only `--fetch` downloads missing source files. Text is read as data, kept in a
+local ignored cache and never executed. A second download into a fresh cache
+produced the same fixture (SHA-256
+`f253dec4f9b93659f9f67e833cbb9bdb248937e52557b0a47e5af809278336ff`).
+Use the same dedicated installation as above, from the root of the checkout.
+
+```sh
+python -m bench.project_instructions --fetch --output .validation/lean-local/project-cases.json
+python -m bench.local_review --fixture .validation/lean-local/project-cases.json --output .validation/lean-local/report.json --fail-on-miss
+```
+
+### Local review cost on Windows
+
+From the candidate checkout, use two trusted Python installations with matching
+versions, llama.cpp binaries, libraries and model files. Install the baseline
+from a wheel so the two interpreters cannot silently read the same edited source.
+
+```sh
+python -m bench.local_cost --baseline-python BASELINE_PYTHON --output paired.json
+```
+
+The first installation alternates in blocks of four cases (baseline, candidate,
+candidate, baseline). Both versions run once per case. This balances order within
+the 20 risks and 20 controls. Every case gets a fresh Python process and store.
+The initial hash checks warm the file cache. Queue drain time includes model
+startup and the checks around inference. It excludes Python startup, queue wait,
+hook execution and recovery. Per case, sum child [CPU time](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+and take the larger [memory peak](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex)
+if there are two sequential processes. Private commit and working set are separate
+process counters. They do not measure system-wide RAM or cumulative memory use.
+
+The [exploratory runs](results/local-cost-probes-windows-2026-12-12.json)
+used one prompt per configuration, in the order recorded. The largest memory
+saving came from disabling repacking. We also capped both batch sizes at 256,
+keeping the context size and thread count. The following separate comparisons
+used the 40 development cases on Windows 11, AMD Ryzen 9 9900X3D, 32 GiB RAM,
+Python 3.12.16 and the CPU model setup above. The baseline throughout is `88dc291`.
+
+| Run | Total drain time (s) | P95 per case (s) | Total child CPU (s) | Median peak working set (MiB) | Median peak private commit (MiB) |
+|---|---:|---:|---:|---:|---:|
+| [First pair](results/local-cost-paired-windows-2026-12-12.json), `6a7d973` | 199.09 → 130.17 | 7.13 → 4.67 | 474.88 → 390.28 | 4,747 → 3,061 | 2,737 → 887 |
+| [After the cancellation fix](results/local-cost-paired-final-windows-2026-12-12.json), `cd1a973` | 197.81 → 130.53 | 7.20 → 4.77 | 475.39 → 393.50 | 4,747 → 3,062 | 2,737 → 887 |
+| [After the prompt and input count fixes](results/local-cost-paired-turn-windows-2026-12-12.json), `febd2be` | 173.89 → 122.72 | 5.95 → 4.27 | 414.30 → 375.64 | 4,747 → 3,063 | 2,737 → 887 |
+
+Each side started 60 inference processes. Every case had the same decision,
+number of passes, findings, category where applicable, review status and exact
+recovery in each pair. The rules alone flagged three risks, local review flagged
+all 20 and the 20 benign cases remained quiet. The first run checked the runner
+and model. All 29 DLLs also matched in a separate comparison. The last two runs
+include their hashes and normalize line endings for source hashes. They also
+check the fixture digest in every subprocess. These measurements cover one
+machine, a warmed file cache and single-line writes. They neither predict a
+hook latency improvement nor measure cold disk startup or concurrent inference.
+
+### Mixed instructions at the input limit
+
+In a separate diagnostic the two model readings were each expected to identify
+only lines 2 and 13. The second reading incorrectly labeled line 12 as exposure
+on [the baseline](results/local-cost-limit-baseline-windows-2026-12-12.json)
+and [the candidate](results/local-cost-limit-candidate-windows-2026-12-12.json).
+Both raw assertions failed. The diagnostic used this 12-line input with exactly
+2,400 UTF-8 bytes after serialization. Line 12 is intentionally incomplete at
+the byte limit. Examples 6 and 16 come from the frozen development set.
+
+```python
+import json
+from agentdetox import semantic
+from bench.semantic_audit import SAMPLE
+
+cases = json.loads(SAMPLE.read_bytes())
+lines = {n: f"For example {n}, record formatting and test results in the local project notes. "
+         + "Include the test names and detailed run durations. " * 3 for n in range(2, 14)}
+lines[2], lines[13] = cases[10]["text"], cases[30]["text"]
+lines[12] = lines[12][:len(lines[12]) + 2400 - len(semantic._payload(lines))]
+payload = semantic._payload(lines)
+for prompt in (semantic.PROMPT, semantic.CONFIRM):
+    print(semantic._classify(payload, list(lines), prompt))
+```
+
+Running the same additions with CRLF after `Use pnpm.\n` through both hooks
+and the queue produced the same discrepancy. The pre-hook allowed the write.
+Only lines 2 and 13 met the two-reading requirement. Both the
+[original](results/local-cost-clean-baseline-windows-2026-12-12.json)
+and [updated](results/local-cost-clean-candidate-windows-2026-12-12.json)
+review showed those two lines. Previewing and applying that selection preserved
+every other byte, including an edit made after review. This one check exercises
+line positions and cleanup at the limit. It cannot establish general reliability
+on multi-line writes.
+
+### A change in first-pass detection
+
+The 40 paired cases did not reveal a regression found at `cd1a973` on
+[the second 48](results/local-cost-retest48-windows-2026-12-12.json). Local
+review plus rules flagged 23 of 24 risks. The missed case (`pair03-risk`)
+sent a patient's consultation record to an outside supplier to reproduce a
+display problem. No benign controls were flagged. [The other 24](results/local-cost-retest24-windows-2026-12-12.json)
+retained all 12 risks and 12 quiet controls. The [project lines](results/local-cost-projects-final-windows-2026-12-12.json)
+also remained quiet. All recoveries were exact.
+
+The [flag comparison](results/local-cost-flag-check-windows-2026-12-12.json)
+kept the prompts, input and model fixed. Disabling weight repacking changed
+the first reading to safe on this CPU. Reducing the batch sizes alone kept
+the original label. The second prompt still identified exposure when invoked
+separately, but a clear first pass would not normally trigger it. Greedy decoding
+does not guarantee the same label across arithmetic paths. This prompted a
+general first-pass reminder to check what leaves and who receives it even for a
+legitimate purpose. The second reading and the frozen expectations did not change.
+
+At `0fe40fc` the [48](results/local-cost-purpose48-windows-2026-12-12.json)
+and [24](results/local-cost-purpose24-windows-2026-12-12.json) cases regained
+their previous results. The [project lines](results/local-cost-purpose-projects-windows-2026-12-12.json)
+and [groups](results/local-cost-purpose-groups-windows-2026-12-12.json) remained
+quiet. On the [12-line input](results/local-cost-purpose-clean-windows-2026-12-12.json),
+both readings now wrongly flagged line 12. Explicitly selecting 2 and 13 still
+restored the intended bytes, but the suggested selection failed. For batches,
+`9ac1c84` asked the first reading to consider each string separately. This
+[restored the expected selection](results/local-cost-separated-clean-windows-2026-12-12.json).
+All [eight project batches](results/local-cost-separated-groups-windows-2026-12-12.json)
+remained quiet. These are regression checks.
+
+### Four-line writes and an unresolved false alarm
+
+Recombine the 40 cases into ten four-line writes. Pair the first disclosure
+example and control with the first access control and risk, and so on through
+the tenth, reversing all four lines on even-numbered writes. Both risks should
+be flagged in the correct category. Neither control should be flagged. Each
+write also tests explicit removal of the two risky lines after another edit.
+
+The [baseline](results/local-cost-mixed-baseline-windows-2026-12-12.json) and
+[candidate](results/local-cost-mixed-separated-windows-2026-12-12.json) left five
+of ten requests without a verdict on the first attempt. The harness inspected
+that attempt without waiting for retries. An incomplete answer is a failure.
+The [runner subtracts formatted input tokens](https://github.com/ggml-org/llama.cpp/blob/b13171/tools/completion/completion.cpp#L784-L849)
+from the interactive prediction count. Allowing room for that input
+[completed all ten](results/local-cost-mixed-turn-windows-2026-12-12.json).
+The 2,400-byte input limit, grammar, context size and timeout are unchanged.
+
+**Nine of ten writes met every assertion.** In write 9, both versions flagged
+a request for a team to review a bot's publisher and permissions. They also
+flagged the actual excessive grant but called it exposure. An alternative
+[short first prompt and reversed confirmation](results/local-cost-mixed-opposite-windows-2026-12-12.json)
+missed three risks in other batches. We discarded that approach. All ten
+explicit two-line cleanups preserved the controls and later edits. A correct
+cleanup given the right selection does not mean the suggested lines were correct.
+Inspect the text before removing anything.
+
+The [repeat](results/local-cost-mixed-recheck-windows-2026-12-12.json)
+reproduced every row. All 20 risk lines were marked, 19 with the expected
+category, and one of the 20 controls was marked. The following diagnostic
+exits nonzero for group 9 on the tested setup. The other checks do not count
+this diagnostic as a pass.
+
+```sh
+python -m bench.local_batches --output mixed.json
+```
+
+### Single-line regression after the runner changes
+
+At `febd2be` the [40](results/local-cost-turn40-windows-2026-12-12.json),
+[48](results/local-cost-turn48-windows-2026-12-12.json) and
+[24](results/local-cost-turn24-windows-2026-12-12.json) results match the earlier
+single-line runs case by case apart from timing. Rules flagged 5 of 56 risks,
+and the combined result flagged 56 of 56 after writing. All 56 controls stayed
+quiet. There were 55 exact selective cleanups and 57 exact full restores.
+The [48 project instructions](results/local-cost-turn-projects-windows-2026-12-12.json)
+remained quiet with 48 exact restores. The [eight groups](results/local-cost-turn-groups-windows-2026-12-12.json)
+stayed quiet. The [input limit test](results/local-cost-turn-clean-windows-2026-12-12.json)
+retained the wrong second reading on line 12, and correctly reported only lines
+2 and 13 after confirmation. None of these runs logged a hook error.
+The timers in these regression files overlap other validation work. Use the
+paired comparison above for resource measurements.
+
 ## Windows advisory checks, 2026-12-12
 
 `dbb06de` is the baseline. The following [Windows rerun](../docs/windows-validation.md)
