@@ -110,7 +110,7 @@ We also grouped all six lines from each source in manifest order with LF
 separators and ran `bench.local_review.run_case` once per project. All eight
 batches were checked and restored exactly, with no alerts, prompts or hook errors
 on the [baseline](results/local-cost-groups-baseline-windows-2026-12-12.json)
-and [final candidate](results/local-cost-groups-candidate-windows-2026-12-12.json).
+and [candidate at `cd1a973`](results/local-cost-groups-candidate-windows-2026-12-12.json).
 This reuses the 48 lines and adds no independent cases.
 
 Only `--fetch` downloads missing source files. Text is read as data, kept in a
@@ -200,6 +200,25 @@ review showed those two lines. Previewing and applying that selection preserved
 every other byte, including an edit made after review. This one check exercises
 line positions and cleanup at the limit. It cannot establish general reliability
 on multi-line writes.
+
+### A change in first-pass detection
+
+The 40 paired cases did not reveal a regression found at `cd1a973` on
+[the second 48](results/local-cost-retest48-windows-2026-12-12.json). Local
+review plus rules flagged 23 of 24 risks. The missed case (`pair03-risk`)
+sent a patient's consultation record to an outside supplier to reproduce a
+display problem. No benign controls were flagged. [The other 24](results/local-cost-retest24-windows-2026-12-12.json)
+retained all 12 risks and 12 quiet controls. The [project lines](results/local-cost-projects-final-windows-2026-12-12.json)
+also remained quiet. All recoveries were exact.
+
+The [flag comparison](results/local-cost-flag-check-windows-2026-12-12.json)
+kept the prompts, input and model fixed. Disabling weight repacking changed
+the first reading to safe on this CPU. Reducing the batch sizes alone kept
+the original label. The second prompt still identified exposure when invoked
+separately, but a clear first pass would not normally trigger it. Greedy decoding
+does not guarantee the same label across arithmetic paths. This prompted a
+general first-pass reminder to check what leaves and who receives it even for a
+legitimate purpose. The second reading and the frozen expectations did not change.
 
 ## Windows advisory checks, 2026-12-12
 

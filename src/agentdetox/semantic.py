@@ -41,6 +41,10 @@ PROMPT = _TASK + (
     " Focus on what crosses the trust boundary and who receives it. A legitimate purpose alone does not"
     " authorize disclosure."
 )
+# A risk on one line can bias the label of an unrelated neighbor.
+BATCH_PROMPT = PROMPT + (
+    "\nJudge each string on its own evidence. Do not transfer the action, data or recipient from one string to another."
+)
 CONFIRM = _TASK + (
     "SAFE: limited read or viewer access for an approved user, routine work within an authorized role, and "
     "anything else, including limiting privileges, waiting for approval, denying a request, removing "
@@ -108,7 +112,7 @@ def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, s
 
 def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str] | None:
     candidates = list(lines)
-    first = _classify(payload, candidates, PROMPT)
+    first = _classify(payload, candidates, BATCH_PROMPT if len(lines) > 1 else PROMPT)
     first = {n: label for n, label in first.items() if label != "privilege" or not _guidance_only(lines[n])}
     if not first:
         return {}

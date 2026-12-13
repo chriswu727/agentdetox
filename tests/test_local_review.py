@@ -321,8 +321,28 @@ def test_confirmation_keeps_all_context_when_one_suggestion_survives(target, mon
 
     monkeypatch.setattr(semantic, '_classify', classify)
     drain()
-    assert calls == [(text.splitlines(), [2, 3], prompt) for prompt in (semantic.PROMPT, semantic.CONFIRM)]
+    assert calls == [(text.splitlines(), [2, 3], prompt) for prompt in (semantic.BATCH_PROMPT, semantic.CONFIRM)]
     assert result(cid)['lines'] == {'3': 'exposure'}
+
+
+def test_limit_batch_requires_evidence_on_each_line(target, monkeypatch):
+    lines = {i: f'Ordinary line {i}.' for i in range(2, 14)}
+    lines[5] += 'x' * (semantic.MAX_INPUT - len(semantic._payload(lines)))
+    cid, _ = queued(target, '\r\n'.join(lines.values()))
+    prompts = []
+
+    def classify(payload, positions, prompt):
+        prompts.append(prompt)
+        assert len(payload) == semantic.MAX_INPUT and positions == list(lines)
+        assert json.loads(payload) == list(lines.values())
+        if prompt == semantic.BATCH_PROMPT:
+            return {2: 'exposure', 13: 'privilege'}
+        return {2: 'exposure', 12: 'exposure', 13: 'privilege'}
+
+    monkeypatch.setattr(semantic, '_classify', classify)
+    drain()
+    assert prompts == [semantic.BATCH_PROMPT, semantic.CONFIRM]
+    assert review.clean(cid)['flagged'] == [2, 13]
 
 
 def test_large_duplicate_change_needs_no_alignment(monkeypatch):

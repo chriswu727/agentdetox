@@ -319,7 +319,9 @@ differently. See [the comparison](../bench/ACCURACY.md#local-review-cost-on-wind
 Changing the CPU arithmetic path changed a first-pass label even with greedy
 decoding. A legitimate business purpose can coexist with unauthorized disclosure.
 Ask the first reading to examine the material and recipient independently of the
-stated purpose. Keep the confirmation prompt unchanged and recheck both risks
+stated purpose. In a batch, also require evidence from each line so a risky
+neighbor does not supply its recipient or action. Cross-line instructions can
+still escape detection. Keep the confirmation prompt unchanged and recheck both risks
 and matched controls after any runner or model change.
 
 The worker needs unique new lines. It can use the cleanup planner's copy counts
