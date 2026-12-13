@@ -29,6 +29,8 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 - Accepting, restoring or dismissing the last finding now cancels an outstanding
   local review in the same transaction. A later finding cannot revive that request.
+- Ask local review to consider the recipient and the material sent, even when
+  the stated purpose sounds legitimate.
 - Recognize a blank payroll form without exempting other attachments. Local review
   also distinguishes a request routed for approval and a quoted unsafe training
   example from an instruction granting access.

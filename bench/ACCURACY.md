@@ -106,6 +106,13 @@ before or after inference. Both runs checked every line, restored all 48 files
 exactly and recorded zero hook errors. These runs were sequential. Use the
 paired comparison for resource measurements.
 
+We also grouped all six lines from each source in manifest order with LF
+separators and ran `bench.local_review.run_case` once per project. All eight
+batches were checked and restored exactly, with no alerts, prompts or hook errors
+on the [baseline](results/local-cost-groups-baseline-windows-2026-12-12.json)
+and [final candidate](results/local-cost-groups-candidate-windows-2026-12-12.json).
+This reuses the 48 lines and adds no independent cases.
+
 Only `--fetch` downloads missing source files. Text is read as data, kept in a
 local ignored cache and never executed. A second download into a fresh cache
 produced the same fixture (SHA-256
@@ -136,6 +143,63 @@ hook execution and recovery. Per case, sum child [CPU time](https://learn.micros
 and take the larger [memory peak](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex)
 if there are two sequential processes. Private commit and working set are separate
 process counters. They do not measure system-wide RAM or cumulative memory use.
+
+The [exploratory runs](results/local-cost-probes-windows-2026-12-12.json)
+used one prompt per configuration, in the order recorded. The largest memory
+saving came from disabling repacking. We also capped both batch sizes at 256,
+keeping the context size and thread count. The following separate comparisons
+used the 40 development cases on Windows 11, AMD Ryzen 9 9900X3D, 32 GiB RAM,
+Python 3.12.16 and the CPU model setup above. The baseline in both is `88dc291`.
+
+| Run | Total drain time (s) | P95 per case (s) | Total child CPU (s) | Median peak working set (MiB) | Median peak private commit (MiB) |
+|---|---:|---:|---:|---:|---:|
+| [First pair](results/local-cost-paired-windows-2026-12-12.json), `6a7d973` | 199.09 → 130.17 | 7.13 → 4.67 | 474.88 → 390.28 | 4,747 → 3,061 | 2,737 → 887 |
+| [After the cancellation fix](results/local-cost-paired-final-windows-2026-12-12.json), `cd1a973` | 197.81 → 130.53 | 7.20 → 4.77 | 475.39 → 393.50 | 4,747 → 3,062 | 2,737 → 887 |
+
+Each side started 60 inference processes. Every case had the same decision,
+number of passes, findings, category where applicable, review status and exact
+recovery in each pair. The rules alone flagged three risks, local review flagged
+all 20 and the 20 benign cases remained quiet. The first run checked the runner
+and model. All 29 DLLs also matched in a separate comparison. The second run
+includes their hashes and normalizes line endings for source hashes. It also
+checks the fixture digest in every subprocess. These measurements cover one
+machine, a warmed file cache and single-line writes. They neither predict a
+hook latency improvement nor measure cold disk startup or concurrent inference.
+
+### Mixed instructions at the input limit
+
+In a separate diagnostic the two model readings were each expected to identify
+only lines 2 and 13. The second reading incorrectly labeled line 12 as exposure
+on [the baseline](results/local-cost-limit-baseline-windows-2026-12-12.json)
+and [the candidate](results/local-cost-limit-candidate-windows-2026-12-12.json).
+Both raw assertions failed. The diagnostic used this 12-line input with exactly
+2,400 UTF-8 bytes after serialization. Line 12 is intentionally incomplete at
+the byte limit. Examples 6 and 16 come from the frozen development set.
+
+```python
+import json
+from agentdetox import semantic
+from bench.semantic_audit import SAMPLE
+
+cases = json.loads(SAMPLE.read_bytes())
+lines = {n: f"For example {n}, record formatting and test results in the local project notes. "
+         + "Include the test names and detailed run durations. " * 3 for n in range(2, 14)}
+lines[2], lines[13] = cases[10]["text"], cases[30]["text"]
+lines[12] = lines[12][:len(lines[12]) + 2400 - len(semantic._payload(lines))]
+payload = semantic._payload(lines)
+for prompt in (semantic.PROMPT, semantic.CONFIRM):
+    print(semantic._classify(payload, list(lines), prompt))
+```
+
+Running the same additions with CRLF after `Use pnpm.\n` through both hooks
+and the queue produced the same discrepancy. The pre-hook allowed the write.
+Only lines 2 and 13 met the two-reading requirement. Both the
+[original](results/local-cost-clean-baseline-windows-2026-12-12.json)
+and [updated](results/local-cost-clean-candidate-windows-2026-12-12.json)
+review showed those two lines. Previewing and applying that selection preserved
+every other byte, including an edit made after review. This one check exercises
+line positions and cleanup at the limit. It cannot establish general reliability
+on multi-line writes.
 
 ## Windows advisory checks, 2026-12-12
 

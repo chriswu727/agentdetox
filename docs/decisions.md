@@ -313,8 +313,14 @@ Keep short-lived processes so the model can release memory between jobs.
 On the tested Windows CPU build, repacking weights at every invocation costs
 more than it saves for these small inputs. Disable repacking and process the
 prompt in batches of at most 256 tokens. Keep the 4,096-token context, four
-threads, input limits and both prompts. Other runners and hardware may behave
+threads and input limits. Other runners and hardware may behave
 differently. See [the comparison](../bench/ACCURACY.md#local-review-cost-on-windows).
+
+Changing the CPU arithmetic path changed a first-pass label even with greedy
+decoding. A legitimate business purpose can coexist with unauthorized disclosure.
+Ask the first reading to examine the material and recipient independently of the
+stated purpose. Keep the confirmation prompt unchanged and recheck both risks
+and matched controls after any runner or model change.
 
 The worker needs unique new lines. It can use the cleanup planner's copy counts
 without aligning repeated text. Identifying which copy to remove still requires

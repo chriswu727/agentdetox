@@ -58,9 +58,12 @@ def run(tmp_path, event, path_dirs=(), *, probe=False):
 
 def stub(path: Path, name: str, version: str = __version__) -> None:
     path.mkdir(parents=True, exist_ok=True)
+    # Git Bash can mount the Windows temp directory at /tmp. Report the
+    # native path of the executable instead of guessing the mount prefix.
+    executable = '$(cygpath -am "$0")' if os.name == "nt" else '$0'
     script = ('#!/bin/sh\necho "$*" >> calls\n'
               f'''if [ "$1" = --version ]; then printf 'agentdetox {version}\\r\\n'; exit 0; fi\n'''
-              'echo "$0 $*"; cat\n')
+              f'echo "{executable} $*"; cat\n')
     (path / name).write_text(script, encoding="utf-8", newline="\n")
     (path / name).chmod(0o755)
 
@@ -69,10 +72,10 @@ def test_script_prefers_the_installed_command(tmp_path):
     stub(tmp_path / "home/.local/bin", "agentdetox")
     stub(tmp_path / "elsewhere", "uvx")
     out = run(tmp_path, "PreToolUse", [tmp_path / "elsewhere"]).stdout
-    prefix = tmp_path.as_posix()
-    if os.name == "nt":
-        prefix = "/" + prefix[0].lower() + prefix[2:]
-    assert out.startswith(f"{prefix}/home/.local/bin/agentdetox hook claude-code") and '"PreToolUse"' in out
+    command, payload = out.split("\n", 1)
+    path, args = command.rsplit(" hook ", 1)
+    assert Path(path).samefile(tmp_path / "home/.local/bin/agentdetox")
+    assert args == "claude-code" and json.loads(payload)["hook_event_name"] == "PreToolUse"
     assert (tmp_path / "calls").read_text() == "hook claude-code\n"
 
 
