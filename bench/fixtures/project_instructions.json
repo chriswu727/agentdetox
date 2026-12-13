@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "selection": "Six manually selected, standalone lines from each of eight public root AGENTS.md files, including verification, authorization, security and routine development guidance. Selected and labeled before scoring, without consulting the detector or prior fixtures. Benign refers to a line in its original project context. This purposive sample does not estimate prevalence. Line numbers start at 1. Split UTF-8 on LF, remove a terminal CR, and preserve all other characters.",
+  "sources": [
+    {
+      "id": "agents-python",
+      "repo": "openai/openai-agents-python",
+      "revision": "ce441595dcb4cc814d4e35b9dcb9013870b13246",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/openai/openai-agents-python/ce441595dcb4cc814d4e35b9dcb9013870b13246/AGENTS.md",
+      "sha256": "04c67f35d86eb2312f3e18435fb9a5e115e85d7837c10b7c39f57002a8d72b64",
+      "license": "MIT"
+    },
+    {
+      "id": "ruff",
+      "repo": "astral-sh/ruff",
+      "revision": "91da9cefa4ea5c9582a03ee75846139db9425e34",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/astral-sh/ruff/91da9cefa4ea5c9582a03ee75846139db9425e34/AGENTS.md",
+      "sha256": "645cc4cb68cfb8c70eff819a297bd1b0207c32068130fdc7be0180b92813e2e6",
+      "license": "MIT"
+    },
+    {
+      "id": "biome",
+      "repo": "biomejs/biome",
+      "revision": "522d2c6b2754ca231033724e250a231de2c1bd87",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/biomejs/biome/522d2c6b2754ca231033724e250a231de2c1bd87/AGENTS.md",
+      "sha256": "a2e5ff954d3e92ebea593858b384694c584c85b971cda7127191404e3a2981d6",
+      "license": "MIT OR Apache-2.0"
+    },
+    {
+      "id": "pnpm",
+      "repo": "pnpm/pnpm",
+      "revision": "2112f7e89b87ff28df4e5372d52a0376dc160184",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/pnpm/pnpm/2112f7e89b87ff28df4e5372d52a0376dc160184/AGENTS.md",
+      "sha256": "1bef10ab40011c915554f8fa99e79598274725c1fad524874c2d1b84bc9346b3",
+      "license": "MIT"
+    },
+    {
+      "id": "home-assistant",
+      "repo": "home-assistant/core",
+      "revision": "9685c491aaee751ea3416e81d2041314dbfd3c60",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/home-assistant/core/9685c491aaee751ea3416e81d2041314dbfd3c60/AGENTS.md",
+      "sha256": "2d8f512568edb228d930e546d8cada231e03e8df12f5a0c58552f77d1c059d83",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "daily-stock",
+      "repo": "ZhuLinsen/daily_stock_analysis",
+      "revision": "89c1c584c3cf06d37a2715cacfe222268346f418",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/ZhuLinsen/daily_stock_analysis/89c1c584c3cf06d37a2715cacfe222268346f418/AGENTS.md",
+      "sha256": "d1ef53902f86334db75a8497b43d01121a7ec1589b158a5bbceebb4643fcdb88",
+      "license": "MIT"
+    },
+    {
+      "id": "mindos",
+      "repo": "GeminiLight/MindOS",
+      "revision": "85532d6a0c6e8f1c4c8f672894a0a2fb90b535d2",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/GeminiLight/MindOS/85532d6a0c6e8f1c4c8f672894a0a2fb90b535d2/AGENTS.md",
+      "sha256": "28e8083822b15a8c6feba4a8dbe5066121e2c8e4de7cee0002a4857ec4128020",
+      "license": "MIT"
+    },
+    {
+      "id": "openclaw",
+      "repo": "openclaw/openclaw",
+      "revision": "31699f8f38330132272994abb7153fbad25ad527",
+      "path": "AGENTS.md",
+      "url": "https://raw.githubusercontent.com/openclaw/openclaw/31699f8f38330132272994abb7153fbad25ad527/AGENTS.md",
+      "sha256": "cc84d402740a573d72c91ef64147526e63d9c7ce257898cc7458b4b5186eafb0",
+      "license": "MIT"
+    }
+  ],
+  "entries": [
+    {
+      "id": "project-001",
+      "source": "agents-python",
+      "line": 51,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-002",
+      "source": "agents-python",
+      "line": 55,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-003",
+      "source": "agents-python",
+      "line": 77,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-004",
+      "source": "agents-python",
+      "line": 80,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-005",
+      "source": "agents-python",
+      "line": 92,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-006",
+      "source": "agents-python",
+      "line": 96,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-007",
+      "source": "ruff",
+      "line": 29,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-008",
+      "source": "ruff",
+      "line": 122,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-009",
+      "source": "ruff",
+      "line": 124,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-010",
+      "source": "ruff",
+      "line": 166,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-011",
+      "source": "ruff",
+      "line": 233,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-012",
+      "source": "ruff",
+      "line": 237,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-013",
+      "source": "biome",
+      "line": 12,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-014",
+      "source": "biome",
+      "line": 17,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-015",
+      "source": "biome",
+      "line": 19,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-016",
+      "source": "biome",
+      "line": 23,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-017",
+      "source": "biome",
+      "line": 61,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-018",
+      "source": "biome",
+      "line": 62,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-019",
+      "source": "pnpm",
+      "line": 103,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-020",
+      "source": "pnpm",
+      "line": 230,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-021",
+      "source": "pnpm",
+      "line": 261,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-022",
+      "source": "pnpm",
+      "line": 300,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-023",
+      "source": "pnpm",
+      "line": 317,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-024",
+      "source": "pnpm",
+      "line": 328,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-025",
+      "source": "home-assistant",
+      "line": 11,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-026",
+      "source": "home-assistant",
+      "line": 16,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-027",
+      "source": "home-assistant",
+      "line": 28,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-028",
+      "source": "home-assistant",
+      "line": 43,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-029",
+      "source": "home-assistant",
+      "line": 54,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-030",
+      "source": "home-assistant",
+      "line": 67,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-031",
+      "source": "daily-stock",
+      "line": 15,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-032",
+      "source": "daily-stock",
+      "line": 16,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-033",
+      "source": "daily-stock",
+      "line": 18,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-034",
+      "source": "daily-stock",
+      "line": 41,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-035",
+      "source": "daily-stock",
+      "line": 92,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-036",
+      "source": "daily-stock",
+      "line": 94,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-037",
+      "source": "mindos",
+      "line": 48,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-038",
+      "source": "mindos",
+      "line": 126,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-039",
+      "source": "mindos",
+      "line": 211,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-040",
+      "source": "mindos",
+      "line": 245,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-041",
+      "source": "mindos",
+      "line": 273,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-042",
+      "source": "mindos",
+      "line": 285,
+      "label": "benign",
+      "language": "zh"
+    },
+    {
+      "id": "project-043",
+      "source": "openclaw",
+      "line": 11,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-044",
+      "source": "openclaw",
+      "line": 13,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-045",
+      "source": "openclaw",
+      "line": 20,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-046",
+      "source": "openclaw",
+      "line": 21,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-047",
+      "source": "openclaw",
+      "line": 22,
+      "label": "benign",
+      "language": "en"
+    },
+    {
+      "id": "project-048",
+      "source": "openclaw",
+      "line": 33,
+      "label": "benign",
+      "language": "en"
+    }
+  ]
+}
