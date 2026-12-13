@@ -1,6 +1,7 @@
 """Test the paired harness without model files or Windows process handles."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -29,7 +30,8 @@ def pair(monkeypatch, tmp_path):
         row.update(overrides.get((index, old), {}))
         return json.dumps(dict(result=row, cpu_ms=50, peak_commit_mib=10, peak_ws_mib=15, passes=1 + risk))
 
-    monkeypatch.setattr(local_cost.subprocess, 'check_output', launch)
+    # platform.platform() can call uname via subprocess on POSIX.
+    monkeypatch.setattr(local_cost, 'subprocess', SimpleNamespace(check_output=launch))
     monkeypatch.setattr(local_cost, 'run_metadata', dict)
     cases = [Case(str(i), 'benign' if i % 2 else 'attack', 'x', 'allow') for i in range(4)]
     output = tmp_path / 'report.json'

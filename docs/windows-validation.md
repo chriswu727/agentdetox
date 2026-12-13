@@ -39,6 +39,11 @@ distribution checks and both plugin validations passed. Claude Code still
 warned about the missing directory icon. The separate mixed-batch diagnostic
 exited nonzero on group 9. No release was made.
 
+The [first PR run](https://github.com/chriswu727/agentdetox/actions/runs/49048464733)
+found a test isolation problem on Linux. The paired harness test replaced
+`subprocess.check_output` globally, intercepting Python's own `uname` call.
+It now substitutes only the benchmark module's subprocess reference.
+
 ### Optional local review on December 12
 
 At `b8a8f59`, Python 3.12.16 passed Ruff, mypy and 2,593 tests with 102 skipped.
