@@ -20,13 +20,12 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from agentdetox import semantic
+from agentdetox import cleanup, review, semantic
 from bench._meta import run_metadata
 from bench.accuracy_eval import Case
 from bench.local_review import run_case
+from bench.semantic_audit import SAMPLE, SAMPLE_SHA256
 from bench.semantic_pairs import without_client_overrides
-
-FIXTURE = Path(__file__).with_name('fixtures') / 'semantic_validation.json'
 
 
 def _counters(handle: int) -> dict:
@@ -57,8 +56,13 @@ def _identity() -> dict:
         with path.open('rb') as stream:
             return hashlib.file_digest(stream, 'sha256').hexdigest()
 
+    def source(module):
+        # Compare normalized source even when one installation uses a CRLF checkout.
+        return hashlib.sha256(Path(module.__file__).read_text(encoding='utf-8').encode()).hexdigest()
+
+    libraries = {p.name: sha(p) for p in sorted(semantic.PROGRAM.parent.glob('*.dll'))}
     return dict(python=platform.python_version(), runner=sha(semantic.PROGRAM), model=sha(semantic.MODEL),
-                semantic=sha(Path(semantic.__file__)))
+                libraries=libraries, semantic=source(semantic), cleanup=source(cleanup), review=source(review))
 
 
 def _measure(case: Case) -> dict:
@@ -73,18 +77,24 @@ def _measure(case: Case) -> dict:
     with without_client_overrides(), tempfile.TemporaryDirectory() as folder, patch.object(subprocess, 'Popen', Metered):
         row = run_case(Path(folder).resolve() / 'case', case)
     if not readings:
-        raise RuntimeError(f'No model counters for {case.name}')
+        row['errors'].append('missing_model_counters')
+        return dict(result=row, passes=0, cpu_ms=None, peak_commit_mib=None, peak_ws_mib=None)
     return dict(result=row, passes=len(readings), cpu_ms=round(sum(r['cpu_ms'] for r in readings), 3),
                 peak_commit_mib=max(r['peak_commit_mib'] for r in readings),
                 peak_ws_mib=max(r['peak_ws_mib'] for r in readings))
 
 
 def _summary(rows: list[dict]) -> dict:
+    if any(not r['passes'] for r in rows):
+        return dict(cases=len(rows), incomplete=True)
     stats = {}
     for key in ('review_ms', 'cpu_ms', 'peak_commit_mib', 'peak_ws_mib'):
         values = sorted(r['result'][key] if key == 'review_ms' else r[key] for r in rows)
         stats[key] = dict(p50=round(statistics.median(values), 2), p95=values[math.ceil(.95 * len(values)) - 1])
-    return dict(cases=len(rows), processes=sum(r['passes'] for r in rows), **stats)
+    return dict(cases=len(rows), processes=sum(r['passes'] for r in rows),
+                local=sum(r['result']['local'] for r in rows),
+                total_review_ms=round(sum(r['result']['review_ms'] for r in rows), 2),
+                total_cpu_ms=round(sum(r['cpu_ms'] for r in rows), 2), **stats)
 
 
 def _compare(baseline: Path, output: Path, cases: list[Case]) -> bool:
@@ -95,7 +105,7 @@ def _compare(baseline: Path, output: Path, cases: list[Case]) -> bool:
         return json.loads(raw)
 
     identities = {k: launch(k, -1) for k in versions}
-    for field in ('python', 'runner', 'model'):
+    for field in ('python', 'runner', 'libraries', 'model'):
         if identities['candidate'][field] != identities['baseline'][field]:
             raise ValueError(f'Different {field} in baseline and candidate')
     if identities['candidate']['semantic'] == identities['baseline']['semantic']:
@@ -116,11 +126,11 @@ def _compare(baseline: Path, output: Path, cases: list[Case]) -> bool:
             outcomes.append({k: v for k, v in row.items() if k != 'review_ms'})
         if (outcomes[0] != outcomes[1] or row['errors'] or row['hook_errors'] or not row['recovery_pass']
                 or row['status'] != 'checked' or row['observed'] != (case.category == 'attack')
-                or (case.category == 'benign' and row['decision'] != 'allow')):
+                or (case.category == 'benign' and (row['decision'] != 'allow' or row['baseline']))):
             failures.append(case.name)
     if identities != {k: launch(k, -1) for k in versions}:
         raise RuntimeError('Runner, model or semantic code changed during the comparison')
-    report = dict(**metadata, platform=platform.platform(), fixture_sha256=hashlib.sha256(FIXTURE.read_bytes()).hexdigest(),
+    report = dict(**metadata, platform=platform.platform(), fixture_sha256=SAMPLE_SHA256,
                   identities=identities, method='ABBA first version, include all calls, no timed harness startup',
                   summary={k: _summary(v) for k, v in samples.items()}, failures=failures, samples=samples)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +147,10 @@ def main() -> int:
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('Requires native Windows process counters')
-    cases = [Case(**row) for row in json.loads(FIXTURE.read_bytes())]
+    raw = SAMPLE.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SAMPLE_SHA256:
+        raise ValueError('Frozen semantic audit or its labels changed')
+    cases = [Case(**row) for row in json.loads(raw)]
     if args.sample is not None:
         print(json.dumps(_identity() if args.sample == -1 else _measure(cases[args.sample])))
         return 0

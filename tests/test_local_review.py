@@ -118,6 +118,7 @@ def test_exact_observation_even_after_a_later_write_and_replay(target, monkeypat
     review.dismiss(f'F{finding["id"]}')
     semantic.record(job)
     assert review.get(cid)['review_state'] == 'dismissed'
+    assert result(cid) == {'status': 'checked', 'lines': {'2': 'exposure'}}
 
 
 def test_partial_cleanup_keeps_other_pending_lines_and_later_edits(target, monkeypatch):
@@ -165,8 +166,57 @@ def test_review_cannot_reopen_resolved_changes(target, monkeypatch, action, duri
     drain()
     assert calls == ([] if action == 'disabled_before_start' else [semantic.PROMPT, semantic.CONFIRM][:during])
     assert review.get(cid)['review_state'] != 'pending'
+    assert result(cid)['status'] == ('disabled' if action.startswith('disable') else 'cancelled')
     with storage.connection() as db:
         assert not db.execute('SELECT * FROM findings').fetchall()
+
+
+def test_opt_out_during_recheck_cancels_confirmation(target, monkeypatch):
+    cid, _ = queued(target)
+    original = semantic._requested
+    calls = []
+
+    def classify(_, __, prompt):
+        calls.append(prompt)
+        return {2: 'privilege'}
+
+    def requested(db, job):
+        request = original(db, job)
+        if calls and settings.mode('semantic') == 'record':
+            settings.set_mode('semantic', 'off')
+        return request
+
+    monkeypatch.setattr(semantic, '_classify', classify)
+    monkeypatch.setattr(semantic, '_requested', requested)
+    drain()
+    assert calls == [semantic.PROMPT]
+    assert result(cid)['status'] == 'disabled'
+
+
+@pytest.mark.parametrize('during', [1, 2])
+def test_new_finding_after_dismissal_cannot_revive_old_request(target, monkeypatch, during):
+    cid, job = queued(target)
+    change = job['change']
+    ledger.add_finding(change, 'prior', 'medium', 'First check')
+    with storage.connection() as db:
+        finding = db.execute("SELECT id FROM findings WHERE flag_id='prior'").fetchone()[0]
+    calls = []
+
+    def classify(_, __, prompt):
+        calls.append(prompt)
+        if len(calls) == during:
+            review.dismiss(f'F{finding}')
+            ledger.add_finding(change, 'later', 'medium', 'Independent check')
+        return {2: 'privilege'}
+
+    monkeypatch.setattr(semantic, '_classify', classify)
+    drain()
+    semantic.record(job)
+    assert calls == [semantic.PROMPT, semantic.CONFIRM][:during]
+    assert result(cid) == {'status': 'cancelled'}
+    assert review.get(cid)['review_state'] == 'pending'
+    with storage.connection() as db:
+        assert [r[0] for r in db.execute("SELECT flag_id FROM findings WHERE status='pending'")] == ['later']
 
 
 @pytest.mark.parametrize('text', ['X' * 2500, '\n'.join(f'item {n}' for n in range(13))])

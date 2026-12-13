@@ -104,15 +104,17 @@ def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, s
     return {n: label for n, label in zip(candidates, labels, strict=True) if label != "safe"}
 
 
-def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str]:
+def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str] | None:
     candidates = list(lines)
     first = _classify(payload, candidates, PROMPT)
     first = {n: label for n, label in first.items() if label != "privilege" or not _guidance_only(lines[n])}
-    if not first or settings.mode("semantic") != "record":
+    if not first:
         return {}
     with storage.connection() as db:
         if db is None or not _requested(db, job):
-            return {}
+            return None
+    if settings.mode("semantic") != "record":
+        return None
     # Keep the original input and positions in the second reading, including
     # surrounding guidance. Never hold the store open across either pass.
     second = _classify(payload, candidates, CONFIRM)
@@ -179,8 +181,11 @@ def record(job: dict) -> None:
         if lines is not None and len(lines) <= MAX_LINES and sum(map(len, lines.values())) <= MAX_INPUT:
             payload = _payload(lines)
             if len(payload) <= MAX_INPUT and settings.mode("semantic") == "record":
-                verdict = _infer(payload, lines, job) if lines else {}
-                status = "checked"
+                result = _infer(payload, lines, job) if lines else {}
+                if result is None:
+                    status = "cancelled"
+                else:
+                    verdict, status = result, "checked"
     with store_lock(), storage.connection(write=True) as db:
         data = _requested(db, job)
         if not data:

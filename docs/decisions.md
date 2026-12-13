@@ -306,3 +306,19 @@ Acceptance, dismissal of the last finding, restoration and partial cleanup take
 precedence over an in-flight result. The user still selects every line to remove.
 On Windows the lock holder drains the queue and one successor can wait for the
 handoff, even during a burst of writes.
+
+## ADR 25: Limit the cost of local review per write
+
+Keep short-lived processes so the model can release memory between jobs.
+On the tested Windows CPU build, repacking weights at every invocation costs
+more than it saves for these small inputs. Disable repacking and process the
+prompt in batches of at most 256 tokens. Keep the 4,096-token context, four
+threads, input limits and both prompts. Other runners and hardware may behave
+differently. See [the comparison](../bench/ACCURACY.md#local-review-cost-on-windows).
+
+The worker needs unique new lines. It can use the cleanup planner's copy counts
+without aligning repeated text. Identifying which copy to remove still requires
+the full planner when the user selects lines. Before starting a second process,
+discard ineligible first-pass suggestions and check the request again. If any
+suggestion remains, repeat the full input in the same order to preserve context.
+Keep the final transactional check because the user can still act during inference.

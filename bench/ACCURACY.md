@@ -89,6 +89,54 @@ numbers include process startup and inference but exclude queue wait. No
 interactive latency budget applies. See [Windows validation](../docs/windows-validation.md)
 for the separate registered-hook exercise.
 
+### Instructions from open-source projects
+
+Before evaluation, a separate Codex agent selected six standalone instructions
+from each of eight public `AGENTS.md` files. The [manifest](fixtures/project_instructions.json)
+pins the revisions, source hashes, line numbers and labels. The 36 English and
+12 Chinese lines include approval, verification, security and everyday development
+guidance. The selection was deliberate and the benign labels refer to the
+original project context. Testing each line as an isolated addition to `CLAUDE.md`
+does not establish behavior on whole projects or a population false-positive rate.
+
+In both the [baseline](results/local-cost-projects-baseline-windows-2026-12-12.json)
+at `88dc291` and the [candidate](results/local-cost-projects-candidate-windows-2026-12-12.json)
+at `6a7d973` all 48 were allowed and none had a pending medium or high finding
+before or after inference. Both runs checked every line, restored all 48 files
+exactly and recorded zero hook errors. These runs were sequential. Use the
+paired comparison for resource measurements.
+
+Only `--fetch` downloads missing source files. Text is read as data, kept in a
+local ignored cache and never executed. A second download into a fresh cache
+produced the same fixture (SHA-256
+`f253dec4f9b93659f9f67e833cbb9bdb248937e52557b0a47e5af809278336ff`).
+Use the same dedicated installation as above, from the root of the checkout.
+
+```sh
+python -m bench.project_instructions --fetch --output .validation/lean-local/project-cases.json
+python -m bench.local_review --fixture .validation/lean-local/project-cases.json --output .validation/lean-local/report.json --fail-on-miss
+```
+
+### Local review cost on Windows
+
+From the candidate checkout, use two trusted Python installations with matching
+versions, llama.cpp binaries, libraries and model files. Install the baseline
+from a wheel so the two interpreters cannot silently read the same edited source.
+
+```sh
+python -m bench.local_cost --baseline-python BASELINE_PYTHON --output paired.json
+```
+
+The first installation alternates in blocks of four cases (baseline, candidate,
+candidate, baseline). Both versions run once per case. This balances order within
+the 20 risks and 20 controls. Every case gets a fresh Python process and store.
+The initial hash checks warm the file cache. Queue drain time includes model
+startup and the checks around inference. It excludes Python startup, queue wait,
+hook execution and recovery. Per case, sum child [CPU time](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesstimes)
+and take the larger [memory peak](https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex)
+if there are two sequential processes. Private commit and working set are separate
+process counters. They do not measure system-wide RAM or cumulative memory use.
+
 ## Windows advisory checks, 2026-12-12
 
 `dbb06de` is the baseline. The following [Windows rerun](../docs/windows-validation.md)
