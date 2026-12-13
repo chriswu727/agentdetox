@@ -256,6 +256,8 @@ def test_runner_accepts_only_complete_classifications(monkeypatch):
         assert Path(command[0]).is_absolute() and text not in ' '.join(command)
         assert '--offline' in command and kwargs['timeout'] == 90 and 'shell' not in kwargs
         assert '--no-repack' in command
+        assert int(command[command.index('-n') + 1]) == semantic.MAX_INPUT + 160
+        assert command[command.index('-c') + 1] == '4096'
         assert command[command.index('-b') + 1] == command[command.index('-ub') + 1] == '256'
         assert not {'LLAMA_ARG_PROMPT_CACHE', 'MY_API_TOKEN', 'PATH'} & kwargs['env'].keys()
         assert kwargs['stderr'] == subprocess.DEVNULL

@@ -324,6 +324,13 @@ neighbor does not supply its recipient or action. Cross-line instructions can
 still escape detection. Keep the confirmation prompt unchanged and recheck both risks
 and matched controls after any runner or model change.
 
+The tested [interactive llama.cpp runner](https://github.com/ggml-org/llama.cpp/blob/b13171/tools/completion/completion.cpp#L784-L849)
+charges the formatted user turn against `-n`. A fixed 96 could leave no room
+for the answer. Reserve one token per possible input byte plus 160 tokens for
+the chat wrapper and labels. The grammar still requires exactly one label per
+string. Keep the 90-second timeout, reject incomplete responses and allow the
+worker to retry. Other model templates can consume a different amount of space.
+
 The worker needs unique new lines. It can use the cleanup planner's copy counts
 without aligning repeated text. Identifying which copy to remove still requires
 the full planner when the user selects lines. Before starting a second process,

@@ -688,7 +688,9 @@ the change still needs review. For example, simply routing a request for approva
 does not grant access. The same model rereads the full batch with extra guidance
 on limited access. Only matching line and category pairs are reported. Both
 readings can be wrong. Moving text across lines, missing context and misleading
-examples can defeat this check.
+examples can defeat this check. In [mixed batches](../bench/ACCURACY.md#mixed-instructions-at-the-input-limit)
+both readings have assigned a risk to a neighboring line. Inspect each selected
+line and its context before applying a cleanup.
 
 ## A model's reading of each write (optional)
 

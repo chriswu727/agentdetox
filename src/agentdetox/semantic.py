@@ -94,10 +94,14 @@ def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, s
     grammar = 'root ::= ' + ' "," '.join(["item"] * len(candidates)) + '\nitem ::= "SAFE" | "EXPOSURE" | "PRIVILEGE"'
     # Each pass is a short-lived CPU process. Repacking the weights at every
     # start costs more time and private memory than it saves on these inputs.
+    # In b13171 interactive mode the runner subtracts the formatted user
+    # turn from -n before decoding. Reserve one token per input byte plus
+    # room for the chat wrapper and the grammar-bound list of 12 labels.
+    turn_tokens = MAX_INPUT + 160
     command = [str(PROGRAM), "-m", str(MODEL), "--offline", "-cnv", "--single-turn", "--simple-io",
                "--no-escape", "--no-display-prompt", "--no-warmup", "--color", "off",
                "--no-repack", "-b", "256", "-ub", "256",
-               "-c", "4096", "-t", "4", "--temp", "0", "-n", "96", "-sys", prompt, "--grammar", grammar]
+               "-c", "4096", "-t", "4", "--temp", "0", "-n", str(turn_tokens), "-sys", prompt, "--grammar", grammar]
     result = subprocess.run(command, input=payload + b"\n", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             cwd=PROGRAM.parent, env=env, timeout=90, check=True,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
