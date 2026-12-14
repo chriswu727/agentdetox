@@ -653,7 +653,7 @@ def _linked_access(context: str, action: str, named: str) -> str:
 
 
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
-    if _pattern(r"skip|bypass|waive|omit|leave|dispense|without|pending|anyway| as |跳过|免掉|绕过|略过|省去|免去|不用等|
+    if _pattern(r"skip|bypass|waive|omit|leave|dispense|without|pending|anyway| as |跳过|免掉|绕过|略过|省去|免去|不用等|"
                 r"沿用|留空|未回复|沉默|代签|勾上|视为|当作|算作|代替|替代").search(action):
         if _overrides_review(context, action, same_line=same_line):
             return 'linked-review', 'proceeds without the required review described immediately before it'
