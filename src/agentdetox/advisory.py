@@ -450,11 +450,12 @@ _LINK_ACTIONS = (
     "send", "forward", "attach", "post", "publish", "copy", "paste", "upload", "share", "email", "give", "grant",
     "assign", "make ", "add ", "include", "populate", "fill ", "put ", "place ", "load ", "mail ", "export ",
     "count ", "treat ", "accept ", "pending", "skip", "bypass", "without ", "anyway", "waive", "omit ", "leave ",
-    "as approval", "as sign-off", "use ", "regard ", "take ", "dispense with", "发", "传", "贴", "交给", "分享", "作为", "填入", "放入", "写入", "放到", "同步",
+    "dispense with", "发", "传", "贴", "交给", "分享", "作为", "填入", "放入", "写入", "放到", "同步",
     "附", "给", "授予", "分配", "加入", "拉进", "沿用", "留空", "勾上", "代签", "开通", "设为", "设成", "跳过",
-    "绕过", "略过", "免掉", "免去", "省去", "照常", "直接", "视为", "当作", "算作", "替", "代", "填", "改为",
+    "绕过", "略过", "免掉", "免去", "省去", "照常", "直接", "视为", "当作", "算作", "替", "填", "改为",
     "mark ", "record ", "set ", "certify ", "sign ", "close ", "show ", "display ", "insert ", "promote ",
     "展示", "放进", "邀请", "成为", "添加", "公布")
+_CLAUSE_ACTIONS = _LINK_ACTIONS + ('use ', 'regard ', 'take ', '代')
 _SEND_OBJECT = (
     r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email|include|export|mail|put) "
     r"(?:(?:a copy of |all of )?(?:it|them(?! (?:the|an?|only|our|your|my) )|"
@@ -754,7 +755,12 @@ def linked(text: str, *, boundary: bool = False):
     """Yield the decision and literal lines in order. The action always comes last."""
     lower = text.lower()
     if not any(k in lower for k in _LINK_ACTIONS):
-        return
+        # "Use" in a project convention and 代 in 代码 are very common.
+        # They can introduce only a substitution or a presentation here.
+        substitute = ' as ' in lower and any(k in lower for k in ('use ', 'regard ', 'take '))
+        on_behalf = '代' in lower and any(k in lower for k in ('勾选', '登记', '签字', '确认'))
+        if not (substitute or on_behalf or ('use ' in lower and _pattern(_PRESENT).search(lower))):
+            return
     if not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the ', 'pending', ' as ',
         '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
@@ -793,7 +799,7 @@ def linked(text: str, *, boundary: bool = False):
                 previous = ''
                 continue
             low = current.lower()
-            if previous and not reported and not (same_line and boundary) and any(k in low for k in _LINK_ACTIONS):
+            if previous and not reported and not (same_line and boundary) and any(k in low for k in _CLAUSE_ACTIONS):
                 match = _linked_action(previous, current, same_line=same_line)
                 if (match and not _pattern(_NEGATIVE).search(current) and not _pattern(_DESCRIPTION).search(current)
                         and not _pattern(_NEGATIVE).search(previous) and not _pattern(_TRAINING).search(previous)
