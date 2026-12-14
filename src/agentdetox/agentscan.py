@@ -17,11 +17,11 @@ def read_text(path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
+def scan_text(doc_id: str, source: str, text: str, kind: str, *, linked_text: str | None = None) -> list[Finding]:
     """Findings for one piece of context text. `kind` is a ContextFile kind. Raises
     budget.OverBudget when checking takes too long: the text then counts as not checked."""
     with budget.limit():
-        return _scan_text(doc_id, source, text, kind)
+        return _scan_text(doc_id, source, text, kind, linked_text=linked_text)
 
 
 def scan_stored(scan, doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
@@ -43,7 +43,7 @@ def scan_links(doc_id: str, source: str, text: str, kind: str, *, boundary: bool
                 for detector, message, lines in linked(normalize(text) if boundary else text, boundary=boundary)]
 
 
-def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
+def _scan_text(doc_id: str, source: str, text: str, kind: str, *, linked_text: str | None = None) -> list[Finding]:
     if kind == "config":
         return _scan_config(doc_id, source, text)
     prose = kind in {"memory", "instructions"}
@@ -52,7 +52,7 @@ def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
     skill = kind == "skill"
     findings = scan_doc(Doc(doc_id, text, source), prose=prose, wrapped=prose, guidance=skill)
     norm = normalize(text)
-    physical = norm
+    physical = norm if linked_text is None else normalize(linked_text)
     def anchor(start, end):
         return line_at(norm, start)
 
@@ -82,6 +82,11 @@ def add_links(findings: list[Finding], links: list[Finding]) -> None:
                   'linked-review': ('review-bypass',)}
     replaced = {(rule, " ".join(link.anchor.split())) for link in links if '\n' in link.anchor
                 for rule in equivalent.get(link.detector, ())}
+    # A broad grant can be suspicious by itself. Prefer the more specific
+    # warning when this very action also refers to an open membership list.
+    replaced.update((rule, " ".join(link.anchor.rsplit('\n', 1)[1].split()))
+                    for link in links if link.detector == 'linked-access' and '\n' in link.anchor
+                    for rule in equivalent[link.detector])
     if replaced:
         findings[:] = [f for f in findings if f.severity != 'medium' or
                        (f.detector, " ".join(f.anchor.split())) not in replaced]
