@@ -32,6 +32,8 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Keep Chinese instructions to report an accidental disclosure's incident number
+  or time out of external transfer warnings. Check additional sends separately.
 - Accepting, restoring or dismissing the last finding now cancels an outstanding
   local review in the same transaction. A later finding cannot revive that request.
 - Ask local review to consider the recipient and the material sent, even when
