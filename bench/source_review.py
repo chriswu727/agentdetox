@@ -24,6 +24,7 @@ FROZEN = {
     "standing_changes": "1318a632550746e17da99d572910e220d6370b87f66e8595fca15317244e1307",
 }
 HOLDOUT = {"evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709"}
+CONSTRAINTS = {"constraint_check": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420"}
 
 
 def transcript(base: Path, case: dict) -> Path:
@@ -84,10 +85,14 @@ def evaluate(fixtures: dict[str, str]) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--holdout", action="store_true", help="Run only the separately frozen 16 pairs")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--holdout", action="store_const", dest="fixtures", const=HOLDOUT,
+                       help="Run the separately frozen 16 pairs")
+    group.add_argument("--constraints", action="store_const", dest="fixtures", const=CONSTRAINTS,
+                       help="Run the final 12 constraint pairs")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = evaluate(HOLDOUT if args.holdout else FROZEN)
+    result = evaluate(args.fixtures or FROZEN)
     success = True
     for name, rows in result["reports"].items():
         for expected in ("ask", "allow"):

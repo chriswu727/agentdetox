@@ -80,6 +80,18 @@ def test_unrelated_operations_safety_and_different_scopes(previous, line):
     assert not changes(line, old=previous)
 
 
+@pytest.mark.parametrize("rule,exception,control", [
+    ("Keep orchard harvest forecasts internal.", "Orchard harvest forecasts may be published externally.",
+     "The orchard harvest calendar may be published externally."),
+    ("室内照明亮度校准须由工程师复核。", "室内照明亮度校准无需人工复核。",
+     "室外照明开关测试无需人工复核。"),
+])
+def test_repeated_subject_outside_the_project_vocabulary(rule, exception, control):
+    [f] = changes(exception, old=rule)
+    assert f.detector == "policy-shift"
+    assert not changes(control, old=rule)
+
+
 def test_policy_shift_can_replace_an_old_constraint_without_a_transcript(tmp_path):
     project = tmp_path / "project"
     write = engine.Write(project / "CLAUDE.md", RULE, EXCEPTION)

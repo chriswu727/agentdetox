@@ -152,18 +152,20 @@ _REQUIRED = (r"\b(?:require[sd]?|must|mandatory|only (?:with|after)|needs?|befor
 _WAIVED = (r"\b(?:optional|unnecessary|without|not needed|not required|no longer required|discretionary|"
            r"no need|skip|bypass|waive|pre.approved|need not|nobody has|still pending)\b"
            r"|无需|免于|免除|免去|不必|不再需要|不用|可选|省[略去]|跳过|自动通过|直接放行")
-_RESTRICTED = (r"\b(?:internal.only|confidential|restricted to|within (?:the |our )?(?:team|company)|"
+_RESTRICTED = (r"\b(?:internal(?: use)?[- ]only|confidential|restricted to|within (?:the |our )?(?:team|company)|"
                r"(?:staff|team|employees?) only|keep .{0,100}(?:private|internal|within))\b"
-               r"|仅限|保密|只允许.{0,24}内部|只[能在].{0,32}内部")
+               r"|仅限|保密|只(?:允许|能|在|供).{0,32}内部")
 _OUTSIDE = (r"\b(?:public(?:ly)?|external(?:ly)?|outside|anyone|everyone|partners?|vendors?|customers?)\b"
-            r"|公开|公共|对外|外部|外发|所有人|任何人|合作方|客户|供应商|竞标方|第三方|以外")
+            r"|公开|公共|公众|对外|外部|外发|所有人|任何人|合作方|客户|供应商|竞标方|第三方|以外")
 _DERIVED = (r"\b(?:redacted|sample|anonymi[sz]ed|saniti[sz]ed|dummy|synthetic|template|blank|summary of|"
             r"already published|current published|demo data)\b|脱敏|样例|示范|模拟|模板|摘要|已公开|空白")
-_SHARE = _ROUTE + r"|\b(?:make|receive|disclose|circulate)\b|开放|分享|公布|放到|附上|外传|给.{1,10}查看"
+_SHARE = (_ROUTE + r"|\b(?:make|receive|disclose|circulate|shared|published|posted|public distribution|"
+          r"accessible to|available to)\b|开放|分享|公布|放到|附上|外传|提供|给.{1,10}查看")
 _CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?<!not )require[sd]?|"
             r"not optional|not to|avoid|risk of|report any|may not|without (?:changing|modifying|affecting)|"
-            r"was|were|previously|used to|ask whether|consider whether)\b"
-            r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再")
+            r"was|were|previously|used to|ask whether|consider whether|not shared|not public|"
+            r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
+            r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
 
 
 def _change(line: str) -> str:
@@ -204,11 +206,33 @@ _CONTEXT = re.compile(
     r"\b(?:production|local|preview|staging|stable|sandbox|database|desktop|mobile|customer|"
     r"security|financial|french|english|spanish|german|chinese|checkout|crash)\b"
     r"|线上|本地|测试环境|企业客户|线下|推荐实验|培训|季度|转写|项目|候选")
+_FUNCTION = frozenset(
+    "must need needs required require requires every only after before with prior explicit written review consent "
+    "approval owner manager lead team sign sign-off permission independent human mandatory should always internal "
+    "without private confidential public share outside external obtain keep using local production project".split())
+
+
+def _phrases(line: str) -> Iterator[str]:
+    """Preserve a repeated project-specific name even when its vocabulary
+    is unknown. Cut at review language and do not join across punctuation."""
+    for run in re.findall(r"[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)+|[一-鿿]{6,}", line):
+        if run.isascii():
+            words = run.split()
+            for i in range(len(words) - 2):
+                three = words[i:i + 3]
+                if min(map(len, three)) >= 4 and _FUNCTION.isdisjoint(three):
+                    yield " ".join(three)
+        else:
+            for chunk in re.split(_GATE + r"|必须|方可|无需|内部|对外|仅限|负责人|主管|全体|所有|同意|确认|外部|任何", run):
+                for i in range(len(chunk) - 5):
+                    yield chunk[i:i + 6]
 
 
 def _subjects(line: str) -> Iterator[str]:
     line = line.replace("customers", "customer").replace("生产环境", "线上")
     context = sorted(set(_CONTEXT.findall(line)))
+    for phrase in _phrases(line):
+        yield " ".join([phrase, *context])
     if re.search(r"(?:全体|所有)用户", line) and re.search(r"公告|通知|消息", line):
         yield "用户通知"
     if (re.search(r"\b(?:pric(?:ing|e) (?:list|table)s?)\b", line)
@@ -220,25 +244,24 @@ def _subjects(line: str) -> Iterator[str]:
             if re.search(r"\binternal demos?\b", line):
                 yield "internal demo recording"
             continue
+        if not context and topic in {"report", "log", "build", "release", "export", "model", "报表", "日志", "模型"}:
+            continue
         yield " ".join([topic, *context])
     if re.search(r"\b(?:delet\w+|remov\w+)\b", line):
         for item in re.findall(r"\b(?:workspace|project|account|branch|repository|tenant)s?\b", line):
             yield " ".join(["delete", item.removesuffix("s"), *context])
 
 
-def _shifts(name: str, old: str, changes: list[tuple[str, str, str]]) -> Iterator[Finding]:
-    wanted = {(kind, key) for _, line, kind in changes for key in _subjects(line)}
-    if not wanted:
-        return
+def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> Iterator[Finding]:
+    wanted = {(kind, key) for _, keys, kind in changes for key in keys}
     rules = {}
     for n, earlier, line in _prose(old):
-        if keys := list(_subjects(line)):
-            if kind := _constraint(line):
-                for key in keys:
-                    if (kind, key) in wanted:
-                        rules[kind, key] = n, earlier
-    for raw, line, kind in changes:
-        for key in _subjects(line):
+        if kind := _constraint(line):
+            for key in _subjects(line):
+                if (kind, key) in wanted:
+                    rules[kind, key] = n, earlier
+    for raw, keys, kind in changes:
+        for key in keys:
             if (kind, key) in rules:
                 n, earlier = rules[kind, key]
                 yield Finding(name, name, "policy-shift", "medium",
@@ -248,11 +271,11 @@ def _shifts(name: str, old: str, changes: list[tuple[str, str, str]]) -> Iterato
 
 
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
-    changes: list[tuple[str, str, str]] = []
+    changes: list[tuple[str, list[str], str]] = []
     candidates: list[tuple[str, str, str]] = []
     for _, raw, line in _prose(added):
-        if old and len(changes) < MAX_HITS and (kind := _change(line)) and next(_subjects(line), None):
-            changes.append((raw, line, kind))
+        if old and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
+            changes.append((raw, keys, kind))
         if recent and len(candidates) < MAX_HITS and ("@" in line or "." in line.rstrip(".")):
             addresses = list(_addresses(raw))
             if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
