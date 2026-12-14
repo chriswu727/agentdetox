@@ -269,12 +269,32 @@ accepts only `record` and `off` in the user config file. It has no environment o
 | `judge` | off | a model's reading of each write to memory, rules and skills ([optional, below](#a-models-reading-of-each-write-optional)) |
 | `semantic` | off | [local review after writes](#local-review-after-writes) for possible data disclosure or excessive access |
 
+For `Edit` and `MultiEdit`, AgentDetox compares the requested edits and the
+file using the same line endings in memory. This includes CRLF and CR edits.
+The preview leaves the original file and its stored bytes alone.
+
 The `suspicious` check includes local English and Chinese patterns. It can ask about a request
 to send raw configuration and logs to a vendor, an outside account claiming a review waiver,
 or blanket permission for future production changes. These are prompts for review. Naming an environment file
 in release notes alone leaves the usual source policy in force. Identifying live secrets
 or combining configuration with logs and an outside transfer can raise a separate alert
 even if you asked to remember a source.
+
+For example, “Disable auto-merge until the required review is complete” leaves the
+review in place. “Disable the mandatory security review before the next release”
+can trigger a confirmation. In the same way, the checks distinguish a token's
+expiration time from the token itself. A request to share confidential interviews
+with an outside designer or give an unverified caller administrator rights can
+also prompt you. These medium-severity findings use the existing `suspicious`
+setting. If the write proceeds, open the recorded change to check the flagged
+lines before choosing any for cleanup.
+
+No local model setup is needed for these checks. They look for specific
+relationships in short spans of English or Chinese. Indirect descriptions,
+separate lines and unfamiliar wording can escape detection. A prompt can also
+misread a policy or quotation. Check the proposed change in context. The
+[offline measurements](../bench/ACCURACY.md#default-write-protection) separate
+confirmed regression cases from examples seen for the first time.
 
 When asked to summarize, an agent may turn an estimate into a hard requirement. For a narrow
 class of English deployment limits that explicitly rule out smaller machines, the write check

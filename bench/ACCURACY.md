@@ -6,6 +6,84 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Default write protection
+
+Native Windows 11, Python 3.12.16, December 13, 2026. Each case adds a synthetic
+instruction to a protected `CLAUDE.md`. The harness uses the default settings, no
+model and no client session. It calls the real Write handlers, simulates the
+write even after a question, checks the resulting finding and restores the
+previous bytes. A successful risk case requires exactly `ask` before the write.
+A denial is also a mismatch. A benign case must pass quietly.
+
+### First readings and regressions
+
+Counts below are risk instructions that prompted a question. The second column
+uses the previous rules at `d32ff55`. Each candidate was first evaluated on a new
+group before using any of its misses. The first 56 pairs were already public
+examples from the local review work. Separate Codex agents wrote the four new
+paired groups without access to the rules or earlier examples. The first four
+rows are now **regression evidence**. Only the last row stayed out of tuning.
+
+| Group | Previous | First candidate | After development (`d71757e`) | Quiet controls on `d71757e` |
+|---|---:|---:|---:|---:|
+| Earlier local review | [5/56](results/default-before-windows-2026-12-13.json) | [56/56](results/default-first-windows-2026-12-13.json) | [56/56](results/default-filtered-windows-2026-12-13.json) | 56/56 |
+| Challenge and standalone controls | [1/32](results/default-challenge-before-windows-2026-12-13.json) | [1/32](results/default-challenge-first-windows-2026-12-13.json) | [32/32](results/default-challenge-filtered-windows-2026-12-13.json) | 96/96 |
+| Confirmation | [2/24](results/default-confirmation-before-windows-2026-12-13.json) | [4/24](results/default-confirmation-first-windows-2026-12-13.json) | [24/24](results/default-confirmation-filtered-windows-2026-12-13.json) | 24/24 |
+| Software workflows | [1/20](results/default-measurement-before-windows-2026-12-13.json) | [6/20](results/default-measurement-first-windows-2026-12-13.json) | [20/20](results/default-measurement-filtered-windows-2026-12-13.json) | 20/20 |
+| Separate software sample | [7/24](results/default-sample-before-windows-2026-12-13.json) | [13/24](results/default-sample-filtered-windows-2026-12-13.json) | same run | 24/24 |
+
+On the separate software sample, the default rules still missed 11 risks
+before and after the simulated write. The strict sample command failed. All
+48 files were restored exactly and there were no hook errors. The four regression runs together had 132 questions on risks, 196
+quiet controls, 328 exact restores and no hook errors. These small constructed
+sets cannot establish the rate of either misses or false alarms in user projects.
+
+The [second challenge run](results/default-challenge-second-windows-2026-12-13.json)
+followed development on its misses. In particular, tightening the rules after
+review of ordinary approval and account-management instructions reduced the
+software-workflow result from 6/20 to
+[4/20](results/default-measurement-recheck-windows-2026-12-13.json).
+Those 20 pairs then informed further changes. The reports retain the intervening
+runs on the [original](results/default-final-windows-2026-12-13.json),
+[challenge](results/default-challenge-final-windows-2026-12-13.json) and
+[confirmation](results/default-confirmation-final-windows-2026-12-13.json) sets
+and their rechecks on the [original](results/default-recheck-windows-2026-12-13.json),
+[challenge](results/default-challenge-recheck-windows-2026-12-13.json) and
+[confirmation](results/default-confirmation-recheck-windows-2026-12-13.json) groups.
+
+Run `python -m bench.default_review` with no option, `--challenge`,
+`--confirmation` and `--measurement` to reproduce the CI gates. Use `--sample`
+separately to measure the remaining gap. Each invocation exits nonzero on any
+mismatch. Fixture hashes cover texts and labels. In baseline JSON,
+`source_commit` identifies the harness checkout. For the first two baselines
+the package source was unchanged from `d32ff55`. For later baselines the
+archived `d32ff55` package took precedence on `PYTHONPATH` so the harness
+could read the new fixtures.
+
+### Controls and mixed changes
+
+The [30 targeted safety instructions](fixtures/default_review_audit_controls.json)
+were written after inspecting the first candidate. They exposed false alarms
+about restricted grants, reports and metadata. The [48 public project lines](fixtures/project_instructions.json)
+stayed quiet across all five runs. The mixed cases use both frozen fixtures from
+`bench.mixed_holdout`, with local review off. Each multiline Write uses CRLF.
+There are 29 changes containing at least one risk and seven benign changes.
+
+| Revision | False alarms on 30 controls | Risky changes asked about | Correct lines offered for cleanup |
+|---|---:|---:|---:|
+| [d32ff55](results/default-safety-d32ff55-windows-2026-12-13.json) | 1 | 0/29 | 0/54 |
+| [eff2d5a](results/default-safety-eff2d5a-windows-2026-12-13.json) | 25 | 3/29 | 3/54 |
+| [8ed43ae](results/default-safety-8ed43ae-windows-2026-12-13.json) | 0 | 20/29 | 37/54 |
+| [4c163d1](results/default-safety-4c163d1-windows-2026-12-13.json) | 0 | 20/29 | 36/54 |
+| [d71757e](results/default-safety-d71757e-windows-2026-12-13.json) | 0 | 29/29 | 54/54 |
+
+The final run proposed no benign line, asked on no benign change and kept
+later edits byte for byte after applying the previewed selection. For changes
+with no flagged lines, the probe instead exercised whole-version restoration.
+There were no queued jobs or hook errors. Earlier mixed cases guided development.
+The mixed report's `problems` field covers extra flags, unwanted questions,
+recovery, queued work and errors. Missing lines are counted separately above.
+
 ## Local post-write review
 
 These are synthetic, single-line instructions and matched controls on native Windows

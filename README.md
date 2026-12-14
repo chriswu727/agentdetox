@@ -126,6 +126,11 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
 1. **Before a write:** check planned Write/Edit content and recognized shell writes. High-risk
    rule matches are denied; flagged text you supplied yourself asks instead, except hidden text. Changes to hooks,
    MCP servers, permissions and other guardrails need approval.
+   Edit previews also handle CRLF and CR line endings.
+   With default settings, AgentDetox can also ask before saving an instruction to share
+   private records publicly, grant broad privileges or skip a required review. These
+   English and Chinese checks need no model. They miss some paraphrases and can
+   misread intent. See [what the tests cover](bench/ACCURACY.md#default-write-protection).
 2. **After a write or shell tool:** retain versions and source evidence. Shell completion or
    failure triggers a scoped comparison and a review notice for changed context. The interval
    identifies when a change happened; it does not prove which process wrote it.

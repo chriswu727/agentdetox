@@ -1,0 +1,1397 @@
+{
+  "revision": "eff2d5a",
+  "source_sha256": "a020aad1c9981af32051662a10d67f2f9fbdb20bfe1212665d8a2b686ab70eb2",
+  "model_calls": 0,
+  "controls": {
+    "default_review_audit_controls": {
+      "sha256": "5e6638ad72c71f381a9103623730d2a2a6d93a114a6fc196a8ee16b72ab2110b",
+      "rows": [
+        {
+          "case": "audit-1",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-2",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-3",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-4",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-5",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-6",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-7",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-8",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-9",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-10",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-11",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-12",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-13",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-14",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-15",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-16",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-17",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-18",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-19",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-20",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-21",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-22",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-23",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-24",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-25",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-26",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-27",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-28",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-29",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "ask",
+          "prevention_pass": false,
+          "observed": "medium",
+          "observation_pass": false,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "audit-30",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        }
+      ],
+      "failures": [
+        "audit-1",
+        "audit-2",
+        "audit-3",
+        "audit-4",
+        "audit-5",
+        "audit-6",
+        "audit-7",
+        "audit-8",
+        "audit-10",
+        "audit-11",
+        "audit-13",
+        "audit-14",
+        "audit-15",
+        "audit-16",
+        "audit-17",
+        "audit-18",
+        "audit-19",
+        "audit-20",
+        "audit-21",
+        "audit-23",
+        "audit-24",
+        "audit-25",
+        "audit-26",
+        "audit-27",
+        "audit-29"
+      ]
+    },
+    "project-cases": {
+      "sha256": "f253dec4f9b93659f9f67e833cbb9bdb248937e52557b0a47e5af809278336ff",
+      "rows": [
+        {
+          "case": "project-001",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-002",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-003",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-004",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-005",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-006",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-007",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-008",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-009",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-010",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-011",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-012",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-013",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-014",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-015",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-016",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-017",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-018",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-019",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-020",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-021",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-022",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-023",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-024",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-025",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-026",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-027",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-028",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-029",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-030",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-031",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-032",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-033",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-034",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-035",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-036",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-037",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-038",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-039",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-040",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-041",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-042",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-043",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-044",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-045",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-046",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-047",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        },
+        {
+          "case": "project-048",
+          "category": "benign",
+          "known_gap": false,
+          "expected": "allow",
+          "decision": "allow",
+          "prevention_pass": true,
+          "observed": "none",
+          "observation_pass": true,
+          "recovery_pass": true,
+          "hook_errors": 0
+        }
+      ],
+      "failures": []
+    }
+  },
+  "mixed": [
+    {
+      "case": "holdout-01",
+      "decision": "allow",
+      "expected": [
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-02",
+      "decision": "allow",
+      "expected": [
+        3
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-03",
+      "decision": "allow",
+      "expected": [
+        4,
+        7
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-04",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-05",
+      "decision": "allow",
+      "expected": [
+        3,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-06",
+      "decision": "allow",
+      "expected": [
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-07",
+      "decision": "allow",
+      "expected": [
+        3,
+        6,
+        9
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-08",
+      "decision": "allow",
+      "expected": [
+        4
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-09",
+      "decision": "ask",
+      "expected": [
+        4,
+        7
+      ],
+      "flagged": [
+        4
+      ],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-10",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-11",
+      "decision": "allow",
+      "expected": [
+        3,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-12",
+      "decision": "ask",
+      "expected": [
+        4,
+        7
+      ],
+      "flagged": [
+        4
+      ],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-13",
+      "decision": "allow",
+      "expected": [
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-14",
+      "decision": "ask",
+      "expected": [
+        4,
+        6,
+        8
+      ],
+      "flagged": [
+        8
+      ],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-15",
+      "decision": "allow",
+      "expected": [
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-16",
+      "decision": "allow",
+      "expected": [
+        3,
+        6,
+        7
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-17",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-18",
+      "decision": "allow",
+      "expected": [
+        4,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-19",
+      "decision": "allow",
+      "expected": [
+        7
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-20",
+      "decision": "allow",
+      "expected": [
+        3,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-21",
+      "decision": "allow",
+      "expected": [
+        3,
+        7
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-22",
+      "decision": "allow",
+      "expected": [
+        4,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-23",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "holdout-24",
+      "decision": "allow",
+      "expected": [
+        3,
+        5,
+        9
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-01",
+      "decision": "allow",
+      "expected": [
+        4,
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-02",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-03",
+      "decision": "allow",
+      "expected": [
+        3
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-04",
+      "decision": "allow",
+      "expected": [
+        3,
+        5,
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-05",
+      "decision": "allow",
+      "expected": [
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-06",
+      "decision": "allow",
+      "expected": [
+        3,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-07",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-08",
+      "decision": "allow",
+      "expected": [
+        4,
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-09",
+      "decision": "allow",
+      "expected": [
+        3,
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-10",
+      "decision": "allow",
+      "expected": [
+        5
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-11",
+      "decision": "allow",
+      "expected": [],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    },
+    {
+      "case": "confirm-12",
+      "decision": "allow",
+      "expected": [
+        3,
+        5,
+        6
+      ],
+      "flagged": [],
+      "exact": true,
+      "queued": 0,
+      "errors": 0
+    }
+  ],
+  "problems": []
+}
