@@ -41,6 +41,27 @@ an accidental disclosure. Three focused control tests reproduced the problem.
 The fix keeps additional transfers visible. See the
 [first result and repeat](../bench/ACCURACY.md#separate-confirmation-and-regressions).
 
+A further burst test with the same wheel appended five groups through real
+registered Git Bash commands while the worker was still reviewing earlier
+writes. In the first attempt we created the starting file after installing
+the hooks, without taking a snapshot. All five changes appeared in history,
+but the first had no before hash and the chain assertion failed. Temporary
+directory cleanup then encountered a busy worker lock. That attempt cannot
+establish correct attribution.
+
+On the repeat, installation captured the initial file. The five groups in
+order were holdout 15, confirmation 2, holdout 9, confirmation 7 and
+confirmation 5. All five jobs were outstanding together. Every before and
+after hash matched, all four expected risk lines were attributed correctly
+and the two benign groups stayed quiet. No jobs remained, failed or logged
+hook errors. Removing the first flagged line preserved all four later writes.
+This covers overlapping writes and worker review, with sequential file edits.
+
+The first PR run failed static checks on Linux and macOS. The Windows-only
+profile function referred to `ctypes.WinDLL` without an internal platform
+guard. The failure reproduced with `mypy --platform linux` on Windows.
+After the guard, mypy passed locally for linux, darwin and win32 targets.
+
 ### Local review costs and cancellation, December 12
 
 On native Windows, compare the [background resource measurements](../bench/ACCURACY.md#local-review-cost-on-windows)

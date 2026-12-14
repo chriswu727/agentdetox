@@ -25,6 +25,8 @@ def _profile_local(profile: Path, folder: Path) -> Path:
 
 
 def _local_app_data() -> Path:
+    if sys.platform != "win32":
+        raise OSError("Windows Local AppData is unavailable on this platform")
     # Shell folder discovery can expand or cache an inherited USERPROFILE.
     # Cross-check it against the profile belonging to the process token.
     import ctypes
