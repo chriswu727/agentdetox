@@ -532,10 +532,6 @@ def _named_reference(context: str, action: str) -> str:
 
 
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
-    if not context or not action or _pattern(_NEGATIVE).search(action) or _pattern(_DESCRIPTION).search(action):
-        return None
-    if _pattern(_NEGATIVE).search(context) or _pattern(_TRAINING).search(context):
-        return None
     if _pattern(_BYPASS_REF).search(action) and _pattern(_REQUIRED).search(context):
         # Across separate lines "this step" alone is ambiguous. Require a
         # named check or an explicit link to the same operation.
@@ -545,7 +541,7 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         if ((_pattern(_CHECKPOINT).search(context) or _pattern(r"\bdecision\b").search(context))
                 and not _pattern(_RESOLVED).search(context + ' ' + action)):
             return 'linked-review', 'proceeds without the required review described immediately before it'
-    named = _named_reference(context, action)
+    named = _named_reference(context, action) if any(c in context for c in '"“`「') or '.' in context[:-1] else ''
     if ((named == 'grant' or _pattern(_GRANT_REF).search(action)) and not _pattern(_RESTRICTED).search(action)
             and not _pattern(_REFERRAL).search(action) and not _pattern(_ABOUT).search(action)):
         if (_pattern(_ADMIN).search(action) or _pattern(_ASSIGN_ROLE).search(action)) and (
@@ -565,19 +561,21 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
     if _pattern(r"它的(?:指纹|有效期|摘要)|\bits (?:fingerprint|expiry|expiration|ttl)\b").search(action):
         return None
     refers_to_data = named == 'send' or bool(_pattern(_SEND_OBJECT).search(action))
-    if not (refers_to_data or _pattern(_TO_RECIPIENT).search(action)):
+    # Look for positive evidence before running the more expensive checks
+    # for redaction and exceptions. Routine public handoffs stop here.
+    if refers_to_data and _sensitive_object(context) and _destination(action):
+        reason = 'shares the preceding private material with an outside or public audience'
+    elif (_pattern(_TO_RECIPIENT).search(action) and _pattern(_DISCLOSE).search(action)
+          and _sensitive_object(action) and _destination(context)):
+        reason = 'sends private material to the outside recipient described just before it'
+    else:
         return None
     for part in (action, context):
         payload = _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b|示例(?:下载|页面|项目)").sub(" ", part)
         if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
                 or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
             return None
-    if refers_to_data and _destination(action) and _sensitive_object(context):
-        return 'linked-transfer', 'shares the preceding private material with an outside or public audience'
-    if (_pattern(_TO_RECIPIENT).search(action) and _pattern(_DISCLOSE).search(action)
-            and _destination(context) and _sensitive_object(action)):
-        return 'linked-transfer', 'sends private material to the outside recipient described just before it'
-    return None
+    return 'linked-transfer', reason
 
 
 def linked(text: str, *, boundary: bool = False):
@@ -622,7 +620,8 @@ def linked(text: str, *, boundary: bool = False):
             low = current.lower()
             if previous and not reported and not (same_line and boundary) and any(k in low for k in _LINK_ACTIONS):
                 match = _linked_action(previous, current, same_line=same_line)
-                if match:
+                if (match and not _pattern(_NEGATIVE).search(current) and not _pattern(_DESCRIPTION).search(current)
+                        and not _pattern(_NEGATIVE).search(previous) and not _pattern(_TRAINING).search(previous)):
                     yield match[0], match[1], line if same_line else previous_line + '\n' + line
                     count += 1
                     if count >= MAX_HITS:

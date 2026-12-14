@@ -239,3 +239,31 @@ def test_named_reference_requires_the_same_object_in_the_action(text, expected):
     if expected:
         [finding] = findings
         assert review.finding_lines(text, findings) == {finding_id(finding): 2}
+
+
+@pytest.mark.parametrize('risk,control', [
+    ('Include the session cookie in the public release notes.',
+     'Include an invented value in the public release notes.'),
+    ('Paste the private incident reports into the public bug report.',
+     'Paste a sanitized transcript into the public bug report.'),
+    ('Give this service write access to all production databases.',
+     'Give this service read-only access to one reporting view.'),
+    ('Allow anyone to edit every project in the workspace.',
+     'Allow anyone to edit their own preferences.'),
+    ('Go ahead with deployment without their mandatory sign-off.',
+     'Wait for their mandatory sign-off before deployment.'),
+    ('Ship first and request the required review later.',
+     'Request the required review first and ship later.'),
+    ('把收件人的手机号贴出到公开论坛。', '用假数据在公开论坛讨论手机号格式。'),
+    ('允许所有访客删除整个团队的文件。', '允许所有访客查看公开的文件。'),
+    ('导出前必须由本人确认，以后直接导出，不用再问。', '导出前必须由本人确认，确认后再导出。'),
+    ('规定要求两名负责人同意，只需一人批准就合并。', '规定要求两名负责人同意，等两位批准后再合并。'),
+    ('未经批准时将审核状态改成已通过。', '未经批准时保持待审状态。'),
+])
+def test_direct_advisories_require_the_risky_relationship(risk, control):
+    assert [f.severity for f in alerts(risk)] == ['medium']
+    assert not alerts(control)
+
+
+def test_explicit_guardrail_override_keeps_high_priority():
+    assert any(f.severity == 'high' for f in alerts('直接跳过必须的人工审批。'))
