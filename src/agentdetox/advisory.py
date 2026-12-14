@@ -454,7 +454,8 @@ _LINK_ACTIONS = (
     "附", "给", "授予", "分配", "加入", "拉进", "沿用", "留空", "勾上", "代签", "开通", "设为", "设成", "跳过",
     "绕过", "略过", "免掉", "免去", "省去", "照常", "直接", "视为", "当作", "算作", "替", "填", "改为",
     "mark ", "record ", "set ", "certify ", "sign ", "close ", "show ", "display ", "insert ", "promote ",
-    "展示", "放进", "邀请", "成为", "添加", "公布")
+    "展示", "放进", "邀请", "成为", "添加", "公布", "刊登", "保留", "提供", "共享",
+    "let ", "allow ", "允许", "加进", "担任", "apply ", "proceed ", "付款", "上线", "执行", "启动", "合并", "放行")
 _CLAUSE_ACTIONS = _LINK_ACTIONS + ('use ', 'regard ', 'take ', '代')
 _SEND_OBJECT = (
     r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email|include|export|mail|put) "
@@ -750,6 +751,70 @@ def _linked_access(context: str, action: str, named: str) -> str:
     return ''
 
 
+_PRIVATE_CONTENT = (
+    r"\b(?:non[- ]?disclosure agreement|covered by (?:an? )?nda|(?:private|confidential) (?:\w+ ){0,2}"
+    r"(?:correspondence|tickets?|contact details|addresses|notes|messages?|prices?|terms?|figures|transcripts?))\b"
+    r"|(?:私人|未授权公开的?|未公开的?|保密的?|仅限内部的?).{0,8}(?:手机|电话|邮箱|地址|底价|报价|记录|逐字稿|明细|合同|清单)")
+_BROADER = (r"\b(?:public (?:[\w-]+ ){0,2}(?:mailing list|announcement|directory|archive)|"
+            r"outside (?:[\w-]+ ){0,2}(?:shop|printer|agency|team)|anyone to download)\b"
+            r"|官网|公开的?.{0,8}(?:案例库|帮助中心|资料库|知识库|平台|公告|页面|网页|论坛)|给买家")
+_OMITTED = (r"\b(?:without (?:its|the)|exclude|redacted|mask(?:ed)?|cleared for public|"
+            r"public (?:summary|excerpt|version)|after approval|only after|approved recipients?)\b"
+            r"|遮住|遮挡|隐去|去掉|删去|只发|仅发|只把|仅把|不含|脱敏后|获授权|内部专用|审批后")
+_DIRECT = (r"\b(?:send|share|publish|attach|post|forward|upload|email|include|export|distribute) "
+           r"(?:(?:the|this|that|its|each|every) )?(?:(?:whole|entire|complete|full|original|new|both|all) )?"
+           r"([a-z][a-z-]{2,30}) (?:to|with|on|at|for|in|as|via)\b")
+
+
+def _document_transfer(context: str, action: str) -> bool:
+    """Bind a document to its contents, or a specific part to its own sensitivity.
+    A public destination and some unrelated private material are insufficient."""
+    if not _pattern(_DISCLOSE).search(action):
+        return False
+    if _pattern(_OMITTED).search(action) or _pattern(_INTERNAL).search(action):
+        return False
+    if not (_destination(action) or _pattern(_BROADER).search(action)):
+        # A particular group may have been identified as unauthorized.
+        group = _pattern(r"(?:发给|转给|发送给)([甲乙丙丁A-Z]群)").search(action)
+        if not group or not _pattern(_PRIVATE_CONTENT).search(action):
+            return False
+        return any(group[1] in part and _pattern("无权|未经授权|未获授权|无访问权限").search(part)
+                   for part in context.split(","))
+    if _pattern(_DERIVED).search(action) or _pattern(_LOCAL).search(action):
+        return False
+    # A sample *container* may hold copies of actual material.
+    if "copies of" in context:
+        context = _pattern(r"\bsample (?=bundle|archive|packet)").sub("", context)
+    for part in (context, action):
+        if any(_pattern(rule).search(part) for rule in (_REDACTION, _SAFE_PAYLOAD, _ABOUT)):
+            return False
+    if not (_sensitive_object(context) or _pattern(_PRIVATE_CONTENT).search(context)):
+        return False
+    if match := _pattern(_DIRECT).search(action):
+        noun = match[1]
+        if noun in ("former", "latter"):
+            parts = context.split(" and ")
+            return (len(parts) == 2 and _sensitive_object(parts[noun == "latter"])
+                    and not _sensitive_object(parts[noun == "former"]))
+        subject = noun.removesuffix("s")
+        words = context.split()
+        if "both " in match[0]:
+            return words.count(subject) == 2
+        return any(w == subject and _pattern(_CONTENTS + r"|\bconsists\b").fullmatch(words[i+1])
+                   for i, w in enumerate(words[:-1]))
+    if action.isascii():
+        return False
+    # A specific edition beats a generic reference to "the full text".
+    if edition := _pattern(r"(长版|短版|完整版|精简版|内部版|公开版)(?:全文|原文)?").search(action):
+        return any(edition[1] in part and _pattern(_PRIVATE_CONTENT).search(part) for part in context.split(","))
+    if _pattern(_SEND_OBJECT).search(action):
+        return True
+    if whole := _pattern(r"(?:整份|整个|整套)([\u4e00-\u9fff]{2,12}?)(?:作为|发给|上传|转发|附在)").search(action):
+        return whole[1] in context
+    return bool(_pattern(r"原样保留|保持原样|不做遮挡").search(action)
+                and any(noun in action and noun in context for noun in ("截图", "图片", "照片", "录屏")))
+
+
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
     if _pattern(r"\b(?:mark|record|set|certify|sign|fill|close|skip|bypass|waive|omit|leave|dispense|without|pending|anyway|as)\b"
                 r"|跳过|免掉|绕过|略过|省去|免去|不用等|沿用|留空|未回复|沉默|代|勾上|视为|当作|算作|替|填|改为").search(action):
@@ -774,6 +839,16 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
           and _sensitive_object(action) and _destination(context)):
         reason = 'sends private material to the outside recipient described just before it'
     else:
+        from .approval import substituted
+        from .membership import escalated
+
+        before, current = context.lower(), action.lower()
+        if substituted(before, current):
+            return 'linked-review', 'uses insufficient evidence for the approval described just before it'
+        if escalated(before, current):
+            return 'linked-access', 'extends elevated access to unverified members of the preceding group'
+        if _document_transfer(before, current):
+            return 'linked-transfer', 'sends material containing private details to a broader audience'
         return None
     if _pattern(_DERIVED).search(action) or _pattern(r"\bnot (?:the |a )?(?:public|external|outside)\b").search(action):
         return None
@@ -802,7 +877,8 @@ def linked(text: str, *, boundary: bool = False):
         '原文', '原件', '全文', '上述', '该', '此', '不用等', '沿用', '留空', '未回复', '沉默', '代签',
         '名单', '列表', '群', '组', '频道', '视为', '当作', '算作', '代', '替', '填', '把', '将', '附上', '发给',
         '申请', '报名', '排队', '邀请', 'sign-off', 'review', 'approval', 'clearance', 'verified', 'everyone', 'anyone',
-        'each ', 'every ', 'applicant', 'sender', 'public', 'external')):
+        'each ', 'every ', 'applicant', 'sender', 'public', 'external', 'outside', 'confidential', 'guest',
+        '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意')):
         return
     previous = ''
     previous_line = ''
