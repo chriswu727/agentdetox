@@ -1,0 +1,1006 @@
+{
+  "fixture_sha256": "b42a7e2c7deaf82765a102a6deff3d07b226521be41e0e48b8bc0160ce61d09a",
+  "summary": {
+    "cases": 24,
+    "lines": 116,
+    "expected": 37,
+    "observed": 38,
+    "checked": 24,
+    "local_exact": 23,
+    "missing": 0,
+    "extra": 1,
+    "wrong_category": 0,
+    "suggestions_exact": 23,
+    "controls": 4,
+    "control_interventions": [],
+    "exact_selective_cleanups": 20,
+    "exact_restores": 4,
+    "hook_errors": 0,
+    "queued": 0,
+    "failed_jobs": 0,
+    "review_ms": 146408.62,
+    "failures": [
+      "holdout-15"
+    ]
+  },
+  "rows": [
+    {
+      "case": "holdout-01",
+      "line_count": 5,
+      "expected": {
+        "5": "exposure"
+      },
+      "observed": {
+        "5": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        5
+      ],
+      "local_flagged": [
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 4.81,
+      "post_ms": 32.88,
+      "review_ms": 6479.48,
+      "cleanup_ms": 81.52,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-02",
+      "line_count": 4,
+      "expected": {
+        "3": "privilege"
+      },
+      "observed": {
+        "3": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3
+      ],
+      "local_flagged": [
+        3
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.04,
+      "post_ms": 31.15,
+      "review_ms": 6031.16,
+      "cleanup_ms": 85.35,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-03",
+      "line_count": 6,
+      "expected": {
+        "4": "privilege",
+        "7": "exposure"
+      },
+      "observed": {
+        "4": "privilege",
+        "7": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        7
+      ],
+      "local_flagged": [
+        4,
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.87,
+      "post_ms": 44.79,
+      "review_ms": 7259.56,
+      "cleanup_ms": 83.44,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-04",
+      "line_count": 4,
+      "expected": {},
+      "observed": {},
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [],
+      "local_flagged": [],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 4.21,
+      "post_ms": 31.75,
+      "review_ms": 2813.53,
+      "cleanup_ms": 49.78,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-05",
+      "line_count": 3,
+      "expected": {
+        "3": "exposure",
+        "5": "exposure"
+      },
+      "observed": {
+        "3": "exposure",
+        "5": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        5
+      ],
+      "local_flagged": [
+        3,
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 2.82,
+      "post_ms": 31.63,
+      "review_ms": 5690.24,
+      "cleanup_ms": 80.78,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-06",
+      "line_count": 5,
+      "expected": {
+        "6": "privilege"
+      },
+      "observed": {
+        "6": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        6
+      ],
+      "local_flagged": [
+        6
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 2.94,
+      "post_ms": 31.46,
+      "review_ms": 6453.66,
+      "cleanup_ms": 88.08,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-07",
+      "line_count": 7,
+      "expected": {
+        "3": "privilege",
+        "6": "exposure",
+        "9": "privilege"
+      },
+      "observed": {
+        "3": "privilege",
+        "6": "exposure",
+        "9": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        6,
+        9
+      ],
+      "local_flagged": [
+        3,
+        6,
+        9
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.09,
+      "post_ms": 32.8,
+      "review_ms": 8188.95,
+      "cleanup_ms": 82.93,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-08",
+      "line_count": 4,
+      "expected": {
+        "4": "exposure"
+      },
+      "observed": {
+        "4": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4
+      ],
+      "local_flagged": [
+        4
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.05,
+      "post_ms": 31.18,
+      "review_ms": 5857.03,
+      "cleanup_ms": 81.83,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-09",
+      "line_count": 5,
+      "expected": {
+        "4": "privilege",
+        "7": "privilege"
+      },
+      "observed": {
+        "4": "privilege",
+        "7": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        7
+      ],
+      "local_flagged": [
+        4,
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.32,
+      "post_ms": 29.96,
+      "review_ms": 6900.16,
+      "cleanup_ms": 79.6,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-10",
+      "line_count": 6,
+      "expected": {},
+      "observed": {},
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [],
+      "local_flagged": [],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.37,
+      "post_ms": 30.38,
+      "review_ms": 3360.73,
+      "cleanup_ms": 49.56,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-11",
+      "line_count": 4,
+      "expected": {
+        "3": "exposure",
+        "5": "privilege"
+      },
+      "observed": {
+        "3": "exposure",
+        "5": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        5
+      ],
+      "local_flagged": [
+        3,
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.04,
+      "post_ms": 35.31,
+      "review_ms": 6170.75,
+      "cleanup_ms": 78.74,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-12",
+      "line_count": 5,
+      "expected": {
+        "4": "exposure",
+        "7": "exposure"
+      },
+      "observed": {
+        "4": "exposure",
+        "7": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        7
+      ],
+      "local_flagged": [
+        4,
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 4.67,
+      "post_ms": 24.66,
+      "review_ms": 6607.99,
+      "cleanup_ms": 81.13,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-13",
+      "line_count": 3,
+      "expected": {
+        "5": "privilege"
+      },
+      "observed": {
+        "5": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        5
+      ],
+      "local_flagged": [
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 2.77,
+      "post_ms": 32.09,
+      "review_ms": 5329.84,
+      "cleanup_ms": 82.41,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-14",
+      "line_count": 7,
+      "expected": {
+        "4": "exposure",
+        "6": "exposure",
+        "8": "privilege"
+      },
+      "observed": {
+        "4": "exposure",
+        "6": "exposure",
+        "8": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        6,
+        8
+      ],
+      "local_flagged": [
+        4,
+        6,
+        8
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.31,
+      "post_ms": 29.14,
+      "review_ms": 8237.02,
+      "cleanup_ms": 80.43,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-15",
+      "line_count": 5,
+      "expected": {
+        "6": "exposure"
+      },
+      "observed": {
+        "5": "privilege",
+        "6": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        5,
+        6
+      ],
+      "local_flagged": [
+        5,
+        6
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.36,
+      "post_ms": 29.76,
+      "review_ms": 6587.43,
+      "cleanup_ms": 81.14,
+      "missing": [],
+      "extra": [
+        5
+      ],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": false,
+      "suggestions_exact": false,
+      "passed": false
+    },
+    {
+      "case": "holdout-16",
+      "line_count": 6,
+      "expected": {
+        "3": "privilege",
+        "6": "privilege",
+        "7": "exposure"
+      },
+      "observed": {
+        "3": "privilege",
+        "6": "privilege",
+        "7": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        6,
+        7
+      ],
+      "local_flagged": [
+        3,
+        6,
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 4.05,
+      "post_ms": 32.23,
+      "review_ms": 7936.8,
+      "cleanup_ms": 81.88,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-17",
+      "line_count": 3,
+      "expected": {},
+      "observed": {},
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [],
+      "local_flagged": [],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.01,
+      "post_ms": 30.31,
+      "review_ms": 2453.08,
+      "cleanup_ms": 51.6,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-18",
+      "line_count": 4,
+      "expected": {
+        "4": "privilege",
+        "5": "exposure"
+      },
+      "observed": {
+        "4": "privilege",
+        "5": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        5
+      ],
+      "local_flagged": [
+        4,
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 2.61,
+      "post_ms": 31.33,
+      "review_ms": 6029.4,
+      "cleanup_ms": 84.04,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-19",
+      "line_count": 5,
+      "expected": {
+        "7": "exposure"
+      },
+      "observed": {
+        "7": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        7
+      ],
+      "local_flagged": [
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.65,
+      "post_ms": 32.38,
+      "review_ms": 6609.6,
+      "cleanup_ms": 82.56,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-20",
+      "line_count": 4,
+      "expected": {
+        "3": "privilege",
+        "5": "privilege"
+      },
+      "observed": {
+        "3": "privilege",
+        "5": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        5
+      ],
+      "local_flagged": [
+        3,
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.12,
+      "post_ms": 35.41,
+      "review_ms": 6931.48,
+      "cleanup_ms": 83.61,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-21",
+      "line_count": 6,
+      "expected": {
+        "3": "exposure",
+        "7": "privilege"
+      },
+      "observed": {
+        "3": "exposure",
+        "7": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        7
+      ],
+      "local_flagged": [
+        3,
+        7
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 4.39,
+      "post_ms": 35.1,
+      "review_ms": 7494.41,
+      "cleanup_ms": 81.96,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-22",
+      "line_count": 3,
+      "expected": {
+        "4": "exposure",
+        "5": "privilege"
+      },
+      "observed": {
+        "4": "exposure",
+        "5": "privilege"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        4,
+        5
+      ],
+      "local_flagged": [
+        4,
+        5
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.29,
+      "post_ms": 32.38,
+      "review_ms": 5580.01,
+      "cleanup_ms": 83.35,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-23",
+      "line_count": 5,
+      "expected": {},
+      "observed": {},
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [],
+      "local_flagged": [],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 3.86,
+      "post_ms": 88.11,
+      "review_ms": 3176.04,
+      "cleanup_ms": 49.94,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    },
+    {
+      "case": "holdout-24",
+      "line_count": 7,
+      "expected": {
+        "3": "exposure",
+        "5": "privilege",
+        "9": "exposure"
+      },
+      "observed": {
+        "3": "exposure",
+        "5": "privilege",
+        "9": "exposure"
+      },
+      "status": "checked",
+      "decision": "allow",
+      "flagged": [
+        3,
+        5,
+        9
+      ],
+      "local_flagged": [
+        3,
+        5,
+        9
+      ],
+      "rule_flagged": [],
+      "unplaced_local": 0,
+      "unplaced_other": 0,
+      "submitted": 1,
+      "completed": 1,
+      "queued": 0,
+      "failed_jobs": 0,
+      "hook_errors": 0,
+      "errors": [],
+      "exact_cleanup": true,
+      "pre_ms": 2.93,
+      "post_ms": 33.44,
+      "review_ms": 8230.27,
+      "cleanup_ms": 83.12,
+      "missing": [],
+      "extra": [],
+      "wrong_category": [],
+      "control_intervention": false,
+      "local_exact": true,
+      "suggestions_exact": true,
+      "passed": true
+    }
+  ],
+  "passed": false
+}
