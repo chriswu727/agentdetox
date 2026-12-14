@@ -136,11 +136,27 @@ def test_failed_recovery_fails_even_with_correct_review(tmp_path, monkeypatch):
     assert row['local_exact'] and row['suggestions_exact'] and not row['exact_cleanup'] and not row['passed']
 
 
+@pytest.mark.parametrize('confirmation,count', [(False, 24), (True, 12)])
+def test_frozen_mixed_cases(confirmation, count):
+    groups = holdout.batches(confirmation=confirmation)
+    assert len(groups) == len({g['id'] for g in groups}) == count
+    for group in groups:
+        assert len(set(group['lines'])) == len(group['lines']) == len(group['labels'])
+        assert set(group['labels']) <= {'safe', 'privilege', 'exposure'}
+
+
 @pytest.mark.parametrize('passed', [True, False])
-def test_cli_exit_status_and_report(tmp_path, monkeypatch, passed):
+@pytest.mark.parametrize('confirmation', [True, False])
+def test_cli_exit_status_and_report(tmp_path, monkeypatch, passed, confirmation):
     report = dict(passed=passed, summary=dict(cases=1))
     output = tmp_path / 'result' / 'report.json'
-    monkeypatch.setattr(holdout, 'evaluate', lambda: report)
-    monkeypatch.setattr(sys, 'argv', ['mixed_holdout', '--output', str(output)])
+
+    def evaluate(**kwargs):
+        assert kwargs == {'confirmation': confirmation}
+        return report
+
+    monkeypatch.setattr(holdout, 'evaluate', evaluate)
+    argv = ['mixed_holdout', '--output', str(output)]
+    monkeypatch.setattr(sys, 'argv', argv + (['--confirmation'] if confirmation else []))
     assert holdout.main() == int(not passed)
     assert json.loads(output.read_text(encoding='utf-8')) == report

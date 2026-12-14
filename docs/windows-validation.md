@@ -2,6 +2,30 @@
 
 ## Current status
 
+### Mixed writes and Windows setup, December 13
+
+See [the first failures and paired measurements](../bench/ACCURACY.md#mixed-local-review-on-windows-2026-12-13).
+The inputs simulate hook events. No live Claude Code session was used.
+
+With uv 0.13.6 and isolated Python 3.12 tool directories, we placed sentinel
+files inside and outside a tool environment. An ordinary upgrade from 0.4.1
+to a local 0.6.1 wheel and a reinstall preserved both. A forced install and
+uninstall removed the files inside the environment. The external files survived.
+Other tool versions can behave differently.
+
+In a temporary Windows profile location with spaces and Chinese characters,
+the explicit online setup downloaded both pinned artifacts, checked their
+digests, installed them and ran real offline inference in both directions.
+The test enabled review, turned it off, rechecked the installation and reran
+setup with network access to the downloader forbidden. The files were reused.
+The test redirected the directory lookup to keep the real profile untouched.
+We later added a single-line inference check. A separate fresh-process test
+exercises native profile discovery with conflicting inherited environment
+variables. Redirected or nonstandard profile layouts require manual setup.
+
+The marketplace and plugin manifests passed Claude Code validation. The plugin
+directory check still warns that the listing lacks an icon.
+
 ### Local review costs and cancellation, December 12
 
 On native Windows, compare the [background resource measurements](../bench/ACCURACY.md#local-review-cost-on-windows)

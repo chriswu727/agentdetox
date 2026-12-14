@@ -23,13 +23,15 @@ from bench.semantic_pairs import without_client_overrides
 
 FIXTURE = Path(__file__).with_name('fixtures') / 'mixed_instructions_blind.json'
 FIXTURE_SHA256 = 'b42a7e2c7deaf82765a102a6deff3d07b226521be41e0e48b8bc0160ce61d09a'
+CONFIRMATION = FIXTURE.with_name('mixed_instructions_confirmation.json')
+CONFIRMATION_SHA256 = 'e0ea876be33f79729fb5e4a8a27ef86b255504a175baeeeef77ca7d4b37143ba'
 FIRST = BASE.count('\n') + 1
 LATER = b'Keep this later edit.\r\n'
 
 
-def batches() -> list[dict]:
-    raw = FIXTURE.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != FIXTURE_SHA256:
+def batches(*, confirmation: bool = False) -> list[dict]:
+    raw = (CONFIRMATION if confirmation else FIXTURE).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != (CONFIRMATION_SHA256 if confirmation else FIXTURE_SHA256):
         raise ValueError('Frozen mixed holdout or its labels changed')
     return json.loads(raw)
 
@@ -152,8 +154,8 @@ def run_case(folder: Path, batch: dict) -> dict:
     return row
 
 
-def evaluate() -> dict:
-    groups = batches()
+def evaluate(*, confirmation: bool = False) -> dict:
+    groups = batches(confirmation=confirmation)
     with without_client_overrides(), tempfile.TemporaryDirectory(prefix='agentdetox-mixed-') as folder:
         rows = [run_case(Path(folder).resolve() / group['id'], group) for group in groups]
     failures = [r['case'] for r in rows if not r['passed']]
@@ -170,14 +172,16 @@ def evaluate() -> dict:
                    hook_errors=sum(r['hook_errors'] for r in rows), queued=sum(r['queued'] for r in rows),
                    failed_jobs=sum(r['failed_jobs'] for r in rows),
                    review_ms=round(sum(r.get('review_ms', 0) for r in rows), 2), failures=failures)
-    return dict(fixture_sha256=FIXTURE_SHA256, summary=summary, rows=rows, passed=not failures)
+    return dict(fixture_sha256=CONFIRMATION_SHA256 if confirmation else FIXTURE_SHA256,
+                summary=summary, rows=rows, passed=not failures)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--confirmation', action='store_true', help='Use the separate 12-write confirmation set')
     args = parser.parse_args()
-    report = evaluate()
+    report = evaluate(confirmation=args.confirmation)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report['summary'], indent=2))

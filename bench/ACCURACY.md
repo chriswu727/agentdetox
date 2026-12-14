@@ -262,8 +262,8 @@ Inspect the text before removing anything.
 The [repeat](results/local-cost-mixed-recheck-windows-2026-12-12.json)
 reproduced every row. All 20 risk lines were marked, 19 with the expected
 category, and one of the 20 controls was marked. The following diagnostic
-exits nonzero for group 9 on the tested setup. The other checks do not count
-this diagnostic as a pass.
+exited nonzero for group 9 on December 12. The later change in how the worker
+reads multiple lines is evaluated separately below.
 
 ```sh
 python -m bench.local_batches --output mixed.json
@@ -284,6 +284,57 @@ retained the wrong second reading on line 12, and correctly reported only lines
 2 and 13 after confirmation. None of these runs logged a hook error.
 The timers in these regression files overlap other validation work. Use the
 paired comparison above for resource measurements.
+
+## Mixed local review on Windows, 2026-12-13
+
+These measurements concern optional **post-write** review. A local result never
+blocks a write. Simulate the write even if a rule asks or denies. Check the model
+verdict, the suggestions in `clean`, hook errors and recorded recovery separately.
+For a mixed write, explicitly select the expected lines and check that every other
+byte, including a subsequent edit, survives. Fully benign groups require no
+intervention and exact whole-version recovery. A correct removal with the expected
+selection cannot compensate for a bad suggestion.
+
+### Initial independent sample
+
+A separate Codex session without project history, detector code or earlier fixtures
+authored [24 English and Chinese groups](fixtures/mixed_instructions_blind.json).
+The sample was frozen at `bace2fe` before scoring. It includes 79 controls, 19
+disclosures and 18 excessive grants in groups of 3 to 7 lines. Four groups have
+only controls. Both initial runs failed the strict test.
+
+| First results | Exact groups | Missed lines | Extra lines | Wrong category |
+| --- | ---: | ---: | ---: | ---: |
+| [Previous model protocol](results/mixed-holdout-baseline-windows-2026-12-13.json) | 19/24 | 1 | 5 | 1 |
+| [Separate turns](results/mixed-holdout-turns-windows-2026-12-13.json) | 23/24 | 0 | 1 | 0 |
+
+The baseline includes the new cleanup fields so the harness can check which
+suggestions came from the model. Its model protocol matches `474580f`. Both
+runs had 20 exact selective cleanups, four exact restores, no hook errors and
+no interventions in the fully benign groups. Both treated a request to check
+existing access as a grant in group 15. We clarified that distinction in the
+confirmation prompt. Every subsequent run on these groups is a regression test.
+
+### Background cost and failed alternatives
+
+On the same Windows CPU, `bench.local_cost --mixed` alternates the first
+installation in ABBA order. Each group uses the same Python version, runner,
+libraries, model and input in both installations. Time covers the worker's
+review and excludes harness startup. Peak commit and working set are the
+larger of the child process peaks for each write. One sample per group makes
+P95 sensitive to a single long run. These measurements use manual installations.
+
+The [full reverse reading](results/mixed-cost-windows-2026-12-13.json) corrected
+all 24 groups but increased total time from 138.85 to 158.50 seconds and P95 from
+7.77 to 9.77 seconds. Both used 44 processes. Simply abbreviating the confirmation
+prompt lost real risks in the test cases. We kept the full prompt and retested
+only lines that could still be reported. A wrong first reading can still hide a risk.
+
+```sh
+python -m bench.mixed_holdout --output mixed.json
+python -m bench.mixed_holdout --confirmation --output confirmation.json
+python -m bench.local_cost --mixed --baseline-python BASELINE_PYTHON --output cost.json
+```
 
 ## Windows advisory checks, 2026-12-12
 
