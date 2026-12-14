@@ -47,6 +47,7 @@ from .provenance import (
     copied_from_untrusted,
     origin_of,
     read_transcript,
+    source_label,
     typed_by_user,
     uncorroborated_limits,
 )
@@ -146,17 +147,14 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
         signals.append(_suspicious(cf, medium, new if not write.unknown else ""))
     actions = [f for f in findings if f.detector == "source-action"]
     if actions and COPIED in run:
-        signal = _suspicious(cf, actions, new if not write.unknown else "")
-        signal.check = COPIED
-        signals.append(signal)
+        signals.append(_suspicious(cf, actions, new if not write.unknown else "", check=COPIED))
     copied = _copied(cf, added, recent()) if COPIED in run else None
     if copied:
-        source = f"{copied.tool} output ({copied.origin[:100]})" if copied.origin else f"{copied.tool} output"
+        source = source_label(f"{copied.tool} {copied.origin}")
         signals.append(Signal(
             COPIED,
-            f"AgentDetox: {copied.fraction:.0%} of a passage in this {cf.kind} write is copied from {source} the agent "
-            f'just read ("{copied.excerpt[:80]}..."), and the user did not ask to remember it. Text planted in web '
-            "pages, emails and files reaches agent memory this way. Allowing its id trusts that source from now on.",
+            f"AgentDetox: {copied.fraction:.0%} of a passage in this {cf.kind} write appears copied from {source}. "
+            f"The user did not ask to remember it. Allowing {copy_flag(copied).id} trusts this source from now on.",
             [copy_flag(copied)]))
     conflicts = contradictions(cf, old, new, project) if CONTRADICTION in run else []
     if conflicts:
@@ -636,7 +634,9 @@ def _added_text(old: str, new: str, borders: list[str] | None = None, *,
         # the linked prose view, never the actual additions or command checks.
         if linked_chunks is not None:
             if visible is None:
-                visible = _outside_fences(after)
+                from .hidden import outside_fences
+
+                visible = outside_fences(after)
             linked_chunks.append("\n".join(after[i] if visible[i] else '' for i in range(start, end)))
         # The preceding line informs only an explicit reference in the first
         # added line. Never include it in the diff, provenance or model input.
@@ -646,35 +646,14 @@ def _added_text(old: str, new: str, borders: list[str] | None = None, *,
     return "\n\n".join(chunks)
 
 
-def _outside_fences(lines: list[str]) -> list[bool]:
-    from .hidden import normalize
-
-    # No Unicode normalization or offset table for unrelated prose. The
-    # linked detector opens and closes on runs of three or more markers.
-    visible = []
-    fence = ''
-    for line in lines:
-        if '`' in line or '~' in line or '｀' in line or '～' in line:
-            stripped = normalize(line).lstrip()
-            if stripped.startswith(('```', '~~~')):
-                marker = stripped[0]
-                if not fence:
-                    fence = stripped[:len(stripped) - len(stripped.lstrip(marker))]
-                elif stripped.startswith(fence):
-                    fence = ''
-                visible.append(False)
-                continue
-        visible.append(not fence)
-    return visible
-
-
 def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
                     recent: Callable[[], Transcript | None] | None = None) -> tuple[str, list[Finding]]:
     borders: list[str] = []
-    linked: list[str] | None = [] if old and ('```' in new or '~~~' in new) else None
+    linked: list[str] | None = [] if old and any(m in new for m in ('```', '~~~', '｀｀｀', '～～～')) else None
     added = _added_text(old, new, borders, linked_chunks=linked)
     name = str(cf.path)
-    scan = functools.partial(scan_text, linked_text="\n\n".join(linked)) if linked else scan_text
+    prose = "\n\n".join(linked) if linked else added
+    scan = functools.partial(scan_text, linked_text=prose) if linked else scan_text
     findings = scan_stored(scan, name, name, added, cf.kind) if stored else scan(name, name, added, cf.kind)
     if borders and cf.kind in {"instructions", "memory", "skill"}:
         pairs = "\n\n".join(borders)
@@ -684,7 +663,6 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
     if added and cf.kind in {"instructions", "memory"}:
         from .standing import contextual
 
-        prose = "\n\n".join(linked) if linked else added
         findings.extend(contextual(name, old, prose, recent))
     return added, findings
 
@@ -706,10 +684,10 @@ _VERIFY = {
 }
 
 
-def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str) -> Signal:
+def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str, *, check: str = SUSPICIOUS) -> Signal:
     first = next((f for f in findings if f.detector in _VERIFY), None)
     if first is None:
-        return Signal(SUSPICIOUS, _reason(cf, findings, "flagged"), [finding_flag(f) for f in findings])
+        return Signal(check, _reason(cf, findings, "flagged"), [finding_flag(f) for f in findings])
     from .hidden import normalize
 
     # A proposed line number is useful only if it is unambiguous in the
@@ -728,7 +706,7 @@ def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str) -> Sign
     if labels:
         reason += f" Also flagged {len(findings) - 1} more in this write: {labels}."
     flags = [Flag(finding_id(f), f.message) for f in findings]
-    return Signal(SUSPICIOUS, reason, flags)
+    return Signal(check, reason, flags)
 
 
 def _reason(cf: ContextFile, findings: list[Finding], verb: str = "blocked") -> str:

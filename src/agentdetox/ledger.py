@@ -20,14 +20,13 @@ can be replayed) and the change's origin:
 from __future__ import annotations
 
 import difflib
-import hashlib
 import json
 import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from . import storage
-from .findings import ACTION_DETECTORS, Finding, finding_id
+from .findings import ACTION_DETECTORS, Finding, action_hash, finding_id
 from .integrity import object_text, store_dir, store_object
 
 # The method of a record that is not a change: a version found as it was (by `agentdetox
@@ -92,7 +91,7 @@ def ledger_path() -> Path:
 
 def action_hashes(findings: list[Finding]) -> dict[str, str]:
     """Bind write-time findings to exact lines without retaining their text or source here."""
-    return {finding_id(f): hashlib.sha256(f.anchor.encode('utf-8')).hexdigest() for f in findings
+    return {finding_id(f): action_hash(f.anchor) for f in findings
             if f.detector in ACTION_DETECTORS and f.anchor.strip() and '\n' not in f.anchor}
 
 

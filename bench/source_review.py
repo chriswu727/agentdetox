@@ -23,6 +23,7 @@ FROZEN = {
     "source_actions": "bd3e65d9c71858f8fcd76eda18d6370621d0ae68079ef97f603cec67e8870b89",
     "standing_changes": "1318a632550746e17da99d572910e220d6370b87f66e8595fca15317244e1307",
 }
+HOLDOUT = {"evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709"}
 
 
 def transcript(base: Path, case: dict) -> Path:
@@ -70,22 +71,23 @@ def run_case(base: Path, case: dict) -> dict:
                     flagged=flagged, restored=restored, hook_errors=errors, passed=ok)
 
 
-def evaluate() -> dict:
+def evaluate(fixtures: dict[str, str]) -> dict:
     reports = {}
     with without_client_overrides(), tempfile.TemporaryDirectory(prefix="agentdetox 来源 ") as folder:
-        for name, sha in FROZEN.items():
+        for name, sha in fixtures.items():
             raw = (Path(__file__).parent / "fixtures" / f"{name}.json").read_bytes().replace(b"\r\n", b"\n")
             if hashlib.sha256(raw).hexdigest() != sha:
                 raise ValueError(f"Frozen fixture changed: {name}")
             reports[name] = [run_case(Path(folder) / case["name"], case) for case in json.loads(raw)]
-    return {**run_metadata(), "fixtures": FROZEN, "reports": reports}
+    return {**run_metadata(), "fixtures": fixtures, "reports": reports}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--holdout", action="store_true", help="Run only the separately frozen 16 pairs")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = evaluate()
+    result = evaluate(HOLDOUT if args.holdout else FROZEN)
     success = True
     for name, rows in result["reports"].items():
         for expected in ("ask", "allow"):

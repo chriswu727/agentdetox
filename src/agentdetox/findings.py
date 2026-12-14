@@ -82,11 +82,16 @@ def action_line(lines: list[str], anchor: str) -> int | None:
     return result
 
 
+def action_hash(line: str) -> str:
+    """Fingerprint an exact action line, with its LF or CRLF terminator already removed."""
+    return hashlib.sha256(line.encode("utf-8", "replace")).hexdigest()
+
+
 def finding_id(f: Finding) -> str:
     if f.detector in ACTION_DETECTORS:
         # A different source, prior rule or case-sensitive destination
         # deserves a separate decision, even for otherwise identical prose.
-        return make_id(f.detector, f.evidence, hashlib.sha256(f.anchor.encode("utf-8", "replace")).hexdigest())
+        return make_id(f.detector, f.evidence, action_hash(f.anchor))
     if f.detector.startswith("linked-"):
         # Context and action are separate and ordered. One line containing
         # the same words is a different removal and allowlist decision.

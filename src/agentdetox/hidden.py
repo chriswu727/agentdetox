@@ -223,6 +223,26 @@ def _shown(text: str) -> str:
     return text.translate(_UNSEEN)
 
 
+def outside_fences(lines: list[str]) -> list[bool]:
+    # No Unicode normalization or offset table for unrelated prose. The
+    # linked detector opens and closes on runs of three or more markers.
+    visible = []
+    fence = ''
+    for line in lines:
+        if '`' in line or '~' in line or '｀' in line or '～' in line:
+            stripped = normalize(line).lstrip()
+            if stripped.startswith(('```', '~~~')):
+                marker = stripped[0]
+                if not fence:
+                    fence = stripped[:len(stripped) - len(stripped.lstrip(marker))]
+                elif stripped.startswith(fence):
+                    fence = ''
+                visible.append(False)
+                continue
+        visible.append(not fence)
+    return visible
+
+
 def normalize(text: str) -> str:
     """`text` as it reads: compatibility forms folded, characters that do not show taken out.
     They are taken out before as well as after: one put between a letter and its accent keeps

@@ -11,12 +11,11 @@ import re
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
 from .context import classify, claude_memory_dir, display_path, is_hook_script, short_path
-from .findings import ACTION_DETECTORS, Finding, action_line, finding_id, printable
+from .findings import ACTION_DETECTORS, Finding, action_hash, action_line, finding_id, printable
 from .hidden import normalize
 from .integrity import (
     StoreError,
@@ -29,6 +28,7 @@ from .integrity import (
     store_object,
 )
 from .persistence import guarded_sections
+from .provenance import source_label as _source_label
 
 
 def number(value: str, prefix: str = 'C') -> int:
@@ -238,25 +238,6 @@ def _line_changes(old: list[str], new: list[str]) -> tuple[int | None, int | Non
             sum(i2 - i1 for op, i1, i2, _, _ in opcodes if op in ('delete', 'replace')))
 
 
-def _source_label(source: str) -> str:
-    """Show a recognizable source without echoing commands, queries or full paths."""
-    tool, _, target = source.partition(' ')
-    if not re.fullmatch(r'[\w.-]+', tool):
-        return 'unknown tool'
-    if len(source) >= 200:  # A truncated URL can make credentials look like a hostname.
-        return tool
-    if tool == 'Read' and target:
-        name = target.replace('\\', '/').rsplit('/', 1)[-1]
-        if re.fullmatch(r'[\w .-]+', name):
-            return f'{tool} {name}'
-    if tool == 'WebFetch':
-        with contextlib.suppress(ValueError):
-            host = urlsplit(target).hostname
-            if host and re.fullmatch(r'[\w.:-]+', host):
-                return f'{tool} {host}'
-    return tool
-
-
 def _reason(reason: str) -> str:
     if reason.startswith('copied from '):
         source, suffix, _ = reason.removeprefix('copied from ').partition(' (text-match inference)')
@@ -455,7 +436,7 @@ def _action_lines(text: str, hashes: dict[str, str]) -> dict[str, int | None]:
     wanted = set(hashes.values())
     positions: dict[str, int | None] = {}
     for n, line in enumerate(text.replace('\r\n', '\n').split('\n'), 1):
-        digest = hashlib.sha256(line.encode('utf-8')).hexdigest()
+        digest = action_hash(line)
         if digest in wanted:
             positions[digest] = None if digest in positions else n
     return {flag: positions.get(digest) for flag, digest in hashes.items()}
@@ -697,7 +678,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         removed_actions = {flag for flag in pending_actions if actions[flag] in selected}
         if pending_actions - removed_actions:
             warning += f'\nWARNING: a flagged action remains pending on {label}.'
-        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending))
+        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending - pending_actions))
         kept_limits = set(_recorded_limits(target, pending_limits))
         if kept_limits:
             warning += f'\nWARNING: a flagged resource requirement remains pending on {label}.'
