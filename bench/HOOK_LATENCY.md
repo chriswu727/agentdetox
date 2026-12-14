@@ -1,5 +1,39 @@
 # Hook latency
 
+## Default write checks
+
+Native Windows 11 with Python 3.12.16, December 13, 2026. Two runs compared
+the same baseline (`d32ff55`) with the first complete rules (`383f8d8`) and
+then the optimized version (`d71757e`). Each cell shows baseline → candidate
+P95 milliseconds. Each pair used alternating order, 100 timed subprocesses
+per version and one warmup with separate stores. Default settings, Windows
+helper enabled, changing protected memory, no model, transcript or agent client.
+
+| Write | [First pre](results/hooks-default-pre-windows-2026-12-13.json) | [First post](results/hooks-default-post-windows-2026-12-13.json) | [Optimized pre](results/hooks-filtered-pre-windows-2026-12-13.json) | [Optimized post](results/hooks-filtered-post-windows-2026-12-13.json) |
+|---|---:|---:|---:|---:|
+| Short project note | 53.9 → 53.6 | 80.0 → 82.5 | 59.7 → 58.9 | 85.0 → 85.2 |
+| Service settings and logs | 71.5 → 69.9 | 117.0 → 122.6 | 76.0 → 76.1 | 120.8 → 125.8 |
+| Safety guidance | 57.2 → 56.8 | 75.2 → 74.0 | 63.8 → 61.8 | 84.3 → 85.0 |
+| Routine access reviews | 78.0 → 85.7 | 117.1 → 126.8 | 77.0 → 77.1 | 131.7 → 133.3 |
+| Data handling guidance | 70.7 → 75.5 | 109.9 → 116.4 | 75.4 → 78.8 | 119.4 → 128.1 |
+
+Routine access reviews and data handling guidance each add 100 benign lines.
+The first run exposed repeated work on references to approvals and on
+fictional data. Check for plausible English grant actions once per document
+and reject redacted payloads earlier. In the second run, pre-hook medians moved by at most
+0.6 ms in either direction. The largest P95 increase was on the data handling
+case (+3.4 ms pre, +8.7 ms post). The largest post-hook median increase was
++2.9 ms for service settings and logs. Baseline times moved across rounds.
+These results include variation on this machine.
+
+All four post-hook stores contained 505 changes each, including warmups, with
+the expected path, tool and hashes. Neither round recorded hook errors.
+There is no budget for these comparisons. They do not measure cold-start,
+concurrent writes or the optional background worker.
+
+To reproduce a pair, run `python -m bench.hook_revision_compare --baseline d32ff55 --warm --samples 100 --writes`
+and repeat with `--post-writes` in place of `--writes`.
+
 ## Mixed review and setup, 2026-12-13
 
 Native Windows 11, Python 3.12.16, `474580f` → `5366487`. The table gives

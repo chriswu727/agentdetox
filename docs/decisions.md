@@ -364,3 +364,24 @@ directory independent of the package. Never download from a hook. Require
 explicit setup, pinned bytes and offline inference tests before setup can
 enable review. Leave manual installations in control of their own files and
 trust decisions. See the [setup and removal procedure](user-guide.md#local-review-after-writes).
+
+## ADR 28 — Ask about concrete relationships in proposed instructions
+
+A post-write warning may arrive after an instruction has already influenced the
+agent. Put a small set of English and Chinese checks in the existing advisory
+pass on persistent prose. Use the same finding and line anchor when a write
+goes ahead. Keep the default response at `ask`. These rules cannot determine
+who is actually authorized, whether data is real or what a recipient intends.
+
+Require evidence of an action, what it affects and a risky destination, level of
+authority or missing checkpoint. Limit each scan to the existing 240-character
+clause window. For an explicit “skip this step and deploy” reference, also
+check up to 120 preceding characters in the immediately preceding sentence on
+the same line for a required review. Keep requests for access, metadata and
+ordinary approval procedures in the control set. No new model, worker, storage
+query or network call is needed.
+
+Keep first readings, misses and false alarms alongside the later regressions.
+An example used to refine the rules no longer measures generalization. See
+[default protection](../bench/ACCURACY.md#default-write-protection) and the
+[Windows comparison](../bench/HOOK_LATENCY.md#default-write-checks).

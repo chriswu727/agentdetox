@@ -267,7 +267,10 @@ def _removal(path: Path) -> Write:
 
 
 def _apply_edit(text: str, edit: dict) -> str:
-    old, new = edit.get("old_string", ""), edit.get("new_string", "")
+    # read_text uses universal newlines. Keep both sides of each in-memory
+    # edit in the same form so later edits can match earlier replacements.
+    old = edit.get("old_string", "").replace("\r\n", "\n").replace("\r", "\n")
+    new = edit.get("new_string", "").replace("\r\n", "\n").replace("\r", "\n")
     if not old:
         return text + new
     return text.replace(old, new) if edit.get("replace_all") else text.replace(old, new, 1)

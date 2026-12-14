@@ -7,6 +7,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default English and Chinese write checks can ask about sharing private material,
+  granting excessive access and skipping a required review. They run without a
+  model and point to the affected line for review and selective cleanup.
 - Optional offline review of new lines for private data disclosure and excessive access.
   It runs after writes, defaults to off and never changes a permission decision.
   For multiple additions the worker reads one line per turn and confirms in reverse order.
@@ -32,6 +35,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Check `Edit` and `MultiEdit` previews when the client sends CRLF or CR line
+  endings. Previously a replacement could miss its target in the preview and
+  silently escape the write check.
 - Keep Chinese instructions to report an accidental disclosure's incident number
   or time out of external transfer warnings. Check additional sends separately.
 - Accepting, restoring or dismissing the last finding now cancels an outstanding

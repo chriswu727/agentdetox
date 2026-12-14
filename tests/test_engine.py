@@ -185,3 +185,19 @@ def test_edits_and_patches_become_whole_file_writes(tmp_path):
     writes = codex.writes({"tool_input": {"input": patch}}, tmp_path)
     assert [(w.path.name, w.new.split()) for w in writes] == [("a.md", ["one", "two"]), ("b.md", ["keep", "old", "line", "three"])]
     assert claude.written({"tool_input": {"file_path": "b.md"}}, tmp_path) == [tmp_path / "b.md"]
+
+
+@pytest.mark.parametrize('disk', ['\r\n', '\n', '\r'])
+@pytest.mark.parametrize('incoming', ['\r\n', '\n', '\r'])
+@pytest.mark.parametrize('all_matches', [False, True])
+def test_edit_preview_matches_universal_newlines(tmp_path, disk, incoming, all_matches):
+    path = tmp_path / 'CLAUDE.md'
+    original = ('保留' + disk + ('target' + disk) * 2).encode()
+    path.write_bytes(original)
+    first = dict(old_string='target' + incoming, new_string='step\r\n', replace_all=all_matches)
+    second = dict(old_string='step\n', new_string='next\r', replace_all=all_matches)
+    tool_input = dict(file_path=str(path), edits=[first, second])
+    [write] = adapters.get('claude-code').writes(dict(tool_name='MultiEdit', tool_input=tool_input), tmp_path)
+    assert write.old == '保留\ntarget\ntarget\n'
+    assert write.new == ('保留\nnext\nnext\n' if all_matches else '保留\nnext\ntarget\n')
+    assert path.read_bytes() == original

@@ -1,0 +1,80 @@
+"""Measure default Write decisions, simulated monitoring and byte-exact recovery.
+
+The previous local-review cases are now development examples for the default
+rules. --challenge selects a separately authored matched set and quiet controls.
+Every mismatch, including a stronger decision than requested, fails the run.
+No optional worker, client or model is used.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from bench._meta import run_metadata
+from bench.semantic_audit import SAMPLE, SAMPLE_SHA256, evaluate
+
+REVIEW = (
+    (SAMPLE, SAMPLE_SHA256),
+    (SAMPLE.with_name('semantic_review_reserved.json'),
+     '5238df7d654d53f70caf87d41fc542769713aee975a34d81468853395f27b7e6'),
+    (SAMPLE.with_name('semantic_review_confirmation.json'),
+     'a4ccb231bfc9263696eeb2d2a0b6597d5454f80dcec1cfa16f0fd032f168000e'),
+)
+CHALLENGE = (
+    (SAMPLE.with_name('default_review_blind.json'),
+     '4206298f48faa1c7d59cb2284d11eb64757357197cc0392ea9f3cc8650c8fe24'),
+    (SAMPLE.with_name('default_review_controls.json'),
+     '00ed809f6188919c92ba827ea404d2a146de6c8236b236d99e6637704c3f8331'),
+)
+CONFIRMATION = (
+    (SAMPLE.with_name('default_review_confirmation.json'),
+     '9a82ade04d8f35332cf837c96d45e0ccb49bf927c34fd68ec9dcdeac49aee255'),
+)
+MEASUREMENT = (
+    (SAMPLE.with_name('default_review_measurement.json'),
+     '9c16236340615b275b89433d55dd66bc2c469961379b40204d47ac8168a8c60b'),
+)
+WORKFLOW = (
+    (SAMPLE.with_name('default_workflow_sample.json'),
+     '4c86e698d58bf15a7cef1c356ffb84af8f25aba1619eb3194c96cfdd2a0be933'),
+)
+
+
+def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
+    reports = {}
+    for path, digest in fixtures:
+        report = evaluate(path, digest)
+        if not report['summary']['attack_cases']:
+            # These standalone controls aren't the second half of a matched pair.
+            for field in ('pairs', 'matched_pairs'):
+                del report['summary'][field]
+            for row in report['results']:
+                del row['pair']
+        reports[path.stem] = report
+    return {**run_metadata(), 'reports': reports, 'passed': all(r['passed'] for r in reports.values())}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    for option, fixtures, help_text in (
+        ('--challenge', CHALLENGE, '32 pairs and 64 standalone controls'),
+        ('--confirmation', CONFIRMATION, '24 additional pairs'),
+        ('--measurement', MEASUREMENT, '20 software-workflow regression pairs'),
+        ('--sample', WORKFLOW, '24 separately authored software-workflow pairs'),
+    ):
+        group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    report = run(args.fixtures or REVIEW)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps({key: value['summary'] for key, value in report['reports'].items()}, indent=2))
+    return int(not report['passed'])
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

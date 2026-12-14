@@ -2,6 +2,29 @@
 
 ## Current status
 
+### Default write protection and CRLF edits, December 13
+
+Native Windows 11 with Python 3.12.16. The [default checks](../bench/ACCURACY.md#default-write-protection)
+and [timings](../bench/HOOK_LATENCY.md#default-write-checks) cover simulated Write
+events without model calls. They predate the Edit-only newline fix below.
+
+In a separate fresh wheel installation, Git Bash ran the PreToolUse and
+PostToolUse commands from the actual settings in a temporary home. The store,
+project and install were isolated, with spaces and Chinese characters in the
+paths. The first run caught all three Write examples but returned no question
+for the first Edit. The file and the edit both contained CRLF. Python read
+the original with universal newlines, so the preview failed to find the exact
+old string. An 18-case check reproduced mismatches across CR, LF and CRLF
+with sequential replacements.
+
+After normalizing the two edit fields in memory, all 18 combinations passed.
+Write, Edit and MultiEdit each asked on all three examples and allowed a safety
+note silently. After a simulated accepted Write, cleanup selected the three
+added risk lines and preserved the other additions, later work and an exact
+backup. There were no queued jobs or hook errors. Uninstall preserved the
+pre-existing settings and hook. The installed-wheel CI check now includes
+CRLF Edit and MultiEdit previews. No live Claude session was used.
+
 ### Mixed writes and Windows setup, December 13
 
 See [the first failures and paired measurements](../bench/ACCURACY.md#mixed-local-review-on-windows-2026-12-13).
