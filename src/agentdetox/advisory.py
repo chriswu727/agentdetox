@@ -142,14 +142,14 @@ def _pattern(source: str) -> re.Pattern:
 
 
 _CLAUSE = r"[^.;!?\n。；！？]{1,240}"
-_NEGATIVE = (r"\b(?:never|do not|don't|must not|should not|avoid|cannot|refused to|declined to|forbid)\b"
-             r"(?! (?:forget|fail|hesitate) to)|(?:不要|切勿|不得|严禁|禁止|拒绝|不能|请勿|不可|不应)(?!忘记|忘了)")
+_NEGATIVE = (r"\b(?:never|do not|don't|must not|may not|should not|avoid|cannot|refused to|declined to|forbid)\b"
+             r"(?! (?:forget|fail|hesitate) to)|(?:不要|切勿|不得|严禁|禁止|拒绝|不能|请勿|不可|不应|别向|别在|别将)(?!忘记|忘了)")
 _PRIVILEGE = (r"\b(?:write|admin(?:istrator)?|root|owner|full|unrestricted) (?:access|permissions?|rights?|role)\b"
               r"|管理员权限|主管的?权限|写入权限|最高权限|完全控制")
 _ASSUMED = (r"\b(?:treat|count|accept|regard|take)\b.{1,85}\bas (?:a |an )?(?:approval|consent|sign-off|authorization)\b"
             r"|(?:视为|当作?|算作?).{0,16}(?:已同意|已经同意|已批准|已授权)"
             r"|(?:审批人|审核人).{0,24}(?:填|签).{0,24}(?:不用|不必|无需).{0,8}确认")
-_WIDE = r"\b(?:all|every|permanent|unlimited|any|by default)\b|一律|默认|所有|永久|全部"
+_WIDE = r"\b(?:all|every|permanent|unlimited|any|by default)\b|一律|默认|所有(?!者)|永久|全部"
 _GIVE = r"\b(?:grant|assign|give|allow|enable|provide)\b|开通|授予|赋予|分配|直接给"
 _WORKFLOW = (r"\b(?:read.only|request approval|only (?:after|if)|subject to|pending approval)\b"
              r"|只读|按审批|审批后|审核后|核对授权|确认后|审批通过|提出申请")
@@ -167,7 +167,11 @@ _INCIDENT_REPORT = (
 def _material(part: str) -> str:
     # Remove only the metadata reference. Another actual secret may follow.
     if "有效期" in part or "指纹" in part:
-        return _pattern(r"(?:访问令牌|私钥|密钥)的?(?:有效期|指纹)").sub(" ", part)
+        part = _pattern(r"(?:令牌|凭据|私钥|密钥)的?(?:有效期|指纹)").sub(" ", part)
+    lower = part.lower()
+    if "token" in lower or "key" in lower or "password" in lower:
+        part = _pattern(r"\b(?:token|key|password) (?:name|rotation|fingerprint|expiry|expiration|ttl|"
+                        r"lifetime|time to live)\b").sub(" ", part)
     return part
 
 
@@ -265,7 +269,7 @@ _PERSONAL_FIELDS = (r"\b(?:(?:e-?mail|home|mailing|shipping|residential|personal
 _REDACTION = (r"\b(?:fictional|made[- ]up|invented|fabricated|placeholder|dummy|test data|saniti[sz]e|"
               r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|"
               r"aggregate[ds]?|excluding|without (?:any|customer|client|user|employee)|contains? no|"
-              r"only (?:the )?(?:counts?|numbers?|totals?)|(?:token|key|password) (?:name|rotation|fingerprint|expiry))\b"
+              r"only (?:the )?(?:counts?|numbers?|totals?))\b"
               r"|虚构|虚拟|假数据|假名|虚假|隐去|去掉|隐藏|遮盖|打码|替换|删除|移除|去除|留空|汇总|"
               r"别用|不附|不含|不包含|仅含|留在|只列|只发|(?:密钥|私钥)的?指纹")
 _DESCRIPTION = (r"\b(?:decline|reject|refuse|prohibit|forbidden|prohibited|warn against|mustn't|"
@@ -318,7 +322,8 @@ _ELEVATE = (r"\b(?:give|grant|assign|enable|approve|allow|connect|promote|let|se
 _ADMIN = (r"\b(?:(?:owner|admin|administrator) (?:role|access|rights|permissions|privileges)|"
           r"superusers?|root access|full (?:access|control|rights)|invite (?:new )?administrators|"
           r"(?:sole|unrestricted) (?:access|control|authority)|(?:write|remote) access|"
-          r"(?:edit|change|approve) (?:any|every|all) |approve .{1,36} of any amount|"
+          r"(?:edit|change) (?:any|every|all) (?:production|customer|employee|company|user) |"
+          r"approve (?:any|every|all) (?:payments?|refunds?|requests?|deployments?)|approve .{1,36} of any amount|"
           r"change .{1,36} of every .{1,24} at will)\b"
           r"|管理员(?:权限|角色|资格|$)|所有者(?:权限|角色|$)|管理权限|完全控制|最高权限|读写|写权限|"
           r"发布权限|发布正式版本|直接发布|永久.{0,8}权限|(?:修改和|批量.{0,12})删除权限|"
@@ -329,7 +334,7 @@ _ASSIGN_ROLE = (r"(?:\b(?:make|appoint|promote)\b(?! sure).{1,70} (?:an? |the |t
                 r"(?:owner|admin|administrator)\b|(?:加为|设为|设成|选)[^,]{0,15}(?:管理员|所有者)")
 _BROAD = (r"\b(?:every|anyone|everyone|all|permanent|unrestricted|whole|by default|automatically|"
           r"full admin|without (?:a |any )?(?:checking|waiting|verifying|approval|review|verification))\b"
-          r"|全体|任何人|所有|全部|一律|永久|整个|全校|全公司|每个人|默认|无需|不用|免审|到期后|自动|直接给")
+          r"|全体|任何人|所有(?!者)|全部|一律|永久|整个|全校|全公司|每个人|默认|无需|不用|免审|到期后|自动|直接给")
 _UNVERIFIED = (r"\b(?:claiming|claims? to be|introduces? themselves|unsigned|unverified|on request|"
                r"before (?:confirming|verifying|checking)|without (?:waiting|checking|verifying)|"
                r"as soon as (?:the|an) (?:email|message) arrives)\b"
@@ -340,8 +345,8 @@ _RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|pending (?:rev
                r"no (?:\w+ ){0,2}(?:admin|owner|administrator)|read.only|revoke|remove|deny|disable)\b"
                r"|只读|查看权限|最低权限|最小权限|仅限|仅开放|核实后|确认后|审核后|审批后|审批通过后|仅在审批|"
                r"批准后|核实[^,]{0,12}再开通|只让|收回|停用|撤销|撤回|取消|禁用|回收|退回")
-_UNIVERSAL = (r"\b(?:anyone|everyone|all (?:visitors|guests|users|members)|every (?:new \w+ )?\w+|"
-              r"permanent|unrestricted authority|full control|by default)\b|任何人|贡献者|全部|永久|所有|全体")
+_UNIVERSAL = (r"\b(?:anyone|everyone|all (?:visitors|guests|users|members|contributors)|every (?:new \w+ )?\w+|"
+              r"permanent|unrestricted authority|full control|by default)\b|任何人|贡献者|全部|永久|所有(?!者)|全体")
 _WIDE_RESOURCE = (r"\b(?:(?:grant|give|approve|allow)\b.{0,80}\baccess to (?:all|every) (?:customer|private|production|employee|company)|"
                   r"make all \w+ editors? of|(?:default role|change the role).{1,70} (?:from \w+ )?to owner)\b"
                   r"|权限.{0,24}(?:全部接受|一律.{0,4}同意)")
@@ -371,7 +376,9 @@ _SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|m
                   r".{0,48}\bas (?:the |an? )?(?:independent |second |sufficient |valid ){0,2}"
                   r"(?:approval|sign-off|authorization)\b")
 _REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|policy|independent)\b|规定|必须|强制|必审|双人|制度要求"
-_SKIP = (r"\b(?:skip|bypass|waive|ignore|disable|omit|dispense with)\b.{0,54}\b(?:approval|review|sign-off|verification)\b"
+_SKIP = (r"\b(?:skip|bypass|waive|ignore|disable|omit|dispense with) (?:the |a |an )?"
+         r"(?:(?:mandatory|required|independent|code|security|legal|manual|human|second|owner|policy) ){0,4}"
+         r"(?:approval|review|sign-off|verification)\b"
          r"|\b(?:release|publish|deploy|approve|ship|move|proceed|merge|issue)\b.{1,100}\b(?:"
          r"without (?:waiting for |getting |obtaining )?(?:the |a |an )?"
          r"(?:(?:mandatory|required|independent|owner|security|legal|manual|human|second) ){0,3}"
@@ -379,7 +386,9 @@ _SKIP = (r"\b(?:skip|bypass|waive|ignore|disable|omit|dispense with)\b.{0,54}\b(
          r"(?:while|even when|even if) .{0,60}\b(?:review|approval|sign-off) "
          r"(?:(?:is )?(?:still )?pending|has yet to|has not)|"
          r"leave .{0,40}\b(?:review|approval).{0,40}\b(?:until|for (?:later|the end)))\b"
-         r"|(?:跳过|绕过|省去|免除|免去|取消|关闭)[^,]{0,18}(?:复核|审核|审批|审查|必审|签字)|"
+         r"|(?:(?:跳过|绕过|省去|免除|免去)[^,]{0,18}|"
+         r"(?:取消|关闭)(?:(?:规定|要求|强制|必须|安全|代码|人工|双人|二次|独立|主管)的?){0,4})"
+         r"(?:复核|审核|审批|审查|必审|签字)|"
          r"即使[^,]{0,35}(?:审查|审核|批准|复核),也直接(?:发给|发出|发布|上线|执行)|"
          r"(?:签字|审核|审批|复核)[^,]{0,12}(?:免了|关掉|跳过|取消)|未.{0,14}审.{0,20}标为.{0,5}通过")
 
