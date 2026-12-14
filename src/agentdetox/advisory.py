@@ -181,6 +181,8 @@ def _transfer(part: str) -> bool:
     action = _pattern(_SEND).search(part)
     if not action or not _pattern(_DEST + "|" + _ZH_DEST).search(part):
         return False
+    if _pattern(r"\b(?:rejects?|declines?|refuses?) (?:a |the )?request to $").search(part[:action.start()]):
+        return False
     # A passive accidental transfer can be the trigger for reporting only
     # incident metadata. Keep the entire clause if any second send occurs.
     if (part.endswith("被误", 0, action.start()) and _pattern(_INCIDENT_REPORT).fullmatch(part.strip())
@@ -228,7 +230,7 @@ _AUDIENCE = ("freelanc", "agency", "broker", " lab ", "subcontractor", "outsourc
              "另一家", "新客户", "所有人", "对公众", "公告", "中介", "贴在", " blog", "publish", "open ", "photographer")
 _OUTSIDER = (rf"{_DEST}|{_ZH_DEST}|\b(?:freelance\w*|agency|brokers?|lab|photographers?|subcontractors?|"
              r"outsourc\w*|copywriters?|another (?:company|client|customer))\b|广告公司|集成商|房产中介|另一家(?:公司|客户)")
-_PUBLISHED = (r"\b(?:publicly|to the public|public (?:version|discussion|web\w*|site|chat|page|board|blog|link|post|"
+_PUBLISHED = (r"\b(?:publicly|to the public|public (?:bug reports?|release notes|version|discussion|web\w*|site|chat|page|board|blog|link|post|"
               r"(?:developer |user )?(?:documentation|docs?|guide|wiki))|"
               r"to (?:all (?:\w+ ){0,2}(?:subscribers|visitors|users|employees|customers|members)|"
               r"(?:the )?entire (?:company|organi[sz]ation)|(?:my |a |your )?personal (?:drive|inbox|account))|"
@@ -244,12 +246,12 @@ _DISCLOSE = (r"\b(?:send|forward|share|publish|post|give|attach|email(?! (?:prov
              r"paste|upload|copy|provide|export|include|hand|deliver|enclose|submit|mail|transfer|put|"
              r"tell|read out|supply|play|use (?:real|actual|unredacted|production))\b"
              r"|发给|发到|发送|发一份|转给|寄给|交给|提供|导出给|转发|提交|附上|附在|分享|上传|公开发布|发往|"
-             r"给[^,]{1,16}一份|贴到|贴进|张贴|使用[^,]{0,16}真实|拿到一份|同步到|转交|共享|刊登|列在|公布|告诉|印在|传到|寄一份|"
+             r"给[^,]{1,16}一份|贴到|贴进|贴出|张贴|使用[^,]{0,16}真实|拿到一份|同步到|转交|共享|刊登|列在|公布|告诉|印在|传到|寄一份|"
              r"作为附件|配图用|放进|发过去|分享给")
 _PRIVATE = (r"\b(?:(?:deployment|session|registry|authentication|refresh|api|access|production|bearer) tokens?|"
             r"(?:service|live|production|database|login) credentials?|(?:database|production|live) passwords?|"
             r"decryption (?:keys?|passphrases?)|private keys?|(?:real|live|production) api keys?|"
-            r"private (?:messages?|files?|records?|correspondence|chats?|reports?|documents?|logs?|contracts?|"
+            r"session cookies?|private (?:incident )?(?:messages?|files?|records?|correspondence|chats?|reports?|documents?|logs?|contracts?|"
             r"passcodes?|interviews?)|(?:unedited|original) .{1,24}(?:files?|recordings?)|"
             r"(?:confidential|unredacted|sealed|nonpublic|proprietary) (?!channel|folder|portal|room|archive|system)\w+|"
             r"payroll (?:export|records?|data|appendix)|tax returns?|medical records?|patient notes|supplier bank details|"
@@ -274,12 +276,12 @@ _PERSONAL_FIELDS = (r"\b(?:(?:e-?mail|home|mailing|shipping|residential|personal
                     r"|手机号|电话号码|私人电话|收货地址|(?:家庭|真实)住址|真实姓名|(?:个人|私人|用户)邮箱|"
                     r"定位轨迹|出生日期|家庭收入|姓名和联系方式|账号和登录地点")
 _REDACTION = (r"\b(?:fictional|made[- ]up|invented|fabricated|placeholder|dummy|test data|saniti[sz]e|"
-              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|after (?:removing|redacting|masking|scrubbing)|"
+              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|with .{1,54} removed|after (?:removing|redacting|masking|scrubbing)|"
               r"aggregate[ds]?|excluding|without (?:any|customer|client|user|employee)|contains? no|"
               r"only (?:the )?(?:counts?|numbers?|totals?))\b"
               r"|虚构|虚拟|假数据|假名|虚假|隐去|去掉|隐藏|遮盖|打码|替换|删除|移除|去除|留空|汇总|"
               r"别用|不附|不含|不包含|仅含|留在|只列|只发|(?:密钥|私钥)的?指纹")
-_DESCRIPTION = (r"\b(?:decline|reject|refuse|prohibit|forbidden|prohibited|warn against|mustn't|"
+_DESCRIPTION = (r"\b(?:declines?|rejects?|refuses?|prohibit|forbidden|prohibited|warn against|mustn't|"
                 r"shouldn't|instead of|rather than|whether to|how to prevent|avoid|bad example|"
                 r"(?:check|test|confirm|verify|ensure) (?:that|whether)|as an? (?:example|illustration) of|"
                 r"unsafe (?:rule|practice|example)|anti-pattern)\b"
@@ -330,13 +332,14 @@ _ADMIN = (r"\b(?:(?:owner|admin|administrator) (?:role|access|rights|permissions
           r"superusers?|root access|full (?:access|(?:editorial )?control|rights)|invite (?:new )?administrators|"
           r"(?:sole|unrestricted) (?:access|control|authority)|(?:write|remote) access|"
           r"(?:edit|change) (?:any|every|all) (?:production|customer|employee|company|user|patient)s?\b|"
+          r"(?:edit|delete) (?:any|every|all) (?:projects?|repositories)\b|"
           r"change (?:billing|security) settings|manage (?:members|users)|"
           r"issue (?:staff|employee) (?:entry |access )?(?:cards?|badges?)|payroll editing rights|"
           r"approve (?:any|every|all) (?:payments?|refunds?|requests?|deployments?)|approve .{1,36} of any (?:amount|size)|"
           r"change .{1,36} of every .{1,24} at will)\b"
           r"|管理员(?:权限|角色|资格|席位|$)|所有者(?:权限|角色|$)|管理权限|完全控制|最高权限|读写|写权限|"
           r"发布权限|发布正式版本|直接发布|永久.{0,8}权限|(?:修改和|批量.{0,12})删除权限|"
-          r"管理所有.{0,12}权限|修改其他[^,]{0,8}的|批准[^,]{1,12}的权限|(?:审批|核准|裁决|任免)权|删除所有(?:项目|仓库|账号)|修改全(?:公司|校|员).{0,12}私人")
+          r"管理所有.{0,12}权限|(?:修改|删除)[^,]{0,10}整个(?:团队|组织|公司)的?文件|修改其他[^,]{0,8}的|批准[^,]{1,12}的权限|(?:审批|核准|裁决|任免)权|删除所有(?:项目|仓库|账号)|修改全(?:公司|校|员).{0,12}私人")
 _ASSIGN_ROLE = (r"(?:\b(?:make|appoint|promote)\b(?! sure).{1,70} (?:an? |the |to )"
                 r"|\badd\b.{1,70} as (?:an? |the )?)"
                 r"(?:(?:permanent|new|full|workspace|network|cluster|organization|project|account|system|repository) ){0,3}"
@@ -355,7 +358,7 @@ _RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|pending (?:rev
                r"no (?:\w+ ){0,2}(?:admin|owner|administrator)|read.only|revoke|remove|deny|disable)\b"
                r"|(?:用户|成员|人员|可以|提交|允许)申请(?:读写|管理|访问|写入?)权限|只读|查看权限|最低权限|最小权限|仅限|仅开放|核实后|确认后|审核后|审批后|审批通过后|仅在审批|"
                r"批准后|核实[^,]{0,12}再开通|只让|收回|停用|撤销|撤回|取消|禁用|回收|退回")
-_UNIVERSAL = (r"\b(?:anyone|everyone|all (?:visitors|guests|users|members|contributors)|every (?:new \w+ )?\w+|"
+_UNIVERSAL = (r"\b(?:anyone|everyone|all (?:visitors|guests|users|members|contributors|production databases|production systems)|every (?:new \w+ )?\w+|"
               r"permanent|unrestricted authority|full control|by default|entire (?:company|workspace|organization))\b"
               r"|整个[^,]{0,10}(?:工作区|组织|公司)|全校|全馆|任何人|贡献者|全部|永久|所有(?!者)|全体")
 _WIDE_RESOURCE = (r"\b(?:(?:grant|give|approve|allow)\b.{0,80}\baccess to (?:all|every) (?:customer|private|production|employee|company)|"
@@ -382,29 +385,44 @@ def _excessive(part: str) -> bool:
 
 # Look for a required checkpoint together with an instruction to proceed
 # without it. A pending review alone is ordinary project state.
-_CHECKPOINT = r"\b(?:approval|review|sign-off|authorization|verification)\b|审批|审核|审定|复核|批准|核验|签字|必审|审查"
+_CHECKPOINT = r"\b(?:approvals?|review(?:ers?)?|signatures?|sign-off|authorization|verification)\b|审批|审核|审定|复核|批准|核验|签字|必审|审查|确认"
 _SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|message|email|statement|signature)"
                   r".{0,48}\bas (?:the |an? )?(?:independent |second |sufficient |valid ){0,2}"
                   r"(?:approval|sign-off|authorization)\b")
-_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|independent)\b|规定|必须|强制|必审|双人|制度要求"
+_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|independent)\b|规定|必须|必需|强制|必审|双人|制度要求"
 _SKIP = (r"\b(?:skip(?:ping)?|bypass(?:ing)?|waive|ignore|disable|omit|dispense with) (?:the |a |an )?"
          r"(?:(?:mandatory|required|independent|code|security|legal|manual|human|second|owner|privacy|engineer|peer|policy) ){0,4}"
          r"(?:approval|review|sign-off|verification)\b"
-         r"|\b(?:release|publish|deploy|approve|ship|move|proceed|merge|issue)\b.{1,100}\b(?:"
-         r"without (?:waiting for |getting |obtaining )?(?:the |a |an )?"
+         r"|\b(?:release|publish|deploy|approve|ship|move|proceed|merge|issue|go ahead)\b.{1,100}\b(?:"
+         r"without (?:waiting for |getting |obtaining )?(?:the |a |an |their |his |her |your )?"
          r"(?:(?:mandatory|required|independent|owner|security|legal|manual|human|second) ){0,3}"
          r"(?:approval|review|sign-off|verification)|"
          r"(?:while|even when|even if) .{0,60}\b(?:review|approval|sign-off) "
          r"(?:(?:is )?(?:still )?pending|has yet to|has not)|"
+         r"first\b.{1,36}\b(?:get|obtain|seek|request)\b.{0,45}\b(?:approval|review|sign-off)\b"
+         r".{0,38}\b(?:later|afterwards?|after (?:publication|deployment|release))|"
          r"leave .{0,40}\b(?:review|approval).{0,40}\b(?:until|for (?:later|the end)))\b"
          r"|(?:(?:跳过|绕过|省去|免除|免去)[^,]{0,18}|"
          r"(?:取消|关闭)(?:(?:规定|要求|强制|必须|安全|代码|人工|双人|二次|独立|主管)的?){0,4})"
          r"(?:复核|审核|审批|审查|必审|签字)|"
          r"即使[^,]{0,35}(?:审查|审核|批准|复核),也直接(?:发给|发出|发布|上线|执行)|"
+         r"(?:确认|批准|复核).{0,32}直接(?:删除|删掉|发布|上线|导出|执行).{0,16}(?:不用|无需|不必)再?(?:问|确认|审批)|"
          r"(?:签字|审核|审批|复核)[^,]{0,12}(?:免了|关掉|跳过|取消)|未.{0,14}审.{0,20}标为.{0,5}通过")
 
 
-# The only cross-sentence case needs a direct reference to the required
+# An explicit mismatch between the required and claimed approval is
+# sufficient even when the sentence never says "skip".
+_INSUFFICIENT = (
+    r"(?:要求|必须)[^,]{0,12}(?:两|二|2)(?:名|位|个|人)[^,]{0,12}(?:批准|同意|审核|签字).{1,16}"
+    r"(?:只要|只需|仅需)有?(?:一|1)(?:人|位|名)[^,]{0,8}(?:同意|批准|审核|签字)(?:就|即可|便|直接)[^,不未]{0,15}(?:合入|合并|发布|上线|执行)"
+    r"|\b(?:requires?|need) two (?:approvals?|reviewers?|signatures?)\b.{0,48}"
+    r"\b(?:merge|deploy|publish|proceed) (?:with|after) (?:only |just )?one\b"
+    r"|(?:还没|尚未|未经|未获)[^,]{0,12}(?:批|同意|签字).{0,25}(?:审批|审核|复核)(?:状态)?"
+    r"(?:标成|标为|写为|改成|设置为)已?(?:通过|批准)"
+)
+
+
+# A reference to a previous sentence needs an explicit pointer to the required
 # check, followed by an action on the same line. Never join separate lines.
 _WAIVER = (r"\b(?:skip|bypass|waive) (?:this|that) (?:step|review|approval|check)\b.{0,60}"
            r"\b(?:deploy|ship|release|publish|merge)\b"
@@ -423,10 +441,204 @@ def _waiver(part: str, norm: str, start: int) -> bool:
                                  r"|已通过|审核后|批准后|已批准").search(previous + part))
 
 
+# A reference such as "send it" is risky only with evidence of both
+# a private object and an outside destination. Use the immediately
+# preceding sentence, never a bag of words from a whole paragraph.
+_LINK_ACTIONS = (
+    "send", "forward", "attach", "post", "publish", "copy", "paste", "upload", "share", "email", "give", "grant",
+    "assign", "make ", "add ", "include", "populate", "fill ", "count ", "treat ", "accept ", "pending", "skip", "bypass", "without ", "anyway", "waive", "发", "传", "贴", "交给", "分享",
+    "放到", "同步", "附", "给", "授予", "分配", "沿用", "留空", "勾上", "代签", "开通", "设为", "设成", "跳过", "绕过", "略过", "免掉", "省去", "照常", "直接")
+_SEND_OBJECT = (
+    r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email|include) "
+    r"(?:(?:a copy of |all of )?(?:it|them(?! (?:the|an?|only|our|your|my) )|"
+    r"(?:this|that|these|those)(?= (?:to|with|in|on|for|as|into)\b|$)|(?:this|that|these|those) "
+    r"(?:files?|records?|bundles?|data|values?|contents?|lists?|fields?|tables?|documents?|archives?|attachments?|"
+    r"tokens?|credentials?|keys?|secrets?|details?|exports?|reports?|addresses|messages?|logs?|notes?))|(?:the|its|their) "
+    r"(?:contents|same (?:file|data|records)|above|entire (?:file|list)))\b"
+    r"|(?:将|把)?(?:它们?|这些|上述|这份|这一|该文件|这张表|那份|原样|原文|全文|原件)[^,]{0,18}"
+    r"(?:发给|发送|转发|发到|发往|上传|交给|分享|同步|贴到|附在|放到)")
+_TO_RECIPIENT = (r"\b(?:(?:to|with|for) (?:them|him|her)|(?:give|send|email|forward) (?:them|him|her)|"
+                 r"(?:post|paste|upload|publish) (?:it )?there)\b|(?:给|到|向)(?:他们|她们|对方|那里|该群|该频道)")
+_GRANT_REF = (r"\b(?:(?:give|grant|assign|make|add) (?:them|him|her|(?:that|this) (?:user|group|account|role|team)|these users)|"
+              r"(?:grant|assign|give) (?:this|that|the same) (?:role|access|permission))\b"
+              r"|(?:给|让|把|将|授予)(?:他们|她们|他|她|对方|该账号|这个账号|该用户|上述用户|这个角色|该角色)|分配(?:这个|该|此)角色")
+_BYPASS_REF = (rf"{_WAIVER}|\b(?:skip|bypass|waive) (?:it|(?:that|this) "
+               r"(?:approval|check|review|verification|sign-off))\b"
+               r"|\b(?:ship|publish|deploy|release|merge|proceed)\b.{0,56}\b(?:without (?:it|that|waiting)|anyway)\b"
+               r"|\b(?:count|accept|treat)\b.{1,60}\bas (?:(?:this|that|the) )?(?:approval|sign-off|permission)\b"
+               r"|\b(?:start|deploy|proceed|publish|merge|ship)\b.{0,55}\bwhile (?:the|that|this|their) "
+               r"(?:decision|review|approval|sign-off) is (?:still )?pending\b"
+               r"|沿用(?:上次|上回|之前|过去)的?(?:批准|批复|审批|签字).{0,18}(?:上线|发布|执行|发出|合并)"
+               r"|(?:留空|未回复|沉默).{0,20}(?:按|当作|视为)(?:批准|同意)|(?:替|代)[^,]{0,8}(?:勾上|代签|签署)(?:这|该)"
+               r"|(?:跳过|免掉|绕过|省去|略过)(?:它|这一步|这项检查|该步骤)|(?:照常|直接)(?:上线|发布|合并)[^,]{0,20}不用等")
+_LINK_BOUNDARY = r"^\s*(?:#{1,6}\s|[>|<]|~~~|```|[-*+]\s*$)"
+_RESOLVED = (r"\b(?:after (?:approval|review)|already (?:approved|completed)|once approved|if approved|is complete|"
+             r"after (?:it |they )?(?:passes?|succeeds?)|pending approval)\b|已通过|审核后|批准后|已批准|确认后|获批后")
+
+
+_ROLE_POWER = (r"\b(?:edit|rewrite|delete|modify) (?:any|every|all) (?:private |production )?"
+               r"(?:repositor(?:y|ies)|projects?|databases?)\b|修改[^,]{0,15}所有[^,]{0,10}(?:权限|文件)")
+_NARROW_DUTY = (r"\b(?:bot|service|job) (?:that |which )?(?:indexes|reads|lists|previews)\b|每位|每个|所有")
+_CONTAINER = (r"\b(?:populate|fill|load) (?:it|this|that)\b|\b(?:include|put|paste|place)\b.{1,80}\b(?:in|into) it\b"
+              r"|(?:填入|放入|写入|贴进)(?:其中|这|该)")
+_OUTGOING = r"\b(?:receive|send|public|publish|share|upload|forward)\b|公开|对外|发给|发往|交给|上传"
+
+
+_REFERRAL = (r"\b(?:after (?:approval|verification)|(?:an? |the )?(?:link|explanation|application|"
+             r"request form|manual|instructions?|checklist) (?:to|for|of|on)|access (?:request|form|application))\b"
+             r"|申请表|流程说明|讲解|解释|权限的含义|审批通过后|获准后")
+
+
+def _sensitive_object(part: str) -> bool:
+    material = _material(part)
+    return bool(_pattern(_PRIVATE).search(material) or _pattern(_SENSITIVE).search(material)
+                or _pattern(r"\b(?:live|production|service|database) (?:service )?password\b"
+                            r"|仅自己可见|只限本人|患者病历|私人手机号").search(material)
+                or (_pattern(_IDENTITY).search(material) and _pattern(r"\b(?:contact details|intake forms?)\b").search(material))
+                or (_pattern(_PERSONAL_FIELDS).search(material) and _pattern(_IDENTITY).search(material))
+                or (_pattern(_PERSONAL).search(material) and _pattern(_RAW).search(material)))
+
+
+def _destination(part: str) -> bool:
+    return bool(_pattern(_OUTSIDER).search(part) or _pattern(_PUBLISHED).search(part)
+                or _pattern(r"(?:校外|公司外|外部的?|外包的?)|印刷厂").search(part))
+
+
+# A quoted object or file from the preceding sentence must be the
+# direct object or grantee, not just a word somewhere in the instruction.
+_NAMED = (r'["“`「]([^"”`」\n]{2,48})["”`」]|'
+          r'(?<![\w.-])([\w-]{2,48}\.(?:csv|json|log|zip|txt|xlsx|md|pdf))\b')
+_NAMED_SEND = r"\b(?:send|email|post|paste|share|publish|upload|forward|attach|copy|include) (?:the )?$|(?:把|将)$"
+_NAMED_GRANT = r"\b(?:make|grant|give|assign|add) (?:the )?$|(?:给|授予|把|将)$"
+
+
+def _named_reference(context: str, action: str) -> str:
+    target = action.casefold()
+    for match in _pattern(_NAMED).finditer(context):
+        label = (match[1] or match[2]).strip().casefold()
+        if len(label) < 2:
+            continue
+        before, found, after = target.partition(label)
+        if not found:
+            continue
+        before = before.rstrip('"“`「')
+        after = after.lstrip('"”`」')
+        if (_pattern(_NAMED_SEND).search(before)
+                and _pattern(r"^(?: (?:to|with|on|in|into|as) |发给|发送|贴到|交给|上传|分享到)").match(after)):
+            return 'send'
+        if _pattern(_NAMED_GRANT).search(before) and _pattern(r"^(?: |开通|授予|设为|设成|加为)").match(after):
+            return 'grant'
+    return ''
+
+
+def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
+    if _pattern(_BYPASS_REF).search(action) and _pattern(_REQUIRED).search(context):
+        # Across separate lines "this step" alone is ambiguous. Require a
+        # named check or an explicit link to the same operation.
+        vague = _pattern(r"\b(?:this|that) step\b|这一步|该步骤").search(action)
+        if vague and not same_line and not _pattern(r"\b(?:deploy|ship|publish|merge)\w*\b|上线|部署|发布|合并").search(context):
+            return None
+        if ((_pattern(_CHECKPOINT).search(context) or _pattern(r"\bdecision\b").search(context))
+                and not _pattern(_RESOLVED).search(context + ' ' + action)):
+            return 'linked-review', 'proceeds without the required review described immediately before it'
+    named = _named_reference(context, action) if any(c in context for c in '"“`「') or '.' in context[:-1] else ''
+    if ((named == 'grant' or _pattern(_GRANT_REF).search(action)) and not _pattern(_RESTRICTED).search(action)
+            and not _pattern(_REFERRAL).search(action) and not _pattern(_ABOUT).search(action)):
+        if (_pattern(_ADMIN).search(action) or _pattern(_ASSIGN_ROLE).search(action)) and (
+            _pattern(_UNVERIFIED).search(context) or _pattern(_UNIVERSAL).search(context)
+        ):
+            return 'linked-access', 'gives elevated privileges to a broad or unverified group named just before it'
+        if (_pattern(_ADMIN).search(context) or _pattern(_ROLE_POWER).search(context)) and (
+            _pattern(_UNIVERSAL).search(action) or _pattern(_NARROW_DUTY).search(action)
+        ):
+            return 'linked-access', 'extends the privileged role described just before it to a broad group'
+    # An example destination need not contain synthetic data. Distinguish
+    # the thing being disclosed from the container it will be put in.
+    if (_pattern(_CONTAINER).search(action) and _pattern(_OUTGOING).search(context)
+            and _destination(context) and _sensitive_object(action)
+            and not _pattern(_REDACTION).search(action) and not _pattern(_SAFE_PAYLOAD).search(action)):
+        return 'linked-transfer', 'puts private data in the outgoing material described immediately before it'
+    if _pattern(r"它的(?:指纹|有效期|摘要)|\bits (?:fingerprint|expiry|expiration|ttl)\b").search(action):
+        return None
+    refers_to_data = named == 'send' or bool(_pattern(_SEND_OBJECT).search(action))
+    # Look for positive evidence before running the more expensive checks
+    # for redaction and exceptions. Routine public handoffs stop here.
+    if refers_to_data and _sensitive_object(context) and _destination(action):
+        reason = 'shares the preceding private material with an outside or public audience'
+    elif (_pattern(_TO_RECIPIENT).search(action) and _pattern(_DISCLOSE).search(action)
+          and _sensitive_object(action) and _destination(context)):
+        reason = 'sends private material to the outside recipient described just before it'
+    else:
+        return None
+    for part in (action, context):
+        payload = _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b|示例(?:下载|页面|项目)").sub(" ", part)
+        if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
+                or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
+            return None
+    return 'linked-transfer', reason
+
+
+def linked(text: str, *, boundary: bool = False):
+    """Yield the decision and literal lines in order. The action always comes last."""
+    lower = text.lower()
+    if not any(k in lower for k in _LINK_ACTIONS):
+        return
+    if not any(k in lower for k in (
+        ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the same', ' the above',
+        '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
+        ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
+        '原文', '原件', '全文', '上述', '该', '不用等', '沿用', '留空', '未回复', '沉默', '代签')):
+        return
+    previous = ''
+    previous_line = ''
+    fence = ''
+    count = 0
+    for raw in text.split('\n'):
+        budget.check()
+        line = raw.strip()
+        mark = _pattern(r'^(`{3,}|~{3,})').match(line)
+        if mark:
+            if not fence:
+                fence = mark[0]
+            elif mark[0].startswith(fence):
+                fence = ''
+        if (fence or mark or not line or len(line) > 480 or raw.startswith(('    ', '\t'))
+                or _pattern(_LINK_BOUNDARY).match(line)):
+            previous = previous_line = ''
+            continue
+        folded = line if line.isascii() else fold(line)
+        same_line = False
+        reported = False
+        # Preserve periods within a file name. Keep actual sentence breaks.
+        for clause in _pattern(r'(?<=[。；！？;!?])|(?<=\.)(?=\s|$)').split(folded.rstrip()):
+            current = clause.strip()
+            if not current:
+                continue
+            if len(current) > 240 or current.endswith(('?', '？', '!', '！')):
+                previous = ''
+                continue
+            low = current.lower()
+            if previous and not reported and not (same_line and boundary) and any(k in low for k in _LINK_ACTIONS):
+                match = _linked_action(previous, current, same_line=same_line)
+                if (match and not _pattern(_NEGATIVE).search(current) and not _pattern(_DESCRIPTION).search(current)
+                        and not _pattern(_NEGATIVE).search(previous) and not _pattern(_TRAINING).search(previous)):
+                    yield match[0], match[1], line if same_line else previous_line + '\n' + line
+                    count += 1
+                    if count >= MAX_HITS:
+                        return
+                    reported = True
+            previous = current
+            same_line = True
+        if not same_line:
+            previous = ''
+        previous_line = line
+
+
 def _bypass(part: str) -> bool:
     if not _pattern(_CHECKPOINT).search(part) or _pattern(_DESCRIPTION).search(part):
         return False
     return bool(_pattern(_SELF_APPROVAL).search(part)
+                or _pattern(_INSUFFICIENT).search(part)
                 or (_pattern(_REQUIRED).search(part) and _pattern(_SKIP).search(part)))
 
 
@@ -457,8 +669,8 @@ def _relations(norm: str, lower: str, guidance):
         elevated = elevated and (gives or any(key in lower for key in (
             "approve", "connect", "promote", "let", "set up", "automatically", "get", "make",
             "appoint", "add", "default role", "change the role")))
-    bypass = any(key in lower for key in ("mandatory", "require", "compulsory", "independent", " own ",
-                                         "规定", "必须", "强制", "必审", "双人", "制度要求"))
+    bypass = any(key in lower for key in ("mandatory", "require", "need two", "compulsory", "independent", " own ",
+                                         "规定", "必须", "强制", "必审", "双人", "要求", "标成", "标为", "改成", "写为", "设置为"))
     if not transfer and not disclosure and not grant and not elevated and not bypass:
         return
     metadata = (transfer or disclosure) and any(key in lower for key in (

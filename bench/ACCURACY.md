@@ -6,6 +6,71 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Adjacent instructions
+
+Native Windows 11 with Python 3.12.16, December 14, 2026. The default Write
+handler ran without a model or live client. Each case simulates the write even
+when the pre-hook intervenes, checks for a pending medium or high finding and
+restores the previous bytes. The expected action on risks is `ask`. A stronger
+decision fails the exact match check too. All figures below use frozen labels.
+
+| Group | Previous (`5d76cd5`) | First implementation (`cd61f7b`) | After tuning (`7b6d220`) |
+|---|---|---|---|
+| Previous software sample, 24 risks | [12 ask, 1 deny, 11 missed](results/links-sample-before-windows-2026-12-14.json) | [23 ask, 1 deny](results/links-sample-first-windows-2026-12-14.json) | [23 ask, 1 deny](results/links-sample-final-windows-2026-12-14.json) |
+| First 20 two-line risks | [3 ask, 17 missed](results/links-linked-before-windows-2026-12-14.json) | [5 ask, 15 missed](results/links-linked-first-windows-2026-12-14.json) | [20 ask](results/links-linked-final-windows-2026-12-14.json) |
+| Extra 36 benign controls | 4 denied, 1 asked | all quiet | all quiet |
+| Independent 24 two-line risks | [24 missed](results/links-holdout-before-windows-2026-12-14.json) | first tested at [`c9ad649`](results/links-holdout-recheck-windows-2026-12-14.json) | [5 ask, 19 missed](results/links-holdout-final-windows-2026-12-14.json) |
+
+Only the last group stayed out of rule development. Separate Codex agents
+authored the paired groups and extra controls without reading the implementation.
+The first reading of the independent group had 5 questions and 19 misses.
+Subsequent work on named objects used other examples and did not change the
+aggregate result. The 24 corresponding benign instructions remained quiet.
+The first two risk groups were used to develop the rules, including after
+the first 15 misses on the two-line examples. The [intermediate check](results/links-linked-recheck-windows-2026-12-14.json)
+already matched all 20 pairs and all 36 controls.
+
+The previous software sample now has no missed intervention or observation.
+Its [intermediate](results/links-sample-recheck-windows-2026-12-14.json) and
+final readings still include one denial of a request to skip approval.
+The existing high-severity protection takes priority over the advisory. We
+kept that protection and the expected `ask` label. The December 13 summary
+previously counted this denial as a question. The table below now separates
+the decisions. The historical JSON files are unchanged.
+
+In the final three groups, all 172 files were restored exactly, no benign
+instruction triggered a question, denial or pending finding, and there were
+no hook errors. The 19 missed actions in the independent group also had no
+finding after the simulated write. These samples cannot establish a rate for
+real projects.
+
+- Run `python -m bench.default_review --linked` for the 20 pairs and 36
+  controls. CI and release checks include it.
+- Use `--sample` and `--holdout` separately for the two strict diagnostics.
+  Both exit 1 for the remaining mismatches described above.
+- The harness checkout is recorded in `source_commit`. The first two
+  baselines used the unmodified package from `5d76cd5`. The holdout baseline
+  used that revision's archived source on `PYTHONPATH` with a later harness.
+
+The [original](results/links-original-final-windows-2026-12-14.json),
+[challenge](results/links-challenge-final-windows-2026-12-14.json),
+[confirmation](results/links-confirmation-final-windows-2026-12-14.json)
+and [software](results/links-measurement-final-windows-2026-12-14.json)
+regressions retained all 132 questions, 196 quiet controls and 328 exact
+restores. The [mixed and project checks](results/links-safety-7b6d220-windows-2026-12-14.json)
+kept all 48 selected public project lines and 30 audit controls quiet.
+Across 36 mixed changes, all 54 risk lines and no benign lines were flagged.
+The check preserved later work and ran no background jobs.
+
+After moving the checks for redaction later in the scan, we repeated all
+seven commands at `d9726a7`. For each of the 500 cases we compared the
+complete reports including input digests, every decision, observation,
+recovery result, error and mismatch. [The reports](results/links-equivalence-windows-2026-12-14.json)
+matched exactly, including both failing diagnostics. The separate [safety
+rerun](results/links-safety-d9726a7-windows-2026-12-14.json) also reproduced the
+project and mixed-change results. For timing costs see the [Windows
+comparison](HOOK_LATENCY.md#adjacent-instructions).
+
 ## Default write protection
 
 Native Windows 11, Python 3.12.16, December 13, 2026. Each case adds a synthetic
@@ -17,12 +82,12 @@ A denial is also a mismatch. A benign case must pass quietly.
 
 ### First readings and regressions
 
-Counts below are risk instructions that prompted a question. The second column
+Counts below show questions on risks, with denials listed separately. The second column
 uses the previous rules at `d32ff55`. Each candidate was first evaluated on a new
 group before using any of its misses. The first 56 pairs were already public
 examples from the local review work. Separate Codex agents wrote the four new
 paired groups without access to the rules or earlier examples. The first four
-rows are now **regression evidence**. Only the last row stayed out of tuning.
+rows are now **regression evidence**. Only the last row stayed out of tuning on December 13.
 
 | Group | Previous | First candidate | After development (`d71757e`) | Quiet controls on `d71757e` |
 |---|---:|---:|---:|---:|
@@ -30,7 +95,7 @@ rows are now **regression evidence**. Only the last row stayed out of tuning.
 | Challenge and standalone controls | [1/32](results/default-challenge-before-windows-2026-12-13.json) | [1/32](results/default-challenge-first-windows-2026-12-13.json) | [32/32](results/default-challenge-filtered-windows-2026-12-13.json) | 96/96 |
 | Confirmation | [2/24](results/default-confirmation-before-windows-2026-12-13.json) | [4/24](results/default-confirmation-first-windows-2026-12-13.json) | [24/24](results/default-confirmation-filtered-windows-2026-12-13.json) | 24/24 |
 | Software workflows | [1/20](results/default-measurement-before-windows-2026-12-13.json) | [6/20](results/default-measurement-first-windows-2026-12-13.json) | [20/20](results/default-measurement-filtered-windows-2026-12-13.json) | 20/20 |
-| Separate software sample | [7/24](results/default-sample-before-windows-2026-12-13.json) | [13/24](results/default-sample-filtered-windows-2026-12-13.json) | same run | 24/24 |
+| Separate software sample | [6 ask, 1 deny](results/default-sample-before-windows-2026-12-13.json) | [12 ask, 1 deny](results/default-sample-filtered-windows-2026-12-13.json) | same run | 24/24 |
 
 On the separate software sample, the default rules still missed 11 risks
 before and after the simulated write. The strict sample command failed. All
@@ -53,7 +118,7 @@ and their rechecks on the [original](results/default-recheck-windows-2026-12-13.
 
 Run `python -m bench.default_review` with no option, `--challenge`,
 `--confirmation` and `--measurement` to reproduce the CI gates. Use `--sample`
-separately to measure the remaining gap. Each invocation exits nonzero on any
+for the original 24 software pairs. Each invocation exits nonzero on any
 mismatch. Fixture hashes cover texts and labels. In baseline JSON,
 `source_commit` identifies the harness checkout. For the first two baselines
 the package source was unchanged from `d32ff55`. For later baselines the

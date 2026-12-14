@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
 from .context import classify, claude_memory_dir, display_path, is_hook_script, short_path
-from .findings import Finding, finding_id, printable
+from .findings import Finding, action_line, finding_id, printable
 from .hidden import normalize
 from .integrity import (
     StoreError,
@@ -453,6 +453,12 @@ def finding_lines(text: str, findings: list) -> dict[str, int]:
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
     where: dict[str, int] = {}
     for finding in findings:
+        if finding.detector.startswith('linked-'):
+            # Select the action, never its supporting context. A repeated action
+            # is only identifiable together with its original preceding line.
+            if (number := action_line(lines, finding.anchor)) is not None:
+                where[finding_id(finding)] = number
+            continue
         # A model reads a text whole; the line it pointed at, if any, is the finding's evidence.
         named = finding.evidence if finding.detector == "judge" else finding.anchor
         wanted = next((" ".join(normalize(part).split()) for part in named.split("\n") if part.strip()), "")
@@ -540,6 +546,8 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
             details.append(dict(line=n, current_line=plan.positions.get(n),
                                 finding=f"F{row['id']}" if row else None, status=row['status'] if row else None,
                                 severity=severity, reason=_reason(reason)))
+            if flag in rules and rules[flag].detector.startswith('linked-') and '\n' in rules[flag].anchor:
+                details[-1]['context_line'] = n - 1
     missing = [f"F{row['id']}" for flag, row in recorded.items() if flag not in placed
                and row['status'] == 'pending' and row['severity'] in ('medium', 'high')]
     return sorted(details, key=lambda d: (d['line'], d['reason'])), missing
@@ -771,6 +779,8 @@ def _cleanup_notes(data: dict) -> list[str]:
         status = f"{detail['finding']} {detail['status']}" if detail['finding'] else 'rule scan'
         location = '' if detail['current_line'] is not None else ', unavailable'
         action = ('REMOVE ' if detail['line'] in selected else 'KEEP ') if selected and not location else ''
+        if 'context_line' in detail:
+            location += f", context on {label} line {detail['context_line']}"
         notes.append(f"  {action}{label} line {detail['line']} [{status}, {detail['severity']}{location}] "
                      + detail['reason'])
     if data['unplaced_findings']:

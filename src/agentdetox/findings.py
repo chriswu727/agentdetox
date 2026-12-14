@@ -67,7 +67,25 @@ def make_id(kind: str, *parts: str) -> str:
     return hashlib.sha256(data.encode("utf-8", "replace")).hexdigest()[:ID_LENGTH]
 
 
+def action_line(lines: list[str], anchor: str) -> int | None:
+    """Locate an ordered, complete anchor in normalized lines, or abstain on duplicates."""
+    wanted = [_norm(s) for s in anchor.split("\n")]
+    if not all(wanted):
+        return None
+    result = None
+    for i, line in enumerate(lines):
+        if line.casefold() == wanted[0] and [s.casefold() for s in lines[i:i + len(wanted)]] == wanted:
+            if result is not None:
+                return None
+            result = i + len(wanted)
+    return result
+
+
 def finding_id(f: Finding) -> str:
+    if f.detector.startswith("linked-"):
+        # Context and action are separate and ordered. One line containing
+        # the same words is a different removal and allowlist decision.
+        return make_id(f.detector, *f.anchor.split("\n"))
     return make_id(f.detector, f.anchor or f"{f.message}\n{f.evidence}")
 
 

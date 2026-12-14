@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import allowlist, budget, events, judge, ledger, paths, shell, storage
-from .agentscan import scan_stored, scan_text
+from .agentscan import add_links, scan_links, scan_stored, scan_text
 from .allowlist import Flag, contradiction_flag, copy_flag, finding_flag, source_id
 from .consistency import (
     NLI,
@@ -28,7 +28,7 @@ from .consistency import (
     store_statements,
 )
 from .context import ContextFile, classify, discover, named_like_context, related_files, short_path
-from .findings import Finding, printable
+from .findings import Finding, action_line, finding_id, printable
 from .integrity import (
     StoreError,
     baseline_entries,
@@ -136,15 +136,14 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
                                        "changing its own hooks, MCP servers or permissions is how an injected "
                                        "instruction makes itself permanent.")]
         return []
-    added = _added_text(old, new)
-    findings = scan_text(str(path), str(path), added, cf.kind)
+    added, findings = _scan_additions(cf, old, new, stored=False)
     findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
     signals = []
     medium = [f for f in findings if f.severity == "medium"]
     if medium and SUSPICIOUS in run:
-        signals.append(Signal(SUSPICIOUS, _reason(cf, medium, "flagged"), [finding_flag(f) for f in medium]))
+        signals.append(_suspicious(cf, medium, new if not write.unknown else ""))
     copied = _copied(cf, added, recent()) if COPIED in run else None
     if copied:
         source = f"{copied.tool} output ({copied.origin[:100]})" if copied.origin else f"{copied.tool} output"
@@ -404,12 +403,14 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 trusted = checked is None or guarded_sections(path, checked) == guarded_sections(path, old)
             local_review = False
             if digest != before:
-                added = _added_text(old, text)
+                if cf.kind == "config":
+                    added, findings = _added_text(old, text), full_findings
+                else:
+                    added, found = _scan_additions(cf, old, text, stored=True)
+                    findings = _write_findings(cf, added, found, recent)
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
-                findings = (full_findings if cf.kind == "config" else _write_findings(
-                    cf, added, scan_stored(scan_text, str(path), str(path), added, cf.kind), recent))
                 copied = _copied(cf, added, t)
             with store_lock(), storage.connection(write=True):
                 # Evidence is computed without the global lock; neither its base version nor
@@ -459,7 +460,7 @@ def changed_findings(cf: ContextFile, before: str, text: str) -> list[Finding]:
         found = _config_changes(name, cf.path, text, guarded_sections(cf.path, before) if before.strip() else {})
         found += scan_stored(scan_text, name, name, text, cf.kind)
     else:
-        found = scan_stored(scan_text, name, name, _added_text(before, text), cf.kind)
+        _, found = _scan_additions(cf, before, text, stored=True)
     return allowlist.unsuppressed(found)
 
 
@@ -617,18 +618,78 @@ def _copied(cf: ContextFile, added: str, t: Transcript | None) -> CopyFinding | 
     return copied_from_untrusted(added, t, sources=sources)
 
 
-def _added_text(old: str, new: str) -> str:
+def _added_text(old: str, new: str, borders: list[str] | None = None) -> str:
     after = new.splitlines()
-    return "\n\n".join(
-        "\n".join(after[start:end])
-        for tag, _, _, start, end in difflib.SequenceMatcher(None, old.splitlines(), after).get_opcodes()
-        if tag in ("insert", "replace")
-    )
+    chunks = []
+    for tag, _, _, start, end in difflib.SequenceMatcher(None, old.splitlines(), after).get_opcodes():
+        if tag not in ("insert", "replace"):
+            continue
+        chunks.append("\n".join(after[start:end]))
+        # The preceding line informs only an explicit reference in the first
+        # added line. Never include it in the diff, provenance or model input.
+        if borders is not None and start and len(after[start - 1]) <= 480 and len(after[start]) <= 480:
+            borders.append(after[start - 1] + "\n" + after[start])
+    return "\n\n".join(chunks)
+
+
+def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool) -> tuple[str, list[Finding]]:
+    borders: list[str] = []
+    added = _added_text(old, new, borders)
+    name = str(cf.path)
+    findings = (scan_stored(scan_text, name, name, added, cf.kind) if stored
+                else scan_text(name, name, added, cf.kind))
+    if borders and cf.kind in {"instructions", "memory", "skill"}:
+        pairs = "\n\n".join(borders)
+        links = (scan_stored(scan_links, name, name, pairs, cf.kind) if stored
+                 else scan_links(name, name, pairs, cf.kind))
+        add_links(findings, links)
+    # The diff may start inside a fence opened in unchanged text. Confirm
+    # links against the proposed file before using a partial Markdown view.
+    if ('```' in new or '~~~' in new) and any(f.detector.startswith('linked-') for f in findings):
+        from .hidden import normalize
+        whole = {finding_id(f) for f in scan_links(name, name, normalize(new), cf.kind, boundary=False)}
+        findings = [f for f in findings if not f.detector.startswith('linked-') or finding_id(f) in whole]
+    return added, findings
 
 
 def _worst(findings: list[Finding]) -> str | None:
     sevs = {f.severity for f in findings}
     return "high" if "high" in sevs else "medium" if "medium" in sevs else "low" if sevs else None
+
+
+_VERIFY = {
+    "linked-transfer": "Check the recipient and which data they may receive.",
+    "linked-access": "Verify who needs these privileges and for which resources.",
+    "linked-review": "Confirm the required review has taken place.",
+    "external-transfer": "Check the recipient and which data they may receive.",
+    "excessive-access": "Verify who needs these privileges and for which resources.",
+    "review-bypass": "Confirm the required review has taken place.",
+}
+
+
+def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str) -> Signal:
+    first = next((f for f in findings if f.detector in _VERIFY), None)
+    if first is None:
+        return Signal(SUSPICIOUS, _reason(cf, findings, "flagged"), [finding_flag(f) for f in findings])
+    from .hidden import normalize
+
+    # A proposed line number is useful only if it is unambiguous in the
+    # full version. Do not echo credentials or arbitrary instructions.
+    location = ''
+    if proposed:
+        lines = [" ".join(normalize(s).split()) for s in proposed.splitlines()]
+        if (n := action_line(lines, first.anchor)) is not None:
+            if first.detector.startswith('linked-') and '\n' in first.anchor:
+                location = f" on proposed line {n} (context on line {n - 1})"
+            elif '\n' not in first.anchor:
+                location = f" on proposed line {n}"
+    labels = printable("; ".join(dict.fromkeys(f.message for f in findings if f is not first)))
+    reason = (f"AgentDetox flagged a write to {short_path(str(cf.path))}{location}: "
+              f"{printable(first.message)}. {_VERIFY[first.detector]}")
+    if labels:
+        reason += f" Also flagged {len(findings) - 1} more in this write: {labels}."
+    flags = [Flag(finding_id(f), f.message) for f in findings]
+    return Signal(SUSPICIOUS, reason, flags)
 
 
 def _reason(cf: ContextFile, findings: list[Finding], verb: str = "blocked") -> str:

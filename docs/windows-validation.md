@@ -2,6 +2,23 @@
 
 ## Current status
 
+### Linked write checks, December 14
+
+On native Windows 11 with Python 3.12.16 the installed wheel ran the Git Bash
+commands from a temporary Claude Code settings file. The project and tool
+paths contained spaces and Chinese characters. The test used CRLF, an isolated
+store, and no client session or model. Write, Edit and MultiEdit each asked
+about a transfer referring to existing content, an elevated grant and a review
+waiver. Each allowed the safety control. The simulated accepted Write recorded
+all three findings. The preview pointed to lines 4, 6 and 8 with context on
+3, 5 and 7. Applying the selected removal preserved the context, a later edit
+and a byte-exact backup. Uninstall preserved the user's original settings and
+hook. There were no queued jobs or hook errors.
+
+[Accuracy and failures](../bench/ACCURACY.md#adjacent-instructions) and
+[paired timings](../bench/HOOK_LATENCY.md#adjacent-instructions) use separate
+offline checks.
+
 ### Default write protection and CRLF edits, December 13
 
 Native Windows 11 with Python 3.12.16. The [default checks](../bench/ACCURACY.md#default-write-protection)
