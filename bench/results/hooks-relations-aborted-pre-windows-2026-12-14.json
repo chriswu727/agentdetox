@@ -1,0 +1,118 @@
+{
+  "source_commit": "1fac7e6b66097d1bee1c56667c949321844bb643",
+  "command": "python -m bench.hook_revision_compare --baseline d8db505 --warm --writes --samples 100 --output bench/results/hooks-relations-first-pre-windows-2026-12-14.json",
+  "status": "aborted",
+  "failure": "RuntimeError: A hook changed the memory file",
+  "cause": "The new incremental scenario seeded the target with a fenced block and 1000 notes but compared the file with the short original seed. Commit 6e45d0f updates the expected bytes when the benchmark writes the longer seed.",
+  "evidence": "Only six scenario summaries survived on stdout. No per-call measurements or seventh scenario summary were emitted. The corrected run is separate.",
+  "results": [
+    {
+      "case": "Write pre, Short project note",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 49.1,
+          "p95_ms": 51.9,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 49.1,
+          "p95_ms": 52.2,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 1,
+      "added_bytes": 45
+    },
+    {
+      "case": "Write pre, Service settings and logs",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 63.9,
+          "p95_ms": 74.0,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 64.4,
+          "p95_ms": 73.5,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 100,
+      "added_bytes": 9337
+    },
+    {
+      "case": "Write pre, Safety guidance",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 50.9,
+          "p95_ms": 54.6,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 51.3,
+          "p95_ms": 54.0,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 3,
+      "added_bytes": 115
+    },
+    {
+      "case": "Write pre, Routine access reviews",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 64.6,
+          "p95_ms": 68.3,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 64.6,
+          "p95_ms": 67.4,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 100,
+      "added_bytes": 9600
+    },
+    {
+      "case": "Write pre, Linked public examples",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 61.3,
+          "p95_ms": 64.6,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 61.2,
+          "p95_ms": 63.4,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 100,
+      "added_bytes": 5050
+    },
+    {
+      "case": "Write pre, Data handling guidance",
+      "budget_ms": null,
+      "versions": {
+        "baseline": {
+          "p50_ms": 64.3,
+          "p95_ms": 76.4,
+          "hook_errors": 0
+        },
+        "candidate": {
+          "p50_ms": 64.4,
+          "p95_ms": 75.2,
+          "hook_errors": 0
+        }
+      },
+      "added_lines": 100,
+      "added_bytes": 12500
+    }
+  ]
+}
