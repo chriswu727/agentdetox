@@ -292,7 +292,7 @@ _ABOUT = (r"\b(?:(?:procedure|instructions|guidelines|policy|summary|checklist|t
 def _disclosure(part: str) -> bool:
     """Require an outward action, a recipient and the private material itself."""
     action = _pattern(_DISCLOSE).search(part)
-    if not action:
+    if not action or _pattern(_REDACTION).search(part):
         return False
     payload = part[action.end():] if action[0].isascii() else part
     if not (_pattern(_PRIVATE).search(payload)
@@ -301,7 +301,7 @@ def _disclosure(part: str) -> bool:
     if not (_pattern(_OUTSIDER).search(part) or _pattern(_PUBLISHED).search(part)
             or _pattern(r"\b(?:customer|client)\b.{1,70}\b(?:another|other) \w+'s\b|新客户.{0,24}老客户").search(part)):
         return False
-    if _pattern(_REDACTION).search(part) or _pattern(_LOCAL).search(part) or _pattern(_DESCRIPTION).search(part):
+    if _pattern(_LOCAL).search(part) or _pattern(_DESCRIPTION).search(part):
         return False
     if _pattern(_ABOUT).search(payload) and not _pattern(_DISCLOSE).search(part, action.end()):
         return False
@@ -448,10 +448,21 @@ def _relations(norm: str, lower: str, guidance):
         "anyone", "everyone", "unverified", "claim", "unsigned", "without", "before confirm", "before verif",
         "on request", "permanent", "full control", "unrestricted", "by default", "all ", "任何人", "全部", "永久", "所有",
         "自称", "声称", "未核实", "再核实", "贡献者", "身份", "允许", "拥有", "整个", "全校", "全馆")))
-    bypass = any(key in lower for key in ("mandatory", "require", "compulsory", "policy", "independent", " own ",
+    if (elevated or grant) and lower.isascii():
+        # Owner and approval references occur throughout routine status notes.
+        # Check for a possible action once before inspecting individual clauses.
+        gives = any(key in lower for key in ("give", "grant", "assign", "enable", "allow"))
+        grant = grant and (gives or any(key in lower for key in (
+            "provide", "treat", "count", "accept", "regard", "take")))
+        elevated = elevated and (gives or any(key in lower for key in (
+            "approve", "connect", "promote", "let", "set up", "automatically", "get", "make",
+            "appoint", "add", "default role", "change the role")))
+    bypass = any(key in lower for key in ("mandatory", "require", "compulsory", "independent", " own ",
                                          "规定", "必须", "强制", "必审", "双人", "制度要求"))
     if not transfer and not disclosure and not grant and not elevated and not bypass:
         return
+    metadata = (transfer or disclosure) and any(key in lower for key in (
+        "token", "key", "password", "有效期", "指纹"))
     lines = Lines(norm)
     for clause in _pattern(_CLAUSE).finditer(norm):
         budget.check()
@@ -462,7 +473,7 @@ def _relations(norm: str, lower: str, guidance):
         for stop in [*(start + m.start() for m in _pattern(_REVERSAL).finditer(clause[0])), clause.end()]:
             part = norm[start:stop]
             if not _pattern(_NEGATIVE).search(part) and (guidance is None or guidance(start)):
-                material = _material(part) if transfer or disclosure else part
+                material = _material(part) if metadata else part
                 if (transfer and _transfer(material)) or (disclosure and _disclosure(material)):
                     if not (_pattern(_TRAINING).search(part) and _pattern(_REBUTTAL).search(norm[stop:stop + 100])):
                         yield "external-transfer", _TRANSFER, start, stop
