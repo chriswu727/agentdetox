@@ -50,6 +50,10 @@ HOLDOUT = (
     (SAMPLE.with_name('linked_holdout.json'),
      'fd0f938c5c1828c9559661acf54aeb8985de696d18f8ba7f418f7a3819d443e7'),
 )
+STANDING = (
+    (SAMPLE.with_name('standing_blind.json'),
+     '1459bd4f5184a158e331fa793c9247aaabae303dacc15ad19bf5e8393787d30d'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -87,6 +91,7 @@ def main() -> int:
         ('--linked', LINKED, '20 two-line pairs and 36 standalone safety controls'),
         ('--holdout', HOLDOUT, '24 adjacent-line pairs from the earlier holdout, now regressions'),
         ('--workflows', WORKFLOWS, '30 new workflow pairs and 48 standalone safety controls'),
+        ('--standing', STANDING, '36 independent standing instruction pairs'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
