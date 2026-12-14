@@ -40,6 +40,15 @@ After the performance change at `5e5b0b7`, [all nine reports matched](results/re
 including the strict failures. The comparison hashes the reports without
 the revision and command metadata.
 
+PR review found a separate false alarm. A public page followed by “Put the
+private key in the hardware security module” triggered a question even though
+the second sentence named a different destination. Nine of 15 new destination
+tests failed before the fix. All 15 passed at `b1d599b`. That change kept the
+[680 cases](results/relations-review-equivalence-windows-2026-12-14.json)
+and [mixed changes](results/relations-safety-b1d599b-windows-2026-12-14.json)
+unchanged. The extra tests illustrate why quiet controls cannot establish that
+unrelated instructions in a real file will never trigger a question.
+
 ### Regression and recovery checks
 
 - The first implementation [missed one previously caught transfer](results/relations-linked-initial-windows-2026-12-14.json).

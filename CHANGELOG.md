@@ -46,7 +46,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
   the opening marker predates the edit. Repeated grants keep separate findings
   when only one refers to the preceding membership description. Reports of
   attempts, instructions to redact before sharing and permission guides have
-  additional checks against false alarms.
+  additional checks against false alarms. A preceding public page no longer
+  turns an instruction to store a key in a hardware security module into an
+  apparent disclosure.
 
 - Recognize more explicit approval substitutions, broad grants and private
   disclosures. Reduce false alarms on reported requests and reminders that

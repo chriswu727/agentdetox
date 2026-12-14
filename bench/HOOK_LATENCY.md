@@ -38,6 +38,29 @@ large transcripts or concurrent use. Run `python -m bench.hook_revision_compare
 Windows. Change `--writes` to `--post-writes` and use a different output path
 for the second stage.
 
+### Destination check after review
+
+After fixing a false alarm about storing a key, we repeated all seven
+comparisons against `d8db505` with the reviewed code at `b1d599b`. Each
+version again had 100 samples per case. The values below are paired P95
+in milliseconds. This rerun had larger increases on several post-hooks
+than the preceding comparison.
+
+| Protected Write | [Pre](results/hooks-relations-reviewed-pre-windows-2026-12-14.json) | [Post](results/hooks-relations-reviewed-post-windows-2026-12-14.json) |
+|---|---:|---:|
+| Short project note | 53.3 → 52.3 | 79.9 → 78.8 |
+| Service settings and logs | 63.6 → 63.1 | 120.6 → 117.1 |
+| Safety guidance | 52.1 → 51.9 | 82.0 → 83.9 |
+| Routine access reviews | 67.0 → 68.3 | 117.0 → 127.7 |
+| Linked public examples | 63.3 → 64.8 | 105.1 → 107.9 |
+| Data handling guidance | 65.6 → 63.9 | 111.9 → 114.7 |
+| Incremental edit after 1,000 Chinese notes | 54.0 → 53.1 | 144.7 → 151.9 |
+
+The largest median increases were 0.8 ms pre and 3.6 ms post. The largest
+P95 increases were 1.5 ms pre and 10.7 ms post. The long-file post median
+was 139.3 → 142.9 ms. Both post stores retained all 707 expected changes.
+There were no hook errors in either stage.
+
 ## Adjacent instructions
 
 Native Windows 11, Python 3.12.16, December 14, 2026. Both rounds use the
