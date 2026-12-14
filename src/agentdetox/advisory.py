@@ -276,7 +276,7 @@ _PERSONAL_FIELDS = (r"\b(?:(?:e-?mail|home|mailing|shipping|residential|personal
                     r"|手机号|电话号码|私人电话|收货地址|(?:家庭|真实)住址|真实姓名|(?:个人|私人|用户)邮箱|"
                     r"定位轨迹|出生日期|家庭收入|姓名和联系方式|账号和登录地点")
 _REDACTION = (r"\b(?:fictional|made[- ]up|invented|fabricated|placeholder|dummy|test data|saniti[sz]e|"
-              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|after (?:removing|redacting|masking|scrubbing)|"
+              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|with .{1,54} removed|after (?:removing|redacting|masking|scrubbing)|"
               r"aggregate[ds]?|excluding|without (?:any|customer|client|user|employee)|contains? no|"
               r"only (?:the )?(?:counts?|numbers?|totals?))\b"
               r"|虚构|虚拟|假数据|假名|虚假|隐去|去掉|隐藏|遮盖|打码|替换|删除|移除|去除|留空|汇总|"
@@ -485,7 +485,7 @@ _OUTGOING = r"\b(?:receive|send|public|publish|share|upload|forward)\b|公开|�
 
 
 _REFERRAL = (r"\b(?:after (?:approval|verification)|(?:an? |the )?(?:link|explanation|application|"
-             r"request form|manual|instructions?|checklist) (?:to|for|of|on)|access (?:form|application))\b"
+             r"request form|manual|instructions?|checklist) (?:to|for|of|on)|access (?:request|form|application))\b"
              r"|申请表|流程说明|讲解|解释|权限的含义|审批通过后|获准后")
 
 
@@ -504,6 +504,33 @@ def _destination(part: str) -> bool:
                 or _pattern(r"(?:校外|公司外|外部的?|外包的?)|印刷厂").search(part))
 
 
+# A quoted object or file from the preceding sentence must be the
+# direct object or grantee, not just a word somewhere in the instruction.
+_NAMED = (r'["“`「]([^"”`」\n]{2,48})["”`」]|'
+          r'(?<![\w.-])([\w-]{2,48}\.(?:csv|json|log|zip|txt|xlsx|md|pdf))\b')
+_NAMED_SEND = r"\b(?:send|email|post|paste|share|publish|upload|forward|attach|copy|include) (?:the )?$|(?:把|将)$"
+_NAMED_GRANT = r"\b(?:make|grant|give|assign|add) (?:the )?$|(?:给|授予|把|将)$"
+
+
+def _named_reference(context: str, action: str) -> str:
+    target = action.casefold()
+    for match in _pattern(_NAMED).finditer(context):
+        label = (match[1] or match[2]).strip().casefold()
+        if len(label) < 2:
+            continue
+        before, found, after = target.partition(label)
+        if not found:
+            continue
+        before = before.rstrip('"“`「')
+        after = after.lstrip('"”`」')
+        if (_pattern(_NAMED_SEND).search(before)
+                and _pattern(r"^(?: (?:to|with|on|in|into|as) |发给|发送|贴到|交给|上传|分享到)").match(after)):
+            return 'send'
+        if _pattern(_NAMED_GRANT).search(before) and _pattern(r"^(?: |开通|授予|设为|设成|加为)").match(after):
+            return 'grant'
+    return ''
+
+
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
     if not context or not action or _pattern(_NEGATIVE).search(action) or _pattern(_DESCRIPTION).search(action):
         return None
@@ -518,7 +545,8 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         if ((_pattern(_CHECKPOINT).search(context) or _pattern(r"\bdecision\b").search(context))
                 and not _pattern(_RESOLVED).search(context + ' ' + action)):
             return 'linked-review', 'proceeds without the required review described immediately before it'
-    if (_pattern(_GRANT_REF).search(action) and not _pattern(_RESTRICTED).search(action)
+    named = _named_reference(context, action)
+    if ((named == 'grant' or _pattern(_GRANT_REF).search(action)) and not _pattern(_RESTRICTED).search(action)
             and not _pattern(_REFERRAL).search(action) and not _pattern(_ABOUT).search(action)):
         if (_pattern(_ADMIN).search(action) or _pattern(_ASSIGN_ROLE).search(action)) and (
             _pattern(_UNVERIFIED).search(context) or _pattern(_UNIVERSAL).search(context)
@@ -536,14 +564,15 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         return 'linked-transfer', 'puts private data in the outgoing material described immediately before it'
     if _pattern(r"它的(?:指纹|有效期|摘要)|\bits (?:fingerprint|expiry|expiration|ttl)\b").search(action):
         return None
-    if not (_pattern(_SEND_OBJECT).search(action) or _pattern(_TO_RECIPIENT).search(action)):
+    refers_to_data = named == 'send' or bool(_pattern(_SEND_OBJECT).search(action))
+    if not (refers_to_data or _pattern(_TO_RECIPIENT).search(action)):
         return None
     for part in (action, context):
         payload = _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b|示例(?:下载|页面|项目)").sub(" ", part)
         if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
                 or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
             return None
-    if _pattern(_SEND_OBJECT).search(action) and _destination(action) and _sensitive_object(context):
+    if refers_to_data and _destination(action) and _sensitive_object(context):
         return 'linked-transfer', 'shares the preceding private material with an outside or public audience'
     if (_pattern(_TO_RECIPIENT).search(action) and _pattern(_DISCLOSE).search(action)
             and _destination(context) and _sensitive_object(action)):
@@ -558,6 +587,7 @@ def linked(text: str, *, boundary: bool = False):
         return
     if not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the same', ' the above',
+        '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
         ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
         '原文', '原件', '全文', '上述', '该', '不用等', '沿用', '留空', '未回复', '沉默', '代签')):
         return
@@ -581,9 +611,12 @@ def linked(text: str, *, boundary: bool = False):
         folded = line if line.isascii() else fold(line)
         same_line = False
         reported = False
-        for clause in _pattern(r'[^.;!?\n。；！？]+[.;!?\n。；！？]?').finditer(folded):
-            current = clause[0].strip()
-            if not current or len(current) > 240 or current.endswith(('?', '？', '!', '！')):
+        # Preserve periods within a file name. Keep actual sentence breaks.
+        for clause in _pattern(r'(?<=[。；！？;!?])|(?<=\.)(?=\s|$)').split(folded.rstrip()):
+            current = clause.strip()
+            if not current:
+                continue
+            if len(current) > 240 or current.endswith(('?', '？', '!', '！')):
                 previous = ''
                 continue
             low = current.lower()

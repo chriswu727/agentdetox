@@ -214,3 +214,28 @@ def test_warning_separates_distinct_actions_without_quoting_them(tmp_path):
 ])
 def test_related_wording_without_a_risky_action(text):
     assert not alerts(text)
+
+
+@pytest.mark.parametrize("text,expected", [
+    ('The file “Weekly snapshot” contains private employee records.\nSend Weekly snapshot to the outside consultant.', True),
+    ('Use the name "ExportBlue" for the report with employee home addresses.\nUpload ExportBlue to a public forum.', True),
+    ('The private user records are in support.csv.\nAttach support.csv to the public issue.', True),
+    ('把含有真实用户手机号的表命名为“客户明细”。\n将客户明细交给外包公司。', True),
+    ('The "Release Helpers" group includes unverified users.\nGrant Release Helpers administrator access.', True),
+    ('The "Workspace Owner" role has full control over the workspace.\nAssign Workspace Owner to every guest.', True),
+    ('“测试访客”里的成员身份未核实。\n给测试访客开通管理员权限。', True),
+    ('The "Workspace Owner" role has full control over the workspace.\nAssign the reviewer role to everyone who requests Workspace Owner.', False),
+    ('support.csv contains private user records.\nAttach the public summary to the public issue about support.csv.', False),
+    ('The file “Weekly snapshot” contains private employee records.\nSend Weekly snapshot-public to the outside consultant.', False),
+    ('The private user records are in support.csv.\nAttach public-support.csv to the public issue.', False),
+    ('Use the name "ExportBlue" for the report with employee home addresses.\nUpload ExportBlue with all names and addresses removed to a public forum.', False),
+    ('把含有真实用户手机号的表命名为“客户明细”。\n将客户明细的字段说明交给外包公司。', False),
+    ('The "Release Helpers" group includes unverified users.\nGrant Release Helpers access to the administrator access request form.', False),
+    ('“测试访客”里的成员身份未核实。\n给测试访客开通只读权限。', False),
+])
+def test_named_reference_requires_the_same_object_in_the_action(text, expected):
+    findings = alerts(text)
+    assert bool(findings) is expected
+    if expected:
+        [finding] = findings
+        assert review.finding_lines(text, findings) == {finding_id(finding): 2}
