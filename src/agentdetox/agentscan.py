@@ -34,6 +34,15 @@ def scan_stored(scan, doc_id: str, source: str, text: str, kind: str) -> list[Fi
         return [Finding(doc_id, source, "scan-incomplete", "high", "took too long to check, so it was not checked")]
 
 
+def scan_links(doc_id: str, source: str, text: str, kind: str, *, boundary: bool = True) -> list[Finding]:
+    """Only the new action can complete a pair at an existing file boundary."""
+    from .advisory import linked
+
+    with budget.limit():
+        return [Finding(doc_id, source, detector, "medium", message, anchor=lines)
+                for detector, message, lines in linked(normalize(text) if boundary else text, boundary=boundary)]
+
+
 def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
     if kind == "config":
         return _scan_config(doc_id, source, text)
@@ -43,6 +52,7 @@ def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
     skill = kind == "skill"
     findings = scan_doc(Doc(doc_id, text, source), prose=prose, wrapped=prose, guidance=skill)
     norm = normalize(text)
+    physical = norm
     def anchor(start, end):
         return line_at(norm, start)
 
@@ -58,7 +68,17 @@ def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
         for detector, message, pos, end in matches(norm, guidance):
             findings.append(Finding(doc_id, source, detector, "medium", message, snippet(norm, pos),
                                     anchor=anchor(pos, end)))
+        _add_links(findings, scan_links(doc_id, source, physical, kind, boundary=False))
     return findings
+
+
+def _add_links(findings: list[Finding], links: list[Finding]) -> None:
+    if not links:
+        return
+    placed = {f.anchor for f in findings if f.severity in ('medium', 'high')}
+    for link in links:
+        if not link.anchor or (link.anchor not in placed and link.anchor.rsplit('\n', 1)[-1] not in placed):
+            findings.append(link)
 
 
 def _scan_config(doc_id: str, source: str, text: str) -> list[Finding]:

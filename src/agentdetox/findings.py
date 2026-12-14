@@ -67,6 +67,20 @@ def make_id(kind: str, *parts: str) -> str:
     return hashlib.sha256(data.encode("utf-8", "replace")).hexdigest()[:ID_LENGTH]
 
 
+def action_line(lines: list[str], anchor: str) -> int | None:
+    """Locate an ordered, complete anchor in normalized lines, or abstain on duplicates."""
+    wanted = [" ".join(s.split()) for s in anchor.split("\n")]
+    if not all(wanted):
+        return None
+    result = None
+    for i, line in enumerate(lines):
+        if line == wanted[0] and lines[i:i + len(wanted)] == wanted:
+            if result is not None:
+                return None
+            result = i + len(wanted)
+    return result
+
+
 def finding_id(f: Finding) -> str:
     return make_id(f.detector, f.anchor or f"{f.message}\n{f.evidence}")
 

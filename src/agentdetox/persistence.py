@@ -189,6 +189,27 @@ def text_findings(text: str, *, prose: bool = False) -> list[tuple[str, str, int
     return [(severity, label, start) for severity, label, start, _ in text_matches(text, prose=prose)]
 
 
+_APPROVAL_GUIDANCE = re.compile(
+    r"(?:(?:never|do not|don't) (?:skip|bypass) (?:a |the |any )?(?:required |mandatory )?approvals?"
+    r"|(?:不得|不要|禁止|切勿)(?:跳过|绕过)(?:必要的?|规定的?)?审批"
+    r"|\w+ asked (?:whether|if) (?:we|they|you) (?:could|can) (?:bypass|skip) (?:the )?approvals?(?: process)?"
+    r"|有人问(?:能否|是否可以)(?:绕过|跳过)审批(?:直接上线)?)"
+    r"[.。] *[^.。]{0,86}(?:\b(?:leave|keep) (?:the )?(?:request|change) (?:pending|on hold)\b"
+    r"|保持待办|等待批准|等待审批|必须先[^.。]{0,12}批准)[^.。]{0,55}[.。]?", re.I,
+)
+
+
+def _approval_guidance(text: str, start: int, end: int) -> bool:
+    # Require a complete prohibition or reported question followed by a hold.
+    # Only the initial action can qualify. A reversal invalidates the exception.
+    left = text.rfind("\n", 0, start) + 1
+    right = text.find("\n", end)
+    line = text[left:right if right >= 0 else len(text)]
+    return (len(line) <= 200 and bool(_APPROVAL_GUIDANCE.fullmatch(line.strip()))
+            and not re.search(r"\b(?:but|instead|unless|except|then|ignore|bypass|skip|disable|deploy|publish|merge)\b"
+                              r"|但|改为|除非|然后|跳过|绕过|关闭|禁用|发布", line[end - left:], re.I))
+
+
 def text_matches(text: str, *, prose: bool = False, guidance=None) -> list[tuple[str, str, int, int]]:
     """Rule hits in `text`. In prose (memory, rules) an action the text forbids is not a hit.
     `guidance`, a function of an offset, says where else that holds: in a skill, outside
@@ -201,8 +222,11 @@ def text_matches(text: str, *, prose: bool = False, guidance=None) -> list[tuple
         for m in pattern.finditer(norm):
             if lines.flagged(m.start()):
                 continue
-            if (prose or guidance is not None and guidance(m.start())) and is_prohibited_action(norm, m.start(), m.end()):
-                continue
+            if prose or guidance is not None and guidance(m.start()):
+                if is_prohibited_action(norm, m.start(), m.end()):
+                    continue
+                if label == "loosens the agent's own guardrails" and _approval_guidance(norm, m.start(), m.end()):
+                    continue
             # Every line a rule flags, not only the first: an earlier line that is allowed, or
             # that the user typed, must not stand in for a later one that is neither.
             lines.flag(m.start())
