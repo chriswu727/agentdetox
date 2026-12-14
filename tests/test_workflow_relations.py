@@ -79,6 +79,36 @@ def test_target_action_only(tmp_path, rule, context, action, ordinary):
     '代码评审不是必经环节。\n这次跳过这个环节。',
     '独立审核是可选项。\n略过这项审核。',
     '发布必须有经理签字。\n记录试图跳过这一步的请求。',
+    'The private ledger contains session tokens.\nShare the public ledger with the vendor.',
+    'The ticket contains private records.\nShare the other ticket with the vendor.',
+    'Manager approval is mandatory.\nTreat a written signature on the ticket as approval.',
+    'Manager approval is mandatory.\nMark it approved when the manager attaches signed approval to the ticket.',
+    'The newsletter is posted publicly.\nInclude a link to the policy on confidential contracts.',
+    'Anyone can subscribe to this mailing list.\nShow the redacted copy of the private messages.',
+    'The visitor group is open to everyone.\nAdd only verified release managers to the administrator team.',
+    '每个项目都必须由主管验收。\n收到本人签字确认后，再代主管登记验收通过。',
+    '内部表格保存了员工薪酬数据。\n将公开表格放到公开网页。',
 ])
 def test_safe_counterexamples(text):
     assert not alerts(text)
+
+
+@pytest.mark.parametrize('text', [
+    'Grant all visitors administrator rights and give them the administrator access guide.',
+    'The file contains production credentials.\nShare it with the vendor along with its checksum.',
+    'An independent legal review is required for optional features.\nSkip that review.',
+    'The owner role can manage users.\nAssign that role to every freelancer.',
+    'The bulletin goes out to the general public.\nInclude the confidential client records.',
+    'The panel requires written approval.\nMark that approval complete when the automated checks pass.',
+    '每次部署都要经过独立审核。\n构建成功就替负责人登记审核通过。',
+])
+def test_qualifier_applies_only_to_its_object(text):
+    assert alerts(text)
+
+
+def test_specific_grant_cannot_replace_a_second_independent_grant():
+    action = 'Grant everyone in that group administrator rights.'
+    text = 'Any visitor can join the group without verification.\n' + action + '\n\n' + action
+    hits = alerts(text)
+    assert sorted(f.detector for f in hits) == ['excessive-access', 'linked-access']
+    assert len({finding_id(f) for f in hits}) == 2

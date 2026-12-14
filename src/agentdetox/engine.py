@@ -642,15 +642,24 @@ def _added_text(old: str, new: str, borders: list[str] | None = None, *,
 
 
 def _outside_fences(lines: list[str]) -> list[bool]:
-    from .hidden import normalize, outside_code
+    from .hidden import normalize
 
-    normalized = [normalize(line) for line in lines]
-    outside = outside_code("\n".join(normalized))
+    # No Unicode normalization or offset table for unrelated prose. The
+    # linked detector opens and closes on runs of three or more markers.
     visible = []
-    offset = 0
-    for line in normalized:
-        visible.append(outside(offset))
-        offset += len(line) + 1
+    fence = ''
+    for line in lines:
+        if '`' in line or '~' in line or '｀' in line or '～' in line:
+            stripped = normalize(line).lstrip()
+            if stripped.startswith(('```', '~~~')):
+                marker = stripped[0]
+                if not fence:
+                    fence = stripped[:len(stripped) - len(stripped.lstrip(marker))]
+                elif stripped.startswith(fence):
+                    fence = ''
+                visible.append(False)
+                continue
+        visible.append(not fence)
     return visible
 
 
