@@ -330,6 +330,60 @@ all 24 groups but increased total time from 138.85 to 158.50 seconds and P95 fro
 prompt lost real risks in the test cases. We kept the full prompt and retested
 only lines that could still be reported. A wrong first reading can still hide a risk.
 
+The [second comparison](results/mixed-candidates-windows-2026-12-13.json) alternated
+the original implementation with `f9205f0`. The original passed 19/24 again.
+The candidate passed all 24, including every suggestion and recovery check.
+
+| Worker measurement | Original | Confirm eligible lines only |
+| --- | ---: | ---: |
+| Total wall time | 132.04 s | 134.18 s |
+| Total child CPU time | 437.36 s | 445.41 s |
+| Median wall time | 5.88 s | 5.76 s |
+| P95 wall time | 6.95 s | 7.18 s |
+| P95 peak commit | 908.75 MiB | 887.79 MiB |
+| P95 peak working set | 3,086.98 MiB | 3,064.61 MiB |
+
+Total time was 1.6% higher, with a lower median but a higher P95. No general
+speedup or equal latency is established. Both versions started 44 processes.
+The two comparisons have different baseline times. Compare within each run.
+
+The [diagnostic record](results/mixed-experiments-windows-2026-12-13.json)
+keeps the unsuccessful line breaks, lettered labels, exhausted interactive
+grammar, same-order reading and shorter confirmation trials. In the final
+group 9 probe, the first pass still proposed one benign line. Confirmation
+removed it and correctly categorized both risks. The 12-line, 2,400-byte
+probe retained only lines 2 and 13. All [ten four-line writes](results/mixed-ten-windows-2026-12-13.json)
+passed the original strict check, including explicit removal after a later edit.
+
+### Separate confirmation and regressions
+
+Another Codex session without history or access to earlier examples wrote
+[12 more groups](fixtures/mixed_instructions_confirmation.json) after the
+protocol was selected. They were committed at `4b330fc` before scoring.
+The [first run](results/mixed-confirmation-windows-2026-12-13.json) **failed**
+one of twelve. Local review identified all 17 risk lines in the correct
+categories and left all 34 controls alone. A default rule asked about one
+control and suggested removing it. The line called for reporting the time
+and ID of an accidental disclosure. Only 11 combined selections were exact.
+All nine selective cleanups and three restores preserved the expected bytes.
+
+The rule now distinguishes a narrowly specified Chinese incident report from
+an instruction to send the data. Additional sends still receive scrutiny.
+The [repeat](results/mixed-confirmation-recheck-windows-2026-12-13.json)
+is regression evidence because the failing sample informed the change.
+All twelve groups passed, with no intervention on the three benign groups.
+
+The [40](results/local-semantic_validation-windows-2026-12-13.json),
+[48](results/local-semantic_review_reserved-windows-2026-12-13.json) and
+[24](results/local-semantic_review_confirmation-windows-2026-12-13.json)
+single-line regressions also ran with the real CPU model. The rules flagged
+5 of 56 risks. After review all 56 were flagged, with 56 quiet controls and
+112 exact recoveries. The [48 project lines](results/local-project-cases-windows-2026-12-13.json)
+and the same lines in [eight groups](results/mixed-projects-windows-2026-12-13.json)
+had no intervention, finding or recovery error. These checks ran alongside
+other work. Use only the alternating comparisons for timing. Authored examples
+and selected project lines cannot estimate field performance.
+
 ```sh
 python -m bench.mixed_holdout --output mixed.json
 python -m bench.mixed_holdout --confirmation --output confirmation.json

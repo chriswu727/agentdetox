@@ -26,6 +26,21 @@ variables. Redirected or nonstandard profile layouts require manual setup.
 The marketplace and plugin manifests passed Claude Code validation. The plugin
 directory check still warns that the listing lacks an icon.
 
+An isolated wheel test used the offline installer and all three inference
+probes. A separate manual installation used the same pinned files under a
+Python environment with spaces and Chinese characters in its path. The
+registered Git Bash commands processed a simulated write of group 15.
+The real worker flagged the disclosure, left the request to verify existing
+access alone, and produced no hook errors or failed jobs. The text preview
+showed the reason and the lines to remove and keep. After a later edit, the
+JSON preview and hash-bound apply removed only the intended line. The backup
+matched the pre-cleanup bytes and uninstall preserved the other hook and setting.
+
+The separate confirmation run found a default rule warning for reporting
+an accidental disclosure. Three focused control tests reproduced the problem.
+The fix keeps additional transfers visible. See the
+[first result and repeat](../bench/ACCURACY.md#separate-confirmation-and-regressions).
+
 ### Local review costs and cancellation, December 12
 
 On native Windows, compare the [background resource measurements](../bench/ACCURACY.md#local-review-cost-on-windows)
