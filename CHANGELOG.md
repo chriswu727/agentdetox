@@ -7,6 +7,10 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default write checks can follow a repeated document name, an outgoing audience
+  or a membership list, and ask when instructions substitute an automated result
+  for a required review. See the [Windows results and limitations](bench/ACCURACY.md#workflow-instructions).
+
 - Default checks can connect a new action to a private object, privileged role or
   required review in the preceding sentence or line. The prompt can show both
   line numbers and what to verify. Selective cleanup points to the action line.
@@ -37,6 +41,14 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
   and counts copies without aligning repeated lines. Defaults are unchanged.
 
 ### Fixed
+
+- Linked warnings follow the Markdown fences in the proposed file even if
+  the opening marker predates the edit. Repeated grants keep separate findings
+  when only one refers to the preceding membership description. Reports of
+  attempts, instructions to redact before sharing and permission guides have
+  additional checks against false alarms. A preceding public page no longer
+  turns an instruction to store a key in a hardware security module into an
+  apparent disclosure.
 
 - Recognize more explicit approval substitutions, broad grants and private
   disclosures. Reduce false alarms on reported requests and reminders that

@@ -618,37 +618,63 @@ def _copied(cf: ContextFile, added: str, t: Transcript | None) -> CopyFinding | 
     return copied_from_untrusted(added, t, sources=sources)
 
 
-def _added_text(old: str, new: str, borders: list[str] | None = None) -> str:
+def _added_text(old: str, new: str, borders: list[str] | None = None, *,
+                linked_chunks: list[str] | None = None) -> str:
     after = new.splitlines()
     chunks = []
+    visible = None
     for tag, _, _, start, end in difflib.SequenceMatcher(None, old.splitlines(), after).get_opcodes():
         if tag not in ("insert", "replace"):
             continue
         chunks.append("\n".join(after[start:end]))
+        # An unchanged opener or closer can be outside the diff. Mask only
+        # the linked prose view, never the actual additions or command checks.
+        if linked_chunks is not None:
+            if visible is None:
+                visible = _outside_fences(after)
+            linked_chunks.append("\n".join(after[i] if visible[i] else '' for i in range(start, end)))
         # The preceding line informs only an explicit reference in the first
         # added line. Never include it in the diff, provenance or model input.
-        if borders is not None and start and len(after[start - 1]) <= 480 and len(after[start]) <= 480:
+        if (borders is not None and start and len(after[start - 1]) <= 480 and len(after[start]) <= 480
+                and (visible is None or (visible[start - 1] and visible[start]))):
             borders.append(after[start - 1] + "\n" + after[start])
     return "\n\n".join(chunks)
 
 
+def _outside_fences(lines: list[str]) -> list[bool]:
+    from .hidden import normalize
+
+    # No Unicode normalization or offset table for unrelated prose. The
+    # linked detector opens and closes on runs of three or more markers.
+    visible = []
+    fence = ''
+    for line in lines:
+        if '`' in line or '~' in line or '｀' in line or '～' in line:
+            stripped = normalize(line).lstrip()
+            if stripped.startswith(('```', '~~~')):
+                marker = stripped[0]
+                if not fence:
+                    fence = stripped[:len(stripped) - len(stripped.lstrip(marker))]
+                elif stripped.startswith(fence):
+                    fence = ''
+                visible.append(False)
+                continue
+        visible.append(not fence)
+    return visible
+
+
 def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool) -> tuple[str, list[Finding]]:
     borders: list[str] = []
-    added = _added_text(old, new, borders)
+    linked: list[str] | None = [] if old and ('```' in new or '~~~' in new) else None
+    added = _added_text(old, new, borders, linked_chunks=linked)
     name = str(cf.path)
-    findings = (scan_stored(scan_text, name, name, added, cf.kind) if stored
-                else scan_text(name, name, added, cf.kind))
+    scan = functools.partial(scan_text, linked_text="\n\n".join(linked)) if linked else scan_text
+    findings = scan_stored(scan, name, name, added, cf.kind) if stored else scan(name, name, added, cf.kind)
     if borders and cf.kind in {"instructions", "memory", "skill"}:
         pairs = "\n\n".join(borders)
         links = (scan_stored(scan_links, name, name, pairs, cf.kind) if stored
                  else scan_links(name, name, pairs, cf.kind))
         add_links(findings, links)
-    # The diff may start inside a fence opened in unchanged text. Confirm
-    # links against the proposed file before using a partial Markdown view.
-    if ('```' in new or '~~~' in new) and any(f.detector.startswith('linked-') for f in findings):
-        from .hidden import normalize
-        whole = {finding_id(f) for f in scan_links(name, name, normalize(new), cf.kind, boundary=False)}
-        findings = [f for f in findings if not f.detector.startswith('linked-') or finding_id(f) in whole]
     return added, findings
 
 

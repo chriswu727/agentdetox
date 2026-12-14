@@ -296,6 +296,13 @@ proposed action line and its context line when both can be uniquely located.
 Check the intended recipient and the data they may receive. If you did not
 intend to share those credentials, reject the write.
 
+The earlier sentence can establish who can join a group, which document
+contains private data, where a bulletin goes or who must approve a change.
+For example, a project might say “Every migration requires the owner's written approval.”
+A new instruction to count a successful build as that approval can warrant a
+question. Check whether the named reviewer actually approved this migration.
+An automated test result and a reviewer's decision answer different questions.
+
 If the write went ahead, run `agentdetox review` to get its change ID. For a
 change such as `C7`, use `agentdetox clean C7` to see the added lines.
 The proposed removal for a linked finding is the action. Its supporting line
@@ -307,7 +314,9 @@ These checks use short spans of English or Chinese. They can follow some
 explicit references to a recipient, a role, a check, a quoted name or a file.
 They can miss unfamiliar expressions, actions separated from their context,
 or an old action made risky by editing only its context. They may misread
-quotations and policies. See [the results and misses](../bench/ACCURACY.md#adjacent-instructions).
+quotations and policies. A grant of full control can prompt even when the text
+describes the recipients as approved owners. The checker cannot verify that
+claim. See [the results and misses](../bench/ACCURACY.md#workflow-instructions).
 
 When asked to summarize, an agent may turn an estimate into a hard requirement. For a narrow
 class of English deployment limits that explicitly rule out smaller machines, the write check

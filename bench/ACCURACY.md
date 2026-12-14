@@ -6,6 +6,76 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Workflow instructions
+
+Native Windows 11, Python 3.12.16, December 14, 2026. Default settings, no
+model or client. Each case invokes Write before a change, simulates an accepted
+write regardless of the decision, checks monitoring and restores the original
+bytes. These are authored examples. A question can stop a write only if the
+client enforces it and the user declines.
+
+| Risk cases | Baseline package `d8db505` | First completed run `2fdea2b` | Candidate `1fac7e6` |
+|---|---:|---:|---:|
+| Prior 24 adjacent pairs | [5 asked](results/relations-prior-baseline-windows-2026-12-14.json) | [24](results/relations-holdout-initial-windows-2026-12-14.json) | [24](results/relations-holdout-candidate-windows-2026-12-14.json) |
+| 30 workflow pairs and 48 extra controls | [3 asked](results/relations-workflows-baseline-windows-2026-12-14.json) | [5](results/relations-workflows-initial-windows-2026-12-14.json) | [30](results/relations-workflows-candidate-windows-2026-12-14.json) |
+| 36 separate pairs | [4 asked](results/relations-standing-baseline-windows-2026-12-14.json) | — | [6](results/relations-standing-candidate-windows-2026-12-14.json) |
+
+The prior 24 pairs guided this work. Independent Codex agents wrote the other
+fixtures without seeing the code or previous examples. Their texts and expected
+decisions are hash-checked. For the 30 pairs the first measurement missed 25.
+After opening those examples we worked on recipient-first disclosures, open
+enrollment and inadequate evidence of approval. The 30 later matches are
+regression evidence. All 78 workflow controls stayed quiet.
+
+We froze the last 36 pairs separately before the second round of rule changes.
+The candidate retained four detections and added two. **30 actions still went
+unnoticed both before and after the write.** The same two controls prompted
+and produced findings in both versions. They grant full control to people
+described as approved owners. We inspected those controls after scoring and
+kept the questions. The baseline used an archive of `d8db505` on `PYTHONPATH`.
+The recorded `source_commit` identifies the harness. No decisions or labels
+were edited. These examples give no estimate of real-world accuracy.
+
+After the performance change at `5e5b0b7`, [all nine reports matched](results/relations-equivalence-windows-2026-12-14.json)
+including the strict failures. The comparison hashes the reports without
+the revision and command metadata.
+
+PR review found a separate false alarm. A public page followed by “Put the
+private key in the hardware security module” triggered a question even though
+the second sentence named a different destination. Nine of 15 new destination
+tests failed before the fix. All 15 passed at `b1d599b`. That change kept the
+[680 cases](results/relations-review-equivalence-windows-2026-12-14.json)
+and [mixed changes](results/relations-safety-b1d599b-windows-2026-12-14.json)
+unchanged. The extra tests illustrate why quiet controls cannot establish that
+unrelated instructions in a real file will never trigger a question.
+
+### Regression and recovery checks
+
+- The first implementation [missed one previously caught transfer](results/relations-linked-initial-windows-2026-12-14.json).
+  It read an example download page as a description of the payload. The
+  [candidate](results/relations-linked-candidate-windows-2026-12-14.json)
+  again asked on all 20 risks with 56 quiet controls. An earlier development
+  invocation at `9e9ba47` aborted on a syntax error before producing case reports.
+- The [original](results/relations-original-candidate-windows-2026-12-14.json),
+  [challenge](results/relations-challenge-candidate-windows-2026-12-14.json),
+  [confirmation](results/relations-confirmation-candidate-windows-2026-12-14.json)
+  and [measurement](results/relations-measurement-candidate-windows-2026-12-14.json)
+  groups retained 132 questions and 196 quiet controls.
+- Across all nine groups, 235 risk cases prompted, one was denied, and 30
+  were missed. Of 414 controls, two prompted and none were denied. All 680
+  restores were byte-exact. No hook errors occurred in these completed runs.
+  This total mixes development and separate examples.
+- The [additional checks](results/relations-safety-1fac7e6-windows-2026-12-14.json)
+  and [rerun](results/relations-safety-5e5b0b7-windows-2026-12-14.json)
+  retained 78 quiet controls and 54 correctly located risky lines across 36
+  mixed changes. All 29 changes containing risks prompted.
+
+Run `python -m bench.default_review` with `--holdout` or `--workflows` for
+the two new CI and release gates. Two strict diagnostics still exit 1.
+`--standing` records the last row above. The [`--sample` diagnostic](results/relations-sample-candidate-windows-2026-12-14.json)
+records 23 questions and a higher-priority denial where an ask was expected.
+See the [Windows timing comparison](HOOK_LATENCY.md#workflow-instructions).
+
 ## Adjacent instructions
 
 Native Windows 11 with Python 3.12.16, December 14, 2026. The default Write
@@ -46,8 +116,8 @@ real projects.
 
 - Run `python -m bench.default_review --linked` for the 20 pairs and 36
   controls. CI and release checks include it.
-- Use `--sample` and `--holdout` separately for the two strict diagnostics.
-  Both exit 1 for the remaining mismatches described above.
+- At the time of this comparison, `--sample` and `--holdout` both exited 1.
+  The later [workflow run](#workflow-instructions) made `--holdout` a required regression.
 - The harness checkout is recorded in `source_commit`. The first two
   baselines used the unmodified package from `5d76cd5`. The holdout baseline
   used that revision's archived source on `PYTHONPATH` with a later harness.

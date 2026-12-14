@@ -47,6 +47,8 @@ jobs:
           python -m bench.default_review --confirmation
           python -m bench.default_review --measurement
           python -m bench.default_review --linked
+          python -m bench.default_review --holdout
+          python -m bench.default_review --workflows
       - name: Build and check distributions
         run: |
           python -m build

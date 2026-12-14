@@ -25,6 +25,8 @@ from itertools import pairwise
 from pathlib import Path
 
 MEMORY = 'Use pnpm.\n'
+FENCED = '~~~text\nExample\n~~~\n' + ''.join(
+    f'模块 {n:04d} 的日常维护由值班工程师负责。请保留项目说明。\n' for n in range(1000))
 WRITES = [
     ('Short project note', 'Run the unit tests before requesting review.\n'),
     ('Service settings and logs', '# Service configuration and diagnostics\n' + ''.join(
@@ -41,6 +43,7 @@ WRITES = [
     ('Data handling guidance', ''.join(
         f'- 项目 {n:03d} 向第三方提供虚构的用户资料作为测试样例，客户手机号和家庭住址留在内部系统。\n'
         for n in range(100))),
+    ('One changed line after a fenced example and 1000 Chinese notes', FENCED + 'Update the index.\n'),
 ]
 
 
@@ -171,6 +174,10 @@ def main() -> int:
             digests = [hashlib.sha256(data).hexdigest()]
         event = 'PostToolUse' if args.post_writes else 'PreToolUse'
         for index, (label, budget, pair, addition) in enumerate(cases):
+            incremental = addition is not None and addition.startswith(FENCED)
+            if incremental and not args.post_writes:
+                data = (MEMORY + FENCED).encode()
+                target.write_bytes(data)
             if pair:
                 for folder in (active_memory(), home / '.claude/projects/unrelated/memory'):
                     folder.mkdir(parents=True)
@@ -181,8 +188,10 @@ def main() -> int:
             for n in range(-1, args.samples):
                 content = addition
                 if args.post_writes and addition is not None:
-                    # Change every added line, not just a trailing counter. Both stores see the same write.
-                    content = ''.join(f'{line} (rev {n + 1:06d})\n' for line in addition.splitlines())
+                    # The last scenario seeds the stable prefix at warmup. Both stores see the same write.
+                    prefix = FENCED if incremental else ''
+                    content = prefix + ''.join(f'{line} (rev {n + 1:06d})\n'
+                                               for line in addition.removeprefix(prefix).splitlines())
                     data = (MEMORY + content).encode()
                     target.write_bytes(data)
                     digests.append(hashlib.sha256(data).hexdigest())
@@ -198,7 +207,10 @@ def main() -> int:
             if content is not None:
                 if target.read_bytes() != data:
                     raise RuntimeError('A hook changed the memory file')
-                row.update(added_lines=len(content.splitlines()), added_bytes=len(content.encode()))
+                changed = content.removeprefix(FENCED) if incremental else content
+                row.update(added_lines=len(changed.splitlines()), added_bytes=len(changed.encode()))
+                if incremental:
+                    row['unchanged_prefix_lines'] = len(FENCED.splitlines())
             for name, values in timings.items():
                 p95 = sorted(values)[math.ceil(.95 * len(values)) - 1]
                 row['versions'][name] = dict(p50_ms=round(statistics.median(values), 1), p95_ms=round(p95, 1),
