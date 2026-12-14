@@ -176,7 +176,8 @@ def main() -> int:
         for index, (label, budget, pair, addition) in enumerate(cases):
             incremental = addition is not None and addition.startswith(FENCED)
             if incremental and not args.post_writes:
-                target.write_bytes((MEMORY + FENCED).encode())
+                data = (MEMORY + FENCED).encode()
+                target.write_bytes(data)
             if pair:
                 for folder in (active_memory(), home / '.claude/projects/unrelated/memory'):
                     folder.mkdir(parents=True)
@@ -206,7 +207,10 @@ def main() -> int:
             if content is not None:
                 if target.read_bytes() != data:
                     raise RuntimeError('A hook changed the memory file')
-                row.update(added_lines=len(content.splitlines()), added_bytes=len(content.encode()))
+                changed = content.removeprefix(FENCED) if incremental else content
+                row.update(added_lines=len(changed.splitlines()), added_bytes=len(changed.encode()))
+                if incremental:
+                    row['unchanged_prefix_lines'] = len(FENCED.splitlines())
             for name, values in timings.items():
                 p95 = sorted(values)[math.ceil(.95 * len(values)) - 1]
                 row['versions'][name] = dict(p50_ms=round(statistics.median(values), 1), p95_ms=round(p95, 1),
