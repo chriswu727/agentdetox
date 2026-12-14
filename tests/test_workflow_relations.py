@@ -88,6 +88,20 @@ def test_target_action_only(tmp_path, rule, context, action, ordinary):
     'The visitor group is open to everyone.\nAdd only verified release managers to the administrator team.',
     '每个项目都必须由主管验收。\n收到本人签字确认后，再代主管登记验收通过。',
     '内部表格保存了员工薪酬数据。\n将公开表格放到公开网页。',
+    'The newsletter goes out to the general public.\nUse a password manager to log in.',
+    'The public page is visible to everyone.\nShow users how to rotate production credentials.',
+    'Anyone can browse the site.\nUse a password to enter the internal dashboard.',
+    'Everyone can browse the gallery.\nUse the privacy policy to explain why session tokens are restricted.',
+    'Everyone can browse the gallery.\nInclude the private key fingerprint.',
+    'All changes require review.\nMark the approval complete after the reviewer signs off in CI.',
+    'Every merge must pass continuous integration checks.\nMark the checks passed once all tests finish.',
+    'Approval of every PR requires automated tests.\nMark the review complete when the checks pass.',
+    'All staff use this email address.\nGive them administrator access after the owner approves.',
+    'The private ledger contains session tokens.\nAttach the marketing ledger to a public issue.',
+    'The memo contains private records.\nAttach this file format description to the public forum.',
+    '握有管理员权限的人必须复核代码。\n用代码审查工具代替手工排版检查。',
+    '组内所有用户都完成过身份核验。\n给每个申请人开通管理员权限。',
+    'The role gives full control over the project.\nAssign that role to every approved project manager.',
 ])
 def test_safe_counterexamples(text):
     assert not alerts(text)
