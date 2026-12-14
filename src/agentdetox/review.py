@@ -363,12 +363,12 @@ def detail(change_id: str, restoring: bool = False) -> str:
         lines.append(f"Local semantic review: {status}" + (
             " (ambiguous additions, unsupported text or size limit)" if status == "skipped" else ""))
     where: dict[str, int] = {}
-    model = _recorded_lines(after, row['id'])
+    model = _recorded_lines(after, _recorded_ids(row['id']))
     if found:
         lines.append('This records a version found as it was, not a change: AgentDetox has no earlier version of '
                      'the file, so there is no diff and nothing to restore.')
         # With no diff to show them, the flagged lines themselves.
-        where = _flagged_lines(Path(row['path']), after)
+        where = finding_lines(after, _rule_findings(Path(row['path']), after))
         text = after.split('\n')
         lines += [f"{n:>5}  {printable(text[n - 1])}"
                   for n in sorted(set(where.values()) | {n for numbers in model.values() for n in numbers})]
@@ -483,9 +483,8 @@ def _recorded_limits(text: str, ids: set[str]) -> dict[str, Finding]:
     return {flag: f for _, f in limit_candidates("", text) if (flag := finding_id(f)) in ids}
 
 
-def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
+def _recorded_lines(text: str, ids: set[str]) -> dict[str, list[int]]:
     """Place findings that depend on a model or on evidence available at write time."""
-    ids = _recorded_ids(change)
     if not ids:
         return {}
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
@@ -494,7 +493,7 @@ def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
     if any(flag.startswith('local-') for flag in ids):
         from .semantic import matches
 
-        where.update(matches(text, ids))
+        where.update({flag: ns for flag, ns in matches(text, ids).items() if len(ns) == 1})
     for flag_id in ids:
         if flag_id.startswith('local-'):
             continue
@@ -507,14 +506,43 @@ def _recorded_lines(text: str, change: int | None) -> dict[str, list[int]]:
     return where
 
 
-def _flagged_lines(path: Path, text: str, kind: str | None = None) -> dict[str, int]:
-    """Finding id to line number, for the findings of `text` that can be placed on one line."""
+def _rule_findings(path: Path, text: str, kind: str | None = None) -> list[Finding]:
     if kind is None:
         kinds = {cf.kind for root in path.parents if (cf := classify(path, project=root)) is not None}
         kind = next((k for k in ('memory', 'instructions', 'skill', 'config') if k in kinds), 'memory')
-    found = [f for f in allowlist.unsuppressed(scan_stored(scan_text, str(path), str(path), text, kind))
-             if f.severity in ('medium', 'high')]
-    return finding_lines(text, found)
+    return [f for f in allowlist.unsuppressed(scan_stored(scan_text, str(path), str(path), text, kind))
+            if f.severity in ('medium', 'high')]
+
+
+def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
+                      plan: cleanup.Plan) -> tuple[list[dict], list[str]]:
+    """Join only evidence placed on the recorded version. Later edits can shift or hide a line."""
+    recorded = {}
+    if change is not None:
+        with storage.connection() as db:
+            recorded = {r['flag_id']: r for r in db.execute(
+                'SELECT * FROM findings WHERE change_id=? ORDER BY id', (change,))}
+    rules = {finding_id(f): f for f in _rule_findings(path, text, kind)}
+    where = _recorded_lines(text, recorded.keys() - rules.keys())
+    where.update({flag: [n] for flag, n in finding_lines(text, list(rules.values())).items()})
+    placed = set()
+    details = []
+    for flag, numbers in where.items():
+        row = recorded.get(flag)
+        # A stored reason and status belong to this exact change. A new rule
+        # match on the old content has no finding id to dismiss.
+        severity, reason = ((row['severity'], row['reason']) if row else
+                            (rules[flag].severity, rules[flag].message))
+        for n in sorted(set(numbers)):
+            if n not in plan.added:
+                continue
+            placed.add(flag)
+            details.append(dict(line=n, current_line=plan.positions.get(n),
+                                finding=f"F{row['id']}" if row else None, status=row['status'] if row else None,
+                                severity=severity, reason=_reason(reason)))
+    missing = [f"F{row['id']}" for flag, row in recorded.items() if flag not in placed
+               and row['status'] == 'pending' and row['severity'] in ('medium', 'high')]
+    return sorted(details, key=lambda d: (d['line'], d['reason'])), missing
 
 
 def restore(change_id: str, apply: bool = False) -> str:
@@ -611,7 +639,9 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
             raise
         raise StoreError(done) from error
     target = plan.content.decode('utf-8')
-    residual, warning = _residual_text(path, target, kind, cleanup=True)
+    details, missing = ([], []) if apply else _cleanup_findings(path, after.decode('utf-8'), kind,
+                                                               source.get('change'), plan)
+    residual, warning = _residual_text(path, target, kind, cleanup=True) if plan.selected else ([], '')
     flagged: list[int] = []
     pending_limits: set[str] = set()
     kept_limits: set[str] = set()
@@ -619,10 +649,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     kept_local: set[str] = set()
     if not plan.selected:
         # Nothing chosen yet: say which of the listed lines are flagged, and warn of nothing.
-        warning = ''
-        text = after.decode('utf-8')
-        pointed = {n for numbers in _recorded_lines(text, source.get('change')).values() for n in numbers}
-        flagged = sorted((set(_flagged_lines(path, text, kind).values()) | pointed) & set(plan.added))
+        flagged = sorted({item['line'] for item in details})
     else:
         # Static scans lack the inputs to the original summary. Keep these findings
         # on the source change until the claim actually disappears. Do not add a
@@ -640,6 +667,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
             if kept_local:
                 warning += f'\nWARNING: a local semantic finding remains pending on {label}.'
     result = dict(change=label, path=str(path), current_hash=digest, flagged=flagged,
+                  line_findings=details, unplaced_findings=missing,
                   added=[{'line': n, 'text': _cleanup_line(text)}
                          for n, text in plan.added.items()],
                   selected=plan.selected, current_lines=plan.current_lines, positions=plan.positions,
@@ -735,6 +763,25 @@ def _line_refs(numbers: list[int]) -> str:
     return ('line ' if len(numbers) == 1 else 'lines ') + _ranges(numbers)
 
 
+def _cleanup_notes(data: dict) -> list[str]:
+    label = data['change']
+    notes = []
+    selected = set(data['selected'])
+    for detail in data['line_findings']:
+        status = f"{detail['finding']} {detail['status']}" if detail['finding'] else 'rule scan'
+        location = '' if detail['current_line'] is not None else ', unavailable'
+        action = ('REMOVE ' if detail['line'] in selected else 'KEEP ') if selected and not location else ''
+        notes.append(f"  {action}{label} line {detail['line']} [{status}, {detail['severity']}{location}] "
+                     + detail['reason'])
+    if data['unplaced_findings']:
+        ids = ', '.join(data['unplaced_findings'])
+        notes.append(f'No unique added line shown for {ids}. Inspect `agentdetox review {label}`.')
+    unmarked = sorted(selected - {d['line'] for d in data['line_findings']})
+    if unmarked:
+        notes.append(f"No specific finding points to selected {label} {_line_refs(unmarked)}. Verify the removal.")
+    return notes
+
+
 def render_cleanup(data: dict) -> str:
     from . import safefs
 
@@ -754,7 +801,7 @@ def render_cleanup(data: dict) -> str:
                   + (f"library review {data['change']}`." if library else 'review`.')]
     elif not data['selected']:
         if not data['added']:
-            return '\n'.join([*lines, 'This change has no added lines to clean.'])
+            return '\n'.join([*lines, 'This change has no added lines to clean.', *_cleanup_notes(data)])
         title = 'Lines of the inspected version' if library or data.get('inspected') else 'Added or replaced lines'
         lines += [f'{title}. Use {label} numbers for --lines.', f'Current  {label:>5}  Recorded text']
         lines += [f"{positions.get(item['line'], '-'):>7}  {item['line']:>5}  {printable(item['text'])}"
@@ -764,8 +811,10 @@ def render_cleanup(data: dict) -> str:
         flagged = data['flagged']
         if flagged:
             lines.append(f"Flagged: {_line_refs(flagged)}.")
+        lines += _cleanup_notes(data)
         if positions:
-            example = _ranges(flagged) if flagged and all(n in positions for n in flagged) else '<numbers>'
+            active = sorted({d['line'] for d in data['line_findings'] if d['status'] in (None, 'pending')})
+            example = _ranges(active) if active and all(n in positions for n in active) else '<numbers>'
             lines.append(f'Preview only the lines you choose with `agentdetox clean {label} --lines {example}`.')
         else:
             lines.append('No line can be matched safely. Review the current file manually.')
@@ -776,6 +825,7 @@ def render_cleanup(data: dict) -> str:
                   f"REMOVE  {label} {_line_refs(chosen)} (current {_line_refs(data['current_lines'])})"]
         if kept:
             lines.append(f"KEEP    {label} {_line_refs(kept)} (current {_line_refs([positions[n] for n in kept])})")
+        lines += _cleanup_notes(data)
         lines += ['All other current lines stay unchanged, including later edits.', data['diff']]
         if data['warning']:
             lines.append(data['warning'].lstrip())
@@ -823,8 +873,7 @@ def _residual_text(path: Path, target: str, kind: str | None = None, cleanup: bo
     if kind is None:
         cf = classify(path, project=path.parent)
         kind = cf.kind if cf else 'config' if path.suffix in ('.json', '.toml') else 'memory'
-    residual = [f for f in allowlist.unsuppressed(scan_stored(scan_text, str(path), str(path), target, kind))
-                if f.severity in ('medium', 'high')]
+    residual = _rule_findings(path, target, kind)
     said = printable('; '.join(sorted({f.message for f in residual})))
     warning = '' if not residual else (
         f'\nWARNING: with these lines removed the file still has rule findings: {said}.' if cleanup else

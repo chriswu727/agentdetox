@@ -46,6 +46,20 @@ def _read(prompt: str) -> str:
         return 'q'
 
 
+def _select_lines(change_id: str) -> tuple[str, dict] | None:
+    listing = review.clean(change_id)
+    print(review.render_cleanup(listing))
+    while listing['positions']:
+        selected = _read(f'{change_id} line numbers (e.g. 3,5-7), or b back: ')
+        if selected in ('b', 'q'):
+            return None
+        try:
+            return selected, review.clean(change_id, selected)
+        except ValueError as error:
+            print(f'{error}. Choose again or enter b to go back.', file=sys.stderr)
+    return None
+
+
 def _change(change_id: str) -> None:
     try:
         print(review.detail(change_id))
@@ -71,11 +85,10 @@ def _change(change_id: str) -> None:
                     print(review.restore(change_id, apply=True))
                     return
             elif choice == 'c':
-                print(review.render_cleanup(review.clean(change_id)))
-                selected = _read('Added line numbers (e.g. 3,5-7), or b back: ')
-                if selected in ('b', 'q'):
+                selection = _select_lines(change_id)
+                if selection is None:
                     continue
-                preview = review.clean(change_id, selected)
+                selected, preview = selection
                 print(review.render_cleanup(preview))
                 if _read('Remove only these lines? [y/N]: ') == 'y':
                     print(review.render_cleanup(review.clean(change_id, selected, apply=True,
