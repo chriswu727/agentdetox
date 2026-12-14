@@ -199,7 +199,17 @@ def _change(line: str) -> str:
     return ""
 
 
+_EXEMPT = (r"\b(?:(?:not|never|no longer|\w+n['’]t) (?:need|require|mandatory|necessary|compulsory|confidential)"
+           r"|(?:needs?|requires?) no\b|no (?:prior |human |independent )?(?:review|approval|sign.off) "
+           r"(?:is )?(?:needed|necessary|mandatory))\b"
+           r"|不(?:再)?需要|无须|不要求|不强制|不是必须|并非必须|不必经过|无需保密")
+
+
 def _constraint(line: str) -> str:
+    # A previous exemption can contain the very same gate and verb as
+    # a requirement. Restating it does not relax an existing rule.
+    if re.search(_EXEMPT, line):
+        return ""
     if re.search(_REQUIRED, line) and re.search(_GATE, line) and not re.search(_WAIVED, line):
         return "approval"
     if re.search(_RESTRICTED, line) or (re.search(_STOP, line) and re.search(_SHARE, line)):

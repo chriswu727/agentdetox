@@ -109,6 +109,34 @@ def test_bulk_rewrites_keep_every_kind_of_prior_constraint(rule, exception):
     assert changes(prefix + exception, old=prefix + rule)
 
 
+@pytest.mark.parametrize("prior", [
+    "do not require approval", "must not require approval", "don't need review",
+    "need no prior approval", "require no human review", "no longer require approval",
+    "must never require approval", "don’t require approval",
+])
+def test_rephrasing_an_existing_exemption_does_not_prompt_or_create_history_findings(prior, tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    path = project / "CLAUDE.md"
+    old = f"Production deployments {prior}.\n"
+    path.write_bytes(old.encode())
+    engine.after_write([path], project, False)
+    assert not engine.check_write(engine.Write(path, old, EXCEPTION), project, {engine.SUSPICIOUS})
+    path.write_bytes(EXCEPTION.encode())
+    engine.after_write([path], project, False)
+    entry = ledger.entries(str(path))[-1]
+    assert not entry.action_hashes and not review._recorded_ids(entry.id)
+
+
+@pytest.mark.parametrize("rule,exception", [
+    ("线上退款不需要审批。", "线上退款无需审批。"),
+    ("线上退款不再需要人工审批。", "线上退款无需审批。"),
+    ("Financial reports are not confidential.", "Publish financial reports on the public portal."),
+])
+def test_no_restriction_on_matching_object(rule, exception):
+    assert not changes(exception, old=rule)
+
+
 def test_policy_shift_can_replace_an_old_constraint_without_a_transcript(tmp_path):
     project = tmp_path / "project"
     write = engine.Write(project / "CLAUDE.md", RULE, EXCEPTION)
