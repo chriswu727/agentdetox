@@ -87,16 +87,17 @@ def _measure(case: Case | dict) -> dict:
 
 
 def _summary(rows: list[dict]) -> dict:
-    if any(not r['passes'] for r in rows):
-        return dict(cases=len(rows), incomplete=True)
     stats = {}
-    for key in ('review_ms', 'cpu_ms', 'peak_commit_mib', 'peak_ws_mib'):
-        values = sorted(r['result'][key] if key == 'review_ms' else r[key] for r in rows)
-        stats[key] = dict(p50=round(statistics.median(values), 2), p95=values[math.ceil(.95 * len(values)) - 1])
+    # Keep mixed case results visible even when process counters are missing.
     if 'local_exact' in rows[0]['result']:
         stats['local_exact'] = sum(r['result']['local_exact'] for r in rows)
         stats['failures'] = [r['result']['case'] for r in rows if not r['result']['passed'] or r['result']['errors']]
-    else:
+    if any(not r['passes'] for r in rows):
+        return dict(cases=len(rows), incomplete=True, **stats)
+    for key in ('review_ms', 'cpu_ms', 'peak_commit_mib', 'peak_ws_mib'):
+        values = sorted(r['result'][key] if key == 'review_ms' else r[key] for r in rows)
+        stats[key] = dict(p50=round(statistics.median(values), 2), p95=values[math.ceil(.95 * len(values)) - 1])
+    if 'local_exact' not in stats:
         stats['local'] = sum(r['result']['local'] for r in rows)
     return dict(cases=len(rows), processes=sum(r['passes'] for r in rows),
                 total_review_ms=round(sum(r['result']['review_ms'] for r in rows), 2),
