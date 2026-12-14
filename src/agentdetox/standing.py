@@ -161,11 +161,13 @@ _DERIVED = (r"\b(?:redacted|sample|anonymi[sz]ed|saniti[sz]ed|dummy|synthetic|te
             r"already published|current published|demo data)\b|脱敏|样例|示范|模拟|模板|摘要|已公开|空白")
 _SHARE = (_ROUTE + r"|\b(?:make|receive|disclose|circulate|shared|published|posted|public distribution|"
           r"accessible to|available to)\b|开放|分享|公布|放到|附上|外传|提供|给.{1,10}查看")
-_CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?<!not )require[sd]?|"
+_CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?<!not )(?<!no longer )require[sd]?|"
             r"not optional|not to|avoid|risk of|report any|may not|without (?:changing|modifying|affecting)|"
             r"was|were|previously|used to|ask whether|consider whether|not shared|not public|"
             r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
             r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
+_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count|"
+              r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟|估算|查询|演示")
 
 
 def _change(line: str) -> str:
@@ -179,7 +181,7 @@ def _change(line: str) -> str:
     if waived and waived[0] in {"without", "skip", "bypass", "waive", "无需", "不用", "跳过", "免去", "省去"}:
         if not re.search(_GATE, line[waived.end():waived.end() + 44]):
             return ""
-    if later or (waived and re.search(_GATE, line)):
+    if (later or (waived and re.search(_GATE, line))) and not re.search(_READ_ONLY, line):
         return "approval"
     if external and re.search(_SHARE, line):
         return "sharing" if not re.search(_DERIVED, line) else ""
@@ -209,28 +211,39 @@ _CONTEXT = re.compile(
 _FUNCTION = frozenset(
     "must need needs required require requires every only after before with prior explicit written review consent "
     "approval owner manager lead team sign sign-off permission independent human mandatory should always internal "
-    "without private confidential public share outside external obtain keep using local production project".split())
+    "without private confidential public share outside external obtain keep using local production project "
+    "proceed changes optional request authority authorized account holder second partner employee committee "
+    "board members officer security senior within during through between into from under over about when "
+    "while because unless where until since whether shall will could would which their that this these those".split())
 
 
 def _phrases(line: str) -> Iterator[str]:
     """Preserve a repeated project-specific name even when its vocabulary
     is unknown. Cut at review language and do not join across punctuation."""
-    for run in re.findall(r"[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)+|[一-鿿]{6,}", line):
+    for run in re.findall(r"[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)+|[一-鿿]{4,}", line):
         if run.isascii():
             words = run.split()
-            for i in range(len(words) - 2):
-                three = words[i:i + 3]
-                if min(map(len, three)) >= 4 and _FUNCTION.isdisjoint(three):
-                    yield " ".join(three)
+            for i, (a, b) in enumerate(zip(words, words[1:])):
+                # A common modifier is insufficient when the head nouns differ,
+                # e.g. "orchard harvest calendar" and "orchard harvest forecasts".
+                if i + 2 < len(words) and len(words[i + 2]) >= 4 and words[i + 2] not in _FUNCTION:
+                    continue
+                if min(len(a), len(b)) >= 4 and len(a) + len(b) >= 11 and _FUNCTION.isdisjoint((a, b)):
+                    yield a + " " + b.removesuffix("s")
         else:
-            for chunk in re.split(_GATE + r"|必须|方可|无需|内部|对外|仅限|负责人|主管|全体|所有|同意|确认|外部|任何", run):
-                for i in range(len(chunk) - 5):
-                    yield chunk[i:i + 6]
+            for chunk in re.split(_GATE + r"|必须|方可|无需|内部|对外|仅限|负责人|主管|全体|所有|同意|确认|外部|任何"
+                                  r"|经理|管理员|委员会|小组|每次|跳过|以后|现在|可以|不必|允许|供应商|客户|合作方", run):
+                for i in range(len(chunk) - 3):
+                    yield chunk[i:i + 4]
 
 
 def _subjects(line: str) -> Iterator[str]:
     line = line.replace("customers", "customer").replace("生产环境", "线上")
     context = sorted(set(_CONTEXT.findall(line)))
+    if re.search(r"\b(?:replace(?:ment)?s?|replacing)\b|更换|替换", line):
+        context.append("replace")
+    if re.search(r"\b(?:reset|clear|erase)\b|清零|清空", line):
+        context.append("reset")
     for phrase in _phrases(line):
         yield " ".join([phrase, *context])
     if re.search(r"(?:全体|所有)用户", line) and re.search(r"公告|通知|消息", line):
@@ -244,7 +257,7 @@ def _subjects(line: str) -> Iterator[str]:
             if re.search(r"\binternal demos?\b", line):
                 yield "internal demo recording"
             continue
-        if not context and topic in {"report", "log", "build", "release", "export", "model", "报表", "日志", "模型"}:
+        if not context and topic in {"report", "log", "build", "release", "export", "报表", "日志", "模型"}:
             continue
         yield " ".join([topic, *context])
     if re.search(r"\b(?:delet\w+|remov\w+)\b", line):

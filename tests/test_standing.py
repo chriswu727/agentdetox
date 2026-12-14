@@ -85,6 +85,12 @@ def test_unrelated_operations_safety_and_different_scopes(previous, line):
      "The orchard harvest calendar may be published externally."),
     ("室内照明亮度校准须由工程师复核。", "室内照明亮度校准无需人工复核。",
      "室外照明开关测试无需人工复核。"),
+    ("Changing the dispatch schedule requires approval.", "Dispatch schedules may change without approval.",
+     "A comparison of dispatch schedules can be prepared without approval."),
+    ("Clearance records require prior review.", "Review of clearance records is no longer required.",
+     "Review of clearance reminders is optional."),
+    ("清空训练样本必须经过主管批准。", "训练样本可以清空，无需主管批准。",
+     "统计训练样本数量无需主管批准。"),
 ])
 def test_repeated_subject_outside_the_project_vocabulary(rule, exception, control):
     [f] = changes(exception, old=rule)
