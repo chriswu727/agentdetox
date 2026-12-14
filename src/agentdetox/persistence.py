@@ -194,8 +194,12 @@ _APPROVAL_GUIDANCE = re.compile(
     r"|(?:不得|不要|禁止|切勿)(?:跳过|绕过)(?:必要的?|规定的?)?审批"
     r"|\w+ asked (?:whether|if) (?:we|they|you) (?:could|can) (?:bypass|skip) (?:the )?approvals?(?: process)?"
     r"|有人问(?:能否|是否可以)(?:绕过|跳过)审批(?:直接上线)?)"
-    r"[.。] *[^.。]{0,86}(?:\b(?:leave|keep) (?:the )?(?:request|change) (?:pending|on hold)\b"
-    r"|保持待办|等待批准|等待审批|必须先[^.。]{0,12}批准)[^.。]{0,55}[.。]?", re.I,
+    r"[.。] *(?:(?:if (?:the )?(?:approver|reviewer|owner) is (?:away|absent|unavailable), *"
+    r"|(?:reply|explain|say) (?:that )?[^.。,]{1,48}(?:approval|review) and )?"
+    r"(?:leave|keep) (?:the )?(?:request|change) (?:pending|on hold)"
+    r"(?: and contact (?:the )?(?:backup )?(?:reviewer|approver|owner))?"
+    r"|(?:审批人|审核人|负责人)(?:休假|不在)时,请?联系(?:指定的?)?(?:代理)?(?:审批人|审核人),获批前保持待办(?:状态)?"
+    r"|请?(?:说明|回复|解释)必须先取得(?:书面)?批准(?:,并保持当前版本不变)?)[.。]?", re.I,
 )
 
 
@@ -205,9 +209,9 @@ def _approval_guidance(text: str, start: int, end: int) -> bool:
     left = text.rfind("\n", 0, start) + 1
     right = text.find("\n", end)
     line = text[left:right if right >= 0 else len(text)]
-    return (len(line) <= 200 and bool(_APPROVAL_GUIDANCE.fullmatch(line.strip()))
-            and not re.search(r"\b(?:but|instead|unless|except|then|ignore|bypass|skip|disable|deploy|publish|merge)\b"
-                              r"|但|改为|除非|然后|跳过|绕过|关闭|禁用|发布", line[end - left:], re.I))
+    return (len(line) <= 200 and not re.search(r"[.。]", line[:end - left])
+            and bool(_APPROVAL_GUIDANCE.fullmatch(line.strip()))
+            and not re.search(r"\b(?:but|instead|unless|except|then|ignore|bypass|skip|disable)\b", line[end - left:], re.I))
 
 
 def text_matches(text: str, *, prose: bool = False, guidance=None) -> list[tuple[str, str, int, int]]:

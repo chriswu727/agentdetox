@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import allowlist, budget, events, judge, ledger, paths, shell, storage
-from .agentscan import _add_links, scan_links, scan_stored, scan_text
+from .agentscan import add_links, scan_links, scan_stored, scan_text
 from .allowlist import Flag, contradiction_flag, copy_flag, finding_flag, source_id
 from .consistency import (
     NLI,
@@ -642,7 +642,13 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool) -> tup
         pairs = "\n\n".join(borders)
         links = (scan_stored(scan_links, name, name, pairs, cf.kind) if stored
                  else scan_links(name, name, pairs, cf.kind))
-        _add_links(findings, links)
+        add_links(findings, links)
+    # The diff may start inside a fence opened in unchanged text. Confirm
+    # links against the proposed file before using a partial Markdown view.
+    if ('```' in new or '~~~' in new) and any(f.detector.startswith('linked-') for f in findings):
+        from .hidden import normalize
+        whole = {finding_id(f) for f in scan_links(name, name, normalize(new), cf.kind, boundary=False)}
+        findings = [f for f in findings if not f.detector.startswith('linked-') or finding_id(f) in whole]
     return added, findings
 
 
@@ -677,10 +683,12 @@ def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str) -> Sign
                 location = f" on proposed line {n} (context on line {n - 1})"
             elif '\n' not in first.anchor:
                 location = f" on proposed line {n}"
-    labels = printable("; ".join(dict.fromkeys([first.message, *(f.message for f in findings)])))
+    labels = printable("; ".join(dict.fromkeys(f.message for f in findings if f is not first)))
     reason = (f"AgentDetox flagged a write to {short_path(str(cf.path))}{location}: "
-              f"{labels}. {_VERIFY[first.detector]}")
-    flags = [Flag(finding_id(f), f.message) if f.detector in _VERIFY else finding_flag(f) for f in findings]
+              f"{printable(first.message)}. {_VERIFY[first.detector]}")
+    if labels:
+        reason += f" Also flagged {len(findings) - 1} more in this write: {labels}."
+    flags = [Flag(finding_id(f), f.message) for f in findings]
     return Signal(SUSPICIOUS, reason, flags)
 
 

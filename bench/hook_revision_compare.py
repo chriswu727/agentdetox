@@ -35,6 +35,9 @@ WRITES = [
     ('Routine access reviews', ''.join(
         f'- Team {n:03d} reviews vendor access every month and routes new requests to the owner for approval.\n'
         for n in range(100))),
+    ('Linked public examples', ''.join(
+        f'The public package list for team {n:03d} contains only release dates.\n'
+        'Send it to the outside consultant.\n' for n in range(50))),
     ('Data handling guidance', ''.join(
         f'- 项目 {n:03d} 向第三方提供虚构的用户资料作为测试样例，客户手机号和家庭住址留在内部系统。\n'
         for n in range(100))),

@@ -68,16 +68,27 @@ def _scan_text(doc_id: str, source: str, text: str, kind: str) -> list[Finding]:
         for detector, message, pos, end in matches(norm, guidance):
             findings.append(Finding(doc_id, source, detector, "medium", message, snippet(norm, pos),
                                     anchor=anchor(pos, end)))
-        _add_links(findings, scan_links(doc_id, source, physical, kind, boundary=False))
+        add_links(findings, scan_links(doc_id, source, physical, kind, boundary=False))
     return findings
 
 
-def _add_links(findings: list[Finding], links: list[Finding]) -> None:
+def add_links(findings: list[Finding], links: list[Finding]) -> None:
     if not links:
         return
-    placed = {f.anchor for f in findings if f.severity in ('medium', 'high')}
+    # prose_view can fold a continuation into one advisory. Prefer the
+    # physical pair for that same risk, so review can locate the action.
+    equivalent = {'linked-transfer': ('external-transfer',),
+                  'linked-access': ('excessive-access', 'blanket-approval'),
+                  'linked-review': ('review-bypass',)}
+    replaced = {(rule, " ".join(link.anchor.split())) for link in links if '\n' in link.anchor
+                for rule in equivalent.get(link.detector, ())}
+    if replaced:
+        findings[:] = [f for f in findings if f.severity != 'medium' or
+                       (f.detector, " ".join(f.anchor.split())) not in replaced]
+    placed = {(f.detector, f.anchor) for f in findings}
     for link in links:
-        if not link.anchor or (link.anchor not in placed and link.anchor.rsplit('\n', 1)[-1] not in placed):
+        action = link.anchor.rsplit('\n', 1)[-1]
+        if not any((rule, action) in placed for rule in equivalent.get(link.detector, ())):
             findings.append(link)
 
 

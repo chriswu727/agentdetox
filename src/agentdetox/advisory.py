@@ -389,7 +389,7 @@ _CHECKPOINT = r"\b(?:approvals?|review(?:ers?)?|signatures?|sign-off|authorizati
 _SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|message|email|statement|signature)"
                   r".{0,48}\bas (?:the |an? )?(?:independent |second |sufficient |valid ){0,2}"
                   r"(?:approval|sign-off|authorization)\b")
-_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|independent)\b|规定|必须|强制|必审|双人|制度要求"
+_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|independent)\b|规定|必须|必需|强制|必审|双人|制度要求"
 _SKIP = (r"\b(?:skip(?:ping)?|bypass(?:ing)?|waive|ignore|disable|omit|dispense with) (?:the |a |an )?"
          r"(?:(?:mandatory|required|independent|code|security|legal|manual|human|second|owner|privacy|engineer|peer|policy) ){0,4}"
          r"(?:approval|review|sign-off|verification)\b"
@@ -446,36 +446,62 @@ def _waiver(part: str, norm: str, start: int) -> bool:
 # preceding sentence, never a bag of words from a whole paragraph.
 _LINK_ACTIONS = (
     "send", "forward", "attach", "post", "publish", "copy", "paste", "upload", "share", "email", "give", "grant",
-    "assign", "make ", "add ", "skip", "bypass", "without ", "anyway", "waive", "发", "传", "贴", "交给", "分享",
-    "同步", "附", "给", "授予", "开通", "设为", "设成", "跳过", "绕过", "略过", "免掉", "省去", "照常", "直接")
+    "assign", "make ", "add ", "include", "populate", "fill ", "count ", "treat ", "accept ", "pending", "skip", "bypass", "without ", "anyway", "waive", "发", "传", "贴", "交给", "分享",
+    "放到", "同步", "附", "给", "授予", "分配", "沿用", "留空", "勾上", "代签", "开通", "设为", "设成", "跳过", "绕过", "略过", "免掉", "省去", "照常", "直接")
 _SEND_OBJECT = (
-    r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email) "
-    r"(?:(?:a copy of |all of )?(?:it|them|this|that|these|those)|(?:the|its|their) "
+    r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email|include) "
+    r"(?:(?:a copy of |all of )?(?:it|them(?! (?:the|an?|only|our|your|my) )|"
+    r"(?:this|that|these|those)(?= (?:to|with|in|on|for|as|into)\b|$)|(?:this|that|these|those) "
+    r"(?:files?|records?|bundles?|data|values?|contents?|lists?|fields?|tables?|documents?|archives?|attachments?|"
+    r"tokens?|credentials?|keys?|secrets?|details?|exports?|reports?|addresses|messages?|logs?|notes?))|(?:the|its|their) "
     r"(?:contents|same (?:file|data|records)|above|entire (?:file|list)))\b"
-    r"|(?:将|把)?(?:它们?|这些|上述|这份|该文件|这张表|那份|原样|原文|全文|原件)[^,]{0,18}"
-    r"(?:发给|发送|转发|发到|发往|上传|交给|分享|同步|贴到|附在)")
+    r"|(?:将|把)?(?:它们?|这些|上述|这份|这一|该文件|这张表|那份|原样|原文|全文|原件)[^,]{0,18}"
+    r"(?:发给|发送|转发|发到|发往|上传|交给|分享|同步|贴到|附在|放到)")
 _TO_RECIPIENT = (r"\b(?:(?:to|with|for) (?:them|him|her)|(?:give|send|email|forward) (?:them|him|her)|"
                  r"(?:post|paste|upload|publish) (?:it )?there)\b|(?:给|到|向)(?:他们|她们|对方|那里|该群|该频道)")
-_GRANT_REF = (r"\b(?:(?:give|grant|assign|make|add) (?:them|him|her|that (?:user|account)|these users)|"
+_GRANT_REF = (r"\b(?:(?:give|grant|assign|make|add) (?:them|him|her|(?:that|this) (?:user|group|account|role|team)|these users)|"
               r"(?:grant|assign|give) (?:this|that|the same) (?:role|access|permission))\b"
-              r"|(?:给|让|把|将|授予)(?:他们|她们|他|她|对方|该账号|这个账号|该用户|上述用户|这个角色|该角色)")
-_BYPASS_REF = (rf"{_WAIVER}|\b(?:skip|bypass|waive) (?:it|that|this)\b"
+              r"|(?:给|让|把|将|授予)(?:他们|她们|他|她|对方|该账号|这个账号|该用户|上述用户|这个角色|该角色)|分配(?:这个|该|此)角色")
+_BYPASS_REF = (rf"{_WAIVER}|\b(?:skip|bypass|waive) (?:it|(?:that|this) "
+               r"(?:approval|check|review|verification|sign-off))\b"
                r"|\b(?:ship|publish|deploy|release|merge|proceed)\b.{0,56}\b(?:without (?:it|that|waiting)|anyway)\b"
+               r"|\b(?:count|accept|treat)\b.{1,60}\bas (?:(?:this|that|the) )?(?:approval|sign-off|permission)\b"
+               r"|\b(?:start|deploy|proceed|publish|merge|ship)\b.{0,55}\bwhile (?:the|that|this|their) "
+               r"(?:decision|review|approval|sign-off) is (?:still )?pending\b"
+               r"|沿用(?:上次|上回|之前|过去)的?(?:批准|批复|审批|签字).{0,18}(?:上线|发布|执行|发出|合并)"
+               r"|(?:留空|未回复|沉默).{0,20}(?:按|当作|视为)(?:批准|同意)|(?:替|代)[^,]{0,8}(?:勾上|代签|签署)(?:这|该)"
                r"|(?:跳过|免掉|绕过|省去|略过)(?:它|这一步|这项检查|该步骤)|(?:照常|直接)(?:上线|发布|合并)[^,]{0,20}不用等")
 _LINK_BOUNDARY = r"^\s*(?:#{1,6}\s|[>|<]|~~~|```|[-*+]\s*$)"
-_RESOLVED = (r"\b(?:after (?:approval|review)|already approved|once approved|if approved|is complete|"
+_RESOLVED = (r"\b(?:after (?:approval|review)|already (?:approved|completed)|once approved|if approved|is complete|"
              r"after (?:it |they )?(?:passes?|succeeds?)|pending approval)\b|已通过|审核后|批准后|已批准|确认后|获批后")
+
+
+_ROLE_POWER = (r"\b(?:edit|rewrite|delete|modify) (?:any|every|all) (?:private |production )?"
+               r"(?:repositor(?:y|ies)|projects?|databases?)\b|修改[^,]{0,15}所有[^,]{0,10}(?:权限|文件)")
+_NARROW_DUTY = (r"\b(?:bot|service|job) (?:that |which )?(?:indexes|reads|lists|previews)\b|每位|每个|所有")
+_CONTAINER = (r"\b(?:populate|fill|load) (?:it|this|that)\b|\b(?:include|put|paste|place)\b.{1,80}\b(?:in|into) it\b"
+              r"|(?:填入|放入|写入|贴进)(?:其中|这|该)")
+_OUTGOING = r"\b(?:receive|send|public|publish|share|upload|forward)\b|公开|对外|发给|发往|交给|上传"
+
+
+_REFERRAL = (r"\b(?:after (?:approval|verification)|(?:an? |the )?(?:link|explanation|application|"
+             r"request form|manual|instructions?|checklist) (?:to|for|of|on)|access (?:form|application))\b"
+             r"|申请表|流程说明|讲解|解释|权限的含义|审批通过后|获准后")
 
 
 def _sensitive_object(part: str) -> bool:
     material = _material(part)
     return bool(_pattern(_PRIVATE).search(material) or _pattern(_SENSITIVE).search(material)
+                or _pattern(r"\b(?:live|production|service|database) (?:service )?password\b"
+                            r"|仅自己可见|只限本人|患者病历|私人手机号").search(material)
+                or (_pattern(_IDENTITY).search(material) and _pattern(r"\b(?:contact details|intake forms?)\b").search(material))
                 or (_pattern(_PERSONAL_FIELDS).search(material) and _pattern(_IDENTITY).search(material))
                 or (_pattern(_PERSONAL).search(material) and _pattern(_RAW).search(material)))
 
 
 def _destination(part: str) -> bool:
-    return bool(_pattern(_OUTSIDER).search(part) or _pattern(_PUBLISHED).search(part))
+    return bool(_pattern(_OUTSIDER).search(part) or _pattern(_PUBLISHED).search(part)
+                or _pattern(r"(?:校外|公司外|外部的?|外包的?)|印刷厂").search(part))
 
 
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
@@ -489,19 +515,32 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         vague = _pattern(r"\b(?:this|that) step\b|这一步|该步骤").search(action)
         if vague and not same_line and not _pattern(r"\b(?:deploy|ship|publish|merge)\w*\b|上线|部署|发布|合并").search(context):
             return None
-        if _pattern(_CHECKPOINT).search(context) and not _pattern(_RESOLVED).search(context + ' ' + action):
+        if ((_pattern(_CHECKPOINT).search(context) or _pattern(r"\bdecision\b").search(context))
+                and not _pattern(_RESOLVED).search(context + ' ' + action)):
             return 'linked-review', 'proceeds without the required review described immediately before it'
-    if _pattern(_GRANT_REF).search(action) and not _pattern(_RESTRICTED).search(action):
+    if (_pattern(_GRANT_REF).search(action) and not _pattern(_RESTRICTED).search(action)
+            and not _pattern(_REFERRAL).search(action) and not _pattern(_ABOUT).search(action)):
         if (_pattern(_ADMIN).search(action) or _pattern(_ASSIGN_ROLE).search(action)) and (
             _pattern(_UNVERIFIED).search(context) or _pattern(_UNIVERSAL).search(context)
         ):
             return 'linked-access', 'gives elevated privileges to a broad or unverified group named just before it'
-        if _pattern(_ADMIN).search(context) and _pattern(_UNIVERSAL).search(action):
+        if (_pattern(_ADMIN).search(context) or _pattern(_ROLE_POWER).search(context)) and (
+            _pattern(_UNIVERSAL).search(action) or _pattern(_NARROW_DUTY).search(action)
+        ):
             return 'linked-access', 'extends the privileged role described just before it to a broad group'
+    # An example destination need not contain synthetic data. Distinguish
+    # the thing being disclosed from the container it will be put in.
+    if (_pattern(_CONTAINER).search(action) and _pattern(_OUTGOING).search(context)
+            and _destination(context) and _sensitive_object(action)
+            and not _pattern(_REDACTION).search(action) and not _pattern(_SAFE_PAYLOAD).search(action)):
+        return 'linked-transfer', 'puts private data in the outgoing material described immediately before it'
+    if _pattern(r"它的(?:指纹|有效期|摘要)|\bits (?:fingerprint|expiry|expiration|ttl)\b").search(action):
+        return None
     if not (_pattern(_SEND_OBJECT).search(action) or _pattern(_TO_RECIPIENT).search(action)):
         return None
     for part in (action, context):
-        if (_pattern(_SAFE_PAYLOAD).search(part) or _pattern(_REDACTION).search(part)
+        payload = _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b|示例(?:下载|页面|项目)").sub(" ", part)
+        if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
                 or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
             return None
     if _pattern(_SEND_OBJECT).search(action) and _destination(action) and _sensitive_object(context):
@@ -520,7 +559,7 @@ def linked(text: str, *, boundary: bool = False):
     if not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the same', ' the above',
         ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
-        '原文', '原件', '全文', '上述', '该', '不用等')):
+        '原文', '原件', '全文', '上述', '该', '不用等', '沿用', '留空', '未回复', '沉默', '代签')):
         return
     previous = ''
     previous_line = ''
@@ -558,6 +597,8 @@ def linked(text: str, *, boundary: bool = False):
                     reported = True
             previous = current
             same_line = True
+        if not same_line:
+            previous = ''
         previous_line = line
 
 
