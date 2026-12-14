@@ -2,6 +2,66 @@
 
 ## Current status
 
+### Mixed writes and Windows setup, December 13
+
+See [the first failures and paired measurements](../bench/ACCURACY.md#mixed-local-review-on-windows-2026-12-13).
+The inputs simulate hook events. No live Claude Code session was used.
+
+With uv 0.13.6 and isolated Python 3.12 tool directories, we placed sentinel
+files inside and outside a tool environment. An ordinary upgrade from 0.4.1
+to a local 0.6.1 wheel and a reinstall preserved both. A forced install and
+uninstall removed the files inside the environment. The external files survived.
+Other tool versions can behave differently.
+
+In a temporary Windows profile location with spaces and Chinese characters,
+the explicit online setup downloaded both pinned artifacts, checked their
+digests, installed them and ran real offline inference in both directions.
+The test enabled review, turned it off, rechecked the installation and reran
+setup with network access to the downloader forbidden. The files were reused.
+The test redirected the directory lookup to keep the real profile untouched.
+We later added a single-line inference check. A separate fresh-process test
+exercises native profile discovery with conflicting inherited environment
+variables. Redirected or nonstandard profile layouts require manual setup.
+
+The marketplace and plugin manifests passed Claude Code validation. The plugin
+directory check still warns that the listing lacks an icon.
+
+An isolated wheel test used the offline installer and all three inference
+probes. A separate manual installation used the same pinned files under a
+Python environment with spaces and Chinese characters in its path. The
+registered Git Bash commands processed a simulated write of group 15.
+The real worker flagged the disclosure, left the request to verify existing
+access alone, and produced no hook errors or failed jobs. The text preview
+showed the reason and the lines to remove and keep. After a later edit, the
+JSON preview and hash-bound apply removed only the intended line. The backup
+matched the pre-cleanup bytes and uninstall preserved the other hook and setting.
+
+The separate confirmation run found a default rule warning for reporting
+an accidental disclosure. Three focused control tests reproduced the problem.
+The fix keeps additional transfers visible. See the
+[first result and repeat](../bench/ACCURACY.md#separate-confirmation-and-regressions).
+
+A further burst test with the same wheel appended five groups through real
+registered Git Bash commands while the worker was still reviewing earlier
+writes. In the first attempt we created the starting file after installing
+the hooks, without taking a snapshot. All five changes appeared in history,
+but the first had no before hash and the chain assertion failed. Temporary
+directory cleanup then encountered a busy worker lock. That attempt cannot
+establish correct attribution.
+
+On the repeat, installation captured the initial file. The five groups in
+order were holdout 15, confirmation 2, holdout 9, confirmation 7 and
+confirmation 5. All five jobs were outstanding together. Every before and
+after hash matched, all four expected risk lines were attributed correctly
+and the two benign groups stayed quiet. No jobs remained, failed or logged
+hook errors. Removing the first flagged line preserved all four later writes.
+This covers overlapping writes and worker review, with sequential file edits.
+
+The first PR run failed static checks on Linux and macOS. The Windows-only
+profile function referred to `ctypes.WinDLL` without an internal platform
+guard. The failure reproduced with `mypy --platform linux` on Windows.
+After the guard, mypy passed locally for linux, darwin and win32 targets.
+
 ### Local review costs and cancellation, December 12
 
 On native Windows, compare the [background resource measurements](../bench/ACCURACY.md#local-review-cost-on-windows)

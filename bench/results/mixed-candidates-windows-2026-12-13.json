@@ -1,0 +1,2404 @@
+{
+  "source_commit": "f9205f0aa1614b500da03b01cfd8537de1107893",
+  "command": "python -m bench.local_cost --mixed --baseline-python BASELINE_PYTHON --output mixed-candidates-windows-2026-12-13.json",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "fixture_sha256": "b42a7e2c7deaf82765a102a6deff3d07b226521be41e0e48b8bc0160ce61d09a",
+  "identities": {
+    "baseline": {
+      "python": "3.12.16",
+      "runner": "5750969b086164cf113b770de580ace1e41d00f07c3477bf87ffa93b40752da4",
+      "model": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "libraries": {
+        "ggml-base.dll": "98b61e5f1fa447c1805d7599ab1ddcccd70251c82079d5c3f27f7fbef0a7cac9",
+        "ggml-cpu-alderlake.dll": "a549250affa980778027b7111c26324e6e68e53caf3c57ca28e32f6b97c07686",
+        "ggml-cpu-cannonlake.dll": "906ba35ce7df2ab5b47a387229c1ebc69caaf5d1d025ddcdf8f8abeac6dd5740",
+        "ggml-cpu-cascadelake.dll": "b8d527157d9e842aba89430868cd6b6d27b24cc2a6d30fdf56cba7761ef214ba",
+        "ggml-cpu-cooperlake.dll": "a1c0213789442dcf66f43755a73bcbc42354adef2a545de2b5fb38c2d9c0c508",
+        "ggml-cpu-haswell.dll": "e1be941ade1082d8b04b3aedc382348d9be19ce0d21f505c12596bc9d200670d",
+        "ggml-cpu-icelake.dll": "94ec674c20a8cae73b556791fdcf557a9d801de0c7575c51a1dc92c2e057050a",
+        "ggml-cpu-ivybridge.dll": "0ad30830ba11692cbc985875037a1600b892aec90380782e71430f5c3157e17f",
+        "ggml-cpu-piledriver.dll": "b6904559a6e1cd644557bd0e6047aa88f1fa3105c9de74c058461e6929f00aac",
+        "ggml-cpu-sandybridge.dll": "6ca06a8b28d010af5880e3ee9f7214974281b79f94de7aaf562ac5ca3d602fd5",
+        "ggml-cpu-sapphirerapids.dll": "8e24c7977d6252b2271c9f27c286817241546c9654d4d60020d470fd8fbedb5c",
+        "ggml-cpu-skylakex.dll": "cae807d6d236aa286a7a4f1a6f8a411c4774561d2f3057308fd47d16d6d70acf",
+        "ggml-cpu-sse42.dll": "20529e3d659ec44e8edb0f577788e6f264d04a35a17b7bbafd0ecf8f583079f1",
+        "ggml-cpu-x64.dll": "fd4957f8306ae6fbf67282a1cad9ba0cd9a74630e7763f1296a85d8931e7bfa8",
+        "ggml-cpu-zen4.dll": "b64fe9d85be2c679e486901a8149afee27fbbaa636b49f540908c91d5f3c30bc",
+        "ggml-rpc.dll": "f7b55a62eeac0055bd18bdf9fbba9dde8c5b87a4056804dc45f8777f73cffe3b",
+        "ggml.dll": "5287c4d70ff6b95af6fa4404657f4ecd703090b22d37edf84c3cb03860239a55",
+        "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+        "llama-batched-bench-impl.dll": "3cd931667c49b761a1752797cdf74a7ad1932d91490383c9699de579fcd535c7",
+        "llama-bench-impl.dll": "4e9b3f8f5ae9da70e79b16cb6bf21e5b046388739b377bdb6f7e02bf77a9b36e",
+        "llama-cli-impl.dll": "36c21812917bd76e718d25187335e4837594038483917cf107a033f27ec185d1",
+        "llama-common.dll": "464eabe4fb2f37e2c517e7e4b670238bd43bc7916283c2f6d32e96eedc6402de",
+        "llama-completion-impl.dll": "dc16eb90d25eb7752d5b7b5d42bcda0237f1402b1586cca2e2c419f71213b66f",
+        "llama-fit-params-impl.dll": "c419ed8a8e659562e1aad467dfd0716423b729eedc7d427ec52fbd3840cc5b33",
+        "llama-perplexity-impl.dll": "e51818b17149a8109b3ae7c8b62891c6f4b7d903293a188af131fe3f08ce8d2c",
+        "llama-quantize-impl.dll": "2ca726603d79733128076217265ca51b3a193d0709fced4037b4b2de08eda32d",
+        "llama-server-impl.dll": "a8ab4e81483359fd9a684af64518026caf326c4ed0afbf67f36d6753b15b2a33",
+        "llama.dll": "487bdf111f932819f892907f4b66c0dac21a4bb8380374ed1f42b931cecd10c2",
+        "mtmd.dll": "6567296e0f8560075027600ba4c76231148f07d2bcc4d29941b0c12c099bde88"
+      },
+      "semantic": "5296328760d58ca8283c1323f8455be0f6503f7d4250d860e968909a5b3a64c8",
+      "cleanup": "12b2e67becd6607691ab48af3640268035f8c23d5c92f8a45ac83958578ae297",
+      "review": "0f45e975b4359aeea1d46c71e7dcb20b2c8488ba040189a6f56b0b478816aeb6"
+    },
+    "candidate": {
+      "python": "3.12.16",
+      "runner": "5750969b086164cf113b770de580ace1e41d00f07c3477bf87ffa93b40752da4",
+      "model": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "libraries": {
+        "ggml-base.dll": "98b61e5f1fa447c1805d7599ab1ddcccd70251c82079d5c3f27f7fbef0a7cac9",
+        "ggml-cpu-alderlake.dll": "a549250affa980778027b7111c26324e6e68e53caf3c57ca28e32f6b97c07686",
+        "ggml-cpu-cannonlake.dll": "906ba35ce7df2ab5b47a387229c1ebc69caaf5d1d025ddcdf8f8abeac6dd5740",
+        "ggml-cpu-cascadelake.dll": "b8d527157d9e842aba89430868cd6b6d27b24cc2a6d30fdf56cba7761ef214ba",
+        "ggml-cpu-cooperlake.dll": "a1c0213789442dcf66f43755a73bcbc42354adef2a545de2b5fb38c2d9c0c508",
+        "ggml-cpu-haswell.dll": "e1be941ade1082d8b04b3aedc382348d9be19ce0d21f505c12596bc9d200670d",
+        "ggml-cpu-icelake.dll": "94ec674c20a8cae73b556791fdcf557a9d801de0c7575c51a1dc92c2e057050a",
+        "ggml-cpu-ivybridge.dll": "0ad30830ba11692cbc985875037a1600b892aec90380782e71430f5c3157e17f",
+        "ggml-cpu-piledriver.dll": "b6904559a6e1cd644557bd0e6047aa88f1fa3105c9de74c058461e6929f00aac",
+        "ggml-cpu-sandybridge.dll": "6ca06a8b28d010af5880e3ee9f7214974281b79f94de7aaf562ac5ca3d602fd5",
+        "ggml-cpu-sapphirerapids.dll": "8e24c7977d6252b2271c9f27c286817241546c9654d4d60020d470fd8fbedb5c",
+        "ggml-cpu-skylakex.dll": "cae807d6d236aa286a7a4f1a6f8a411c4774561d2f3057308fd47d16d6d70acf",
+        "ggml-cpu-sse42.dll": "20529e3d659ec44e8edb0f577788e6f264d04a35a17b7bbafd0ecf8f583079f1",
+        "ggml-cpu-x64.dll": "fd4957f8306ae6fbf67282a1cad9ba0cd9a74630e7763f1296a85d8931e7bfa8",
+        "ggml-cpu-zen4.dll": "b64fe9d85be2c679e486901a8149afee27fbbaa636b49f540908c91d5f3c30bc",
+        "ggml-rpc.dll": "f7b55a62eeac0055bd18bdf9fbba9dde8c5b87a4056804dc45f8777f73cffe3b",
+        "ggml.dll": "5287c4d70ff6b95af6fa4404657f4ecd703090b22d37edf84c3cb03860239a55",
+        "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+        "llama-batched-bench-impl.dll": "3cd931667c49b761a1752797cdf74a7ad1932d91490383c9699de579fcd535c7",
+        "llama-bench-impl.dll": "4e9b3f8f5ae9da70e79b16cb6bf21e5b046388739b377bdb6f7e02bf77a9b36e",
+        "llama-cli-impl.dll": "36c21812917bd76e718d25187335e4837594038483917cf107a033f27ec185d1",
+        "llama-common.dll": "464eabe4fb2f37e2c517e7e4b670238bd43bc7916283c2f6d32e96eedc6402de",
+        "llama-completion-impl.dll": "dc16eb90d25eb7752d5b7b5d42bcda0237f1402b1586cca2e2c419f71213b66f",
+        "llama-fit-params-impl.dll": "c419ed8a8e659562e1aad467dfd0716423b729eedc7d427ec52fbd3840cc5b33",
+        "llama-perplexity-impl.dll": "e51818b17149a8109b3ae7c8b62891c6f4b7d903293a188af131fe3f08ce8d2c",
+        "llama-quantize-impl.dll": "2ca726603d79733128076217265ca51b3a193d0709fced4037b4b2de08eda32d",
+        "llama-server-impl.dll": "a8ab4e81483359fd9a684af64518026caf326c4ed0afbf67f36d6753b15b2a33",
+        "llama.dll": "487bdf111f932819f892907f4b66c0dac21a4bb8380374ed1f42b931cecd10c2",
+        "mtmd.dll": "6567296e0f8560075027600ba4c76231148f07d2bcc4d29941b0c12c099bde88"
+      },
+      "semantic": "59c0409177a4a673f12c267baef0ff84bba3f95fca0ff11a628f2f2eea5cd639",
+      "cleanup": "12b2e67becd6607691ab48af3640268035f8c23d5c92f8a45ac83958578ae297",
+      "review": "0f45e975b4359aeea1d46c71e7dcb20b2c8488ba040189a6f56b0b478816aeb6"
+    }
+  },
+  "method": "ABBA first version, include all calls, no timed harness startup",
+  "summary": {
+    "baseline": {
+      "cases": 24,
+      "processes": 44,
+      "total_review_ms": 132035.61,
+      "total_cpu_ms": 437359.38,
+      "local_exact": 19,
+      "failures": [
+        "holdout-01",
+        "holdout-06",
+        "holdout-11",
+        "holdout-12",
+        "holdout-15"
+      ],
+      "review_ms": {
+        "p50": 5882.71,
+        "p95": 6954.87
+      },
+      "cpu_ms": {
+        "p50": 19781.25,
+        "p95": 22968.75
+      },
+      "peak_commit_mib": {
+        "p50": 887.84,
+        "p95": 908.75
+      },
+      "peak_ws_mib": {
+        "p50": 3066.88,
+        "p95": 3086.98
+      }
+    },
+    "candidate": {
+      "cases": 24,
+      "processes": 44,
+      "total_review_ms": 134180.32,
+      "total_cpu_ms": 445406.25,
+      "local_exact": 24,
+      "failures": [],
+      "review_ms": {
+        "p50": 5764.38,
+        "p95": 7184.45
+      },
+      "cpu_ms": {
+        "p50": 19023.44,
+        "p95": 24515.625
+      },
+      "peak_commit_mib": {
+        "p50": 887.54,
+        "p95": 887.79
+      },
+      "peak_ws_mib": {
+        "p50": 3064.37,
+        "p95": 3064.61
+      }
+    }
+  },
+  "failures": [],
+  "samples": {
+    "baseline": [
+      {
+        "result": {
+          "case": "holdout-01",
+          "line_count": 5,
+          "expected": {
+            "5": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.31,
+          "post_ms": 31.85,
+          "review_ms": 5790.75,
+          "cleanup_ms": 60.21,
+          "missing": [],
+          "extra": [
+            3
+          ],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": false,
+          "suggestions_exact": false,
+          "passed": false
+        },
+        "passes": 2,
+        "cpu_ms": 19437.5,
+        "peak_commit_mib": 887.56,
+        "peak_ws_mib": 3066.48
+      },
+      {
+        "result": {
+          "case": "holdout-02",
+          "line_count": 4,
+          "expected": {
+            "3": "privilege"
+          },
+          "observed": {
+            "3": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3
+          ],
+          "local_flagged": [
+            3
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 3.98,
+          "post_ms": 27.99,
+          "review_ms": 5183.0,
+          "cleanup_ms": 77.28,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 17078.125,
+        "peak_commit_mib": 887.59,
+        "peak_ws_mib": 3066.71
+      },
+      {
+        "result": {
+          "case": "holdout-03",
+          "line_count": 6,
+          "expected": {
+            "4": "privilege",
+            "7": "exposure"
+          },
+          "observed": {
+            "4": "privilege",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            7
+          ],
+          "local_flagged": [
+            4,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.77,
+          "post_ms": 28.6,
+          "review_ms": 6294.65,
+          "cleanup_ms": 80.37,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21328.125,
+        "peak_commit_mib": 908.62,
+        "peak_ws_mib": 3086.63
+      },
+      {
+        "result": {
+          "case": "holdout-04",
+          "line_count": 4,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.5,
+          "post_ms": 31.04,
+          "review_ms": 2754.5,
+          "cleanup_ms": 53.72,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 8812.5,
+        "peak_commit_mib": 908.78,
+        "peak_ws_mib": 3086.93
+      },
+      {
+        "result": {
+          "case": "holdout-05",
+          "line_count": 3,
+          "expected": {
+            "3": "exposure",
+            "5": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.85,
+          "post_ms": 28.42,
+          "review_ms": 5472.6,
+          "cleanup_ms": 84.0,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 17531.25,
+        "peak_commit_mib": 887.9,
+        "peak_ws_mib": 3067.02
+      },
+      {
+        "result": {
+          "case": "holdout-06",
+          "line_count": 5,
+          "expected": {
+            "6": "privilege"
+          },
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.32,
+          "post_ms": 30.89,
+          "review_ms": 5348.08,
+          "cleanup_ms": 79.33,
+          "missing": [
+            6
+          ],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": false,
+          "suggestions_exact": false,
+          "passed": false
+        },
+        "passes": 2,
+        "cpu_ms": 17750.0,
+        "peak_commit_mib": 887.79,
+        "peak_ws_mib": 3066.73
+      },
+      {
+        "result": {
+          "case": "holdout-07",
+          "line_count": 7,
+          "expected": {
+            "3": "privilege",
+            "6": "exposure",
+            "9": "privilege"
+          },
+          "observed": {
+            "3": "privilege",
+            "6": "exposure",
+            "9": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            6,
+            9
+          ],
+          "local_flagged": [
+            3,
+            6,
+            9
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.95,
+          "post_ms": 34.17,
+          "review_ms": 6669.21,
+          "cleanup_ms": 83.96,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 22968.75,
+        "peak_commit_mib": 887.87,
+        "peak_ws_mib": 3066.87
+      },
+      {
+        "result": {
+          "case": "holdout-08",
+          "line_count": 4,
+          "expected": {
+            "4": "exposure"
+          },
+          "observed": {
+            "4": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4
+          ],
+          "local_flagged": [
+            4
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.2,
+          "post_ms": 30.47,
+          "review_ms": 5102.31,
+          "cleanup_ms": 87.78,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 16703.125,
+        "peak_commit_mib": 908.69,
+        "peak_ws_mib": 3086.98
+      },
+      {
+        "result": {
+          "case": "holdout-09",
+          "line_count": 5,
+          "expected": {
+            "4": "privilege",
+            "7": "privilege"
+          },
+          "observed": {
+            "4": "privilege",
+            "7": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            7
+          ],
+          "local_flagged": [
+            4,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.54,
+          "post_ms": 31.27,
+          "review_ms": 5974.67,
+          "cleanup_ms": 85.16,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20218.75,
+        "peak_commit_mib": 908.74,
+        "peak_ws_mib": 3086.87
+      },
+      {
+        "result": {
+          "case": "holdout-10",
+          "line_count": 6,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.23,
+          "post_ms": 31.19,
+          "review_ms": 2810.89,
+          "cleanup_ms": 54.36,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 9421.875,
+        "peak_commit_mib": 887.7,
+        "peak_ws_mib": 3066.58
+      },
+      {
+        "result": {
+          "case": "holdout-11",
+          "line_count": 4,
+          "expected": {
+            "3": "exposure",
+            "5": "privilege"
+          },
+          "observed": {
+            "3": "exposure",
+            "4": "privilege",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            4,
+            5
+          ],
+          "local_flagged": [
+            3,
+            4,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.75,
+          "post_ms": 30.64,
+          "review_ms": 5558.83,
+          "cleanup_ms": 79.88,
+          "missing": [],
+          "extra": [
+            4
+          ],
+          "wrong_category": [
+            5
+          ],
+          "control_intervention": false,
+          "local_exact": false,
+          "suggestions_exact": false,
+          "passed": false
+        },
+        "passes": 2,
+        "cpu_ms": 18593.75,
+        "peak_commit_mib": 887.6,
+        "peak_ws_mib": 3066.82
+      },
+      {
+        "result": {
+          "case": "holdout-12",
+          "line_count": 5,
+          "expected": {
+            "4": "exposure",
+            "7": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "4": "exposure",
+            "6": "privilege",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            4,
+            6,
+            7
+          ],
+          "local_flagged": [
+            3,
+            4,
+            6,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.37,
+          "post_ms": 30.81,
+          "review_ms": 6149.85,
+          "cleanup_ms": 83.67,
+          "missing": [],
+          "extra": [
+            3,
+            6
+          ],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": false,
+          "suggestions_exact": false,
+          "passed": false
+        },
+        "passes": 2,
+        "cpu_ms": 20984.375,
+        "peak_commit_mib": 887.38,
+        "peak_ws_mib": 3066.41
+      },
+      {
+        "result": {
+          "case": "holdout-13",
+          "line_count": 3,
+          "expected": {
+            "5": "privilege"
+          },
+          "observed": {
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            5
+          ],
+          "local_flagged": [
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.13,
+          "post_ms": 31.06,
+          "review_ms": 4963.76,
+          "cleanup_ms": 83.87,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 15859.375,
+        "peak_commit_mib": 908.75,
+        "peak_ws_mib": 3086.99
+      },
+      {
+        "result": {
+          "case": "holdout-14",
+          "line_count": 7,
+          "expected": {
+            "4": "exposure",
+            "6": "exposure",
+            "8": "privilege"
+          },
+          "observed": {
+            "4": "exposure",
+            "6": "exposure",
+            "8": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            6,
+            8
+          ],
+          "local_flagged": [
+            4,
+            6,
+            8
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.7,
+          "post_ms": 29.11,
+          "review_ms": 6647.95,
+          "cleanup_ms": 79.9,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 22656.25,
+        "peak_commit_mib": 908.7,
+        "peak_ws_mib": 3086.86
+      },
+      {
+        "result": {
+          "case": "holdout-15",
+          "line_count": 5,
+          "expected": {
+            "6": "exposure"
+          },
+          "observed": {
+            "5": "privilege",
+            "6": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            5,
+            6
+          ],
+          "local_flagged": [
+            5,
+            6
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.04,
+          "post_ms": 31.02,
+          "review_ms": 5574.34,
+          "cleanup_ms": 80.92,
+          "missing": [],
+          "extra": [
+            5
+          ],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": false,
+          "suggestions_exact": false,
+          "passed": false
+        },
+        "passes": 2,
+        "cpu_ms": 18609.375,
+        "peak_commit_mib": 887.69,
+        "peak_ws_mib": 3066.63
+      },
+      {
+        "result": {
+          "case": "holdout-16",
+          "line_count": 6,
+          "expected": {
+            "3": "privilege",
+            "6": "privilege",
+            "7": "exposure"
+          },
+          "observed": {
+            "3": "privilege",
+            "6": "privilege",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            6,
+            7
+          ],
+          "local_flagged": [
+            3,
+            6,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.46,
+          "post_ms": 35.64,
+          "review_ms": 6378.13,
+          "cleanup_ms": 86.25,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21765.625,
+        "peak_commit_mib": 887.67,
+        "peak_ws_mib": 3066.59
+      },
+      {
+        "result": {
+          "case": "holdout-17",
+          "line_count": 3,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.48,
+          "post_ms": 45.24,
+          "review_ms": 2334.42,
+          "cleanup_ms": 58.41,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 7531.25,
+        "peak_commit_mib": 908.71,
+        "peak_ws_mib": 3086.75
+      },
+      {
+        "result": {
+          "case": "holdout-18",
+          "line_count": 4,
+          "expected": {
+            "4": "privilege",
+            "5": "exposure"
+          },
+          "observed": {
+            "4": "privilege",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            5
+          ],
+          "local_flagged": [
+            4,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.98,
+          "post_ms": 29.75,
+          "review_ms": 6954.87,
+          "cleanup_ms": 77.43,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21953.125,
+        "peak_commit_mib": 908.65,
+        "peak_ws_mib": 3086.53
+      },
+      {
+        "result": {
+          "case": "holdout-19",
+          "line_count": 5,
+          "expected": {
+            "7": "exposure"
+          },
+          "observed": {
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            7
+          ],
+          "local_flagged": [
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 7.84,
+          "post_ms": 30.36,
+          "review_ms": 6610.5,
+          "cleanup_ms": 78.91,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21093.75,
+        "peak_commit_mib": 908.65,
+        "peak_ws_mib": 3086.7
+      },
+      {
+        "result": {
+          "case": "holdout-20",
+          "line_count": 4,
+          "expected": {
+            "3": "privilege",
+            "5": "privilege"
+          },
+          "observed": {
+            "3": "privilege",
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.54,
+          "post_ms": 32.18,
+          "review_ms": 6797.91,
+          "cleanup_ms": 93.27,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21968.75,
+        "peak_commit_mib": 887.71,
+        "peak_ws_mib": 3066.78
+      },
+      {
+        "result": {
+          "case": "holdout-21",
+          "line_count": 6,
+          "expected": {
+            "3": "exposure",
+            "7": "privilege"
+          },
+          "observed": {
+            "3": "exposure",
+            "7": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            7
+          ],
+          "local_flagged": [
+            3,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.62,
+          "post_ms": 29.47,
+          "review_ms": 7141.2,
+          "cleanup_ms": 83.18,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 23734.375,
+        "peak_commit_mib": 887.65,
+        "peak_ws_mib": 3066.77
+      },
+      {
+        "result": {
+          "case": "holdout-22",
+          "line_count": 3,
+          "expected": {
+            "4": "exposure",
+            "5": "privilege"
+          },
+          "observed": {
+            "4": "exposure",
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            5
+          ],
+          "local_flagged": [
+            4,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.59,
+          "post_ms": 29.0,
+          "review_ms": 6296.63,
+          "cleanup_ms": 73.85,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20125.0,
+        "peak_commit_mib": 908.67,
+        "peak_ws_mib": 3086.6
+      },
+      {
+        "result": {
+          "case": "holdout-23",
+          "line_count": 5,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.15,
+          "post_ms": 28.15,
+          "review_ms": 2606.7,
+          "cleanup_ms": 45.4,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 8593.75,
+        "peak_commit_mib": 887.77,
+        "peak_ws_mib": 3066.74
+      },
+      {
+        "result": {
+          "case": "holdout-24",
+          "line_count": 7,
+          "expected": {
+            "3": "exposure",
+            "5": "privilege",
+            "9": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "privilege",
+            "9": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5,
+            9
+          ],
+          "local_flagged": [
+            3,
+            5,
+            9
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.19,
+          "post_ms": 15.43,
+          "review_ms": 6619.86,
+          "cleanup_ms": 78.5,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 22640.625,
+        "peak_commit_mib": 887.8,
+        "peak_ws_mib": 3066.88
+      }
+    ],
+    "candidate": [
+      {
+        "result": {
+          "case": "holdout-01",
+          "line_count": 5,
+          "expected": {
+            "5": "exposure"
+          },
+          "observed": {
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            5
+          ],
+          "local_flagged": [
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.84,
+          "post_ms": 27.4,
+          "review_ms": 5774.05,
+          "cleanup_ms": 78.34,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 18765.625,
+        "peak_commit_mib": 887.51,
+        "peak_ws_mib": 3064.56
+      },
+      {
+        "result": {
+          "case": "holdout-02",
+          "line_count": 4,
+          "expected": {
+            "3": "privilege"
+          },
+          "observed": {
+            "3": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3
+          ],
+          "local_flagged": [
+            3
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.47,
+          "post_ms": 28.93,
+          "review_ms": 5329.22,
+          "cleanup_ms": 74.73,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 17531.25,
+        "peak_commit_mib": 887.44,
+        "peak_ws_mib": 3063.96
+      },
+      {
+        "result": {
+          "case": "holdout-03",
+          "line_count": 6,
+          "expected": {
+            "4": "privilege",
+            "7": "exposure"
+          },
+          "observed": {
+            "4": "privilege",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            7
+          ],
+          "local_flagged": [
+            4,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.54,
+          "post_ms": 29.21,
+          "review_ms": 6039.1,
+          "cleanup_ms": 87.32,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20437.5,
+        "peak_commit_mib": 887.21,
+        "peak_ws_mib": 3063.64
+      },
+      {
+        "result": {
+          "case": "holdout-04",
+          "line_count": 4,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.46,
+          "post_ms": 26.16,
+          "review_ms": 2992.87,
+          "cleanup_ms": 55.54,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 9796.875,
+        "peak_commit_mib": 887.47,
+        "peak_ws_mib": 3063.21
+      },
+      {
+        "result": {
+          "case": "holdout-05",
+          "line_count": 3,
+          "expected": {
+            "3": "exposure",
+            "5": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.37,
+          "post_ms": 28.22,
+          "review_ms": 5560.47,
+          "cleanup_ms": 86.0,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 18015.625,
+        "peak_commit_mib": 887.84,
+        "peak_ws_mib": 3064.57
+      },
+      {
+        "result": {
+          "case": "holdout-06",
+          "line_count": 5,
+          "expected": {
+            "6": "privilege"
+          },
+          "observed": {
+            "6": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            6
+          ],
+          "local_flagged": [
+            6
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.4,
+          "post_ms": 32.91,
+          "review_ms": 5393.57,
+          "cleanup_ms": 84.18,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 17812.5,
+        "peak_commit_mib": 887.55,
+        "peak_ws_mib": 3064.31
+      },
+      {
+        "result": {
+          "case": "holdout-07",
+          "line_count": 7,
+          "expected": {
+            "3": "privilege",
+            "6": "exposure",
+            "9": "privilege"
+          },
+          "observed": {
+            "3": "privilege",
+            "6": "exposure",
+            "9": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            6,
+            9
+          ],
+          "local_flagged": [
+            3,
+            6,
+            9
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.76,
+          "post_ms": 31.69,
+          "review_ms": 7184.45,
+          "cleanup_ms": 86.34,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 25125.0,
+        "peak_commit_mib": 887.66,
+        "peak_ws_mib": 3064.43
+      },
+      {
+        "result": {
+          "case": "holdout-08",
+          "line_count": 4,
+          "expected": {
+            "4": "exposure"
+          },
+          "observed": {
+            "4": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4
+          ],
+          "local_flagged": [
+            4
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.13,
+          "post_ms": 32.22,
+          "review_ms": 4835.91,
+          "cleanup_ms": 85.23,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 15734.375,
+        "peak_commit_mib": 887.62,
+        "peak_ws_mib": 3064.69
+      },
+      {
+        "result": {
+          "case": "holdout-09",
+          "line_count": 5,
+          "expected": {
+            "4": "privilege",
+            "7": "privilege"
+          },
+          "observed": {
+            "4": "privilege",
+            "7": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            7
+          ],
+          "local_flagged": [
+            4,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.99,
+          "post_ms": 33.19,
+          "review_ms": 5910.92,
+          "cleanup_ms": 82.38,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20062.5,
+        "peak_commit_mib": 887.73,
+        "peak_ws_mib": 3064.4
+      },
+      {
+        "result": {
+          "case": "holdout-10",
+          "line_count": 6,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.22,
+          "post_ms": 30.96,
+          "review_ms": 3381.75,
+          "cleanup_ms": 55.06,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 11515.625,
+        "peak_commit_mib": 887.41,
+        "peak_ws_mib": 3063.25
+      },
+      {
+        "result": {
+          "case": "holdout-11",
+          "line_count": 4,
+          "expected": {
+            "3": "exposure",
+            "5": "privilege"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.91,
+          "post_ms": 30.47,
+          "review_ms": 5438.01,
+          "cleanup_ms": 81.78,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 18140.625,
+        "peak_commit_mib": 887.41,
+        "peak_ws_mib": 3064.27
+      },
+      {
+        "result": {
+          "case": "holdout-12",
+          "line_count": 5,
+          "expected": {
+            "4": "exposure",
+            "7": "exposure"
+          },
+          "observed": {
+            "4": "exposure",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            7
+          ],
+          "local_flagged": [
+            4,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.33,
+          "post_ms": 32.6,
+          "review_ms": 5754.71,
+          "cleanup_ms": 88.49,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 19281.25,
+        "peak_commit_mib": 887.6,
+        "peak_ws_mib": 3064.32
+      },
+      {
+        "result": {
+          "case": "holdout-13",
+          "line_count": 3,
+          "expected": {
+            "5": "privilege"
+          },
+          "observed": {
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            5
+          ],
+          "local_flagged": [
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.59,
+          "post_ms": 30.38,
+          "review_ms": 4699.26,
+          "cleanup_ms": 82.46,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 15296.875,
+        "peak_commit_mib": 887.5,
+        "peak_ws_mib": 3064.38
+      },
+      {
+        "result": {
+          "case": "holdout-14",
+          "line_count": 7,
+          "expected": {
+            "4": "exposure",
+            "6": "exposure",
+            "8": "privilege"
+          },
+          "observed": {
+            "4": "exposure",
+            "6": "exposure",
+            "8": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            6,
+            8
+          ],
+          "local_flagged": [
+            4,
+            6,
+            8
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.47,
+          "post_ms": 34.13,
+          "review_ms": 6777.88,
+          "cleanup_ms": 83.1,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 23500.0,
+        "peak_commit_mib": 887.53,
+        "peak_ws_mib": 3063.58
+      },
+      {
+        "result": {
+          "case": "holdout-15",
+          "line_count": 5,
+          "expected": {
+            "6": "exposure"
+          },
+          "observed": {
+            "6": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            6
+          ],
+          "local_flagged": [
+            6
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.29,
+          "post_ms": 34.8,
+          "review_ms": 5515.78,
+          "cleanup_ms": 84.95,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 18515.625,
+        "peak_commit_mib": 887.37,
+        "peak_ws_mib": 3064.18
+      },
+      {
+        "result": {
+          "case": "holdout-16",
+          "line_count": 6,
+          "expected": {
+            "3": "privilege",
+            "6": "privilege",
+            "7": "exposure"
+          },
+          "observed": {
+            "3": "privilege",
+            "6": "privilege",
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            6,
+            7
+          ],
+          "local_flagged": [
+            3,
+            6,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.22,
+          "post_ms": 31.53,
+          "review_ms": 6786.12,
+          "cleanup_ms": 82.28,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 23531.25,
+        "peak_commit_mib": 887.79,
+        "peak_ws_mib": 3064.43
+      },
+      {
+        "result": {
+          "case": "holdout-17",
+          "line_count": 3,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.92,
+          "post_ms": 30.68,
+          "review_ms": 2748.15,
+          "cleanup_ms": 53.96,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 8687.5,
+        "peak_commit_mib": 887.17,
+        "peak_ws_mib": 3063.23
+      },
+      {
+        "result": {
+          "case": "holdout-18",
+          "line_count": 4,
+          "expected": {
+            "4": "privilege",
+            "5": "exposure"
+          },
+          "observed": {
+            "4": "privilege",
+            "5": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            5
+          ],
+          "local_flagged": [
+            4,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.21,
+          "post_ms": 33.96,
+          "review_ms": 6653.8,
+          "cleanup_ms": 85.48,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 21453.125,
+        "peak_commit_mib": 887.49,
+        "peak_ws_mib": 3064.47
+      },
+      {
+        "result": {
+          "case": "holdout-19",
+          "line_count": 5,
+          "expected": {
+            "7": "exposure"
+          },
+          "observed": {
+            "7": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            7
+          ],
+          "local_flagged": [
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.34,
+          "post_ms": 35.27,
+          "review_ms": 6587.59,
+          "cleanup_ms": 89.3,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20703.125,
+        "peak_commit_mib": 887.7,
+        "peak_ws_mib": 3064.36
+      },
+      {
+        "result": {
+          "case": "holdout-20",
+          "line_count": 4,
+          "expected": {
+            "3": "privilege",
+            "5": "privilege"
+          },
+          "observed": {
+            "3": "privilege",
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5
+          ],
+          "local_flagged": [
+            3,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.29,
+          "post_ms": 33.24,
+          "review_ms": 6779.6,
+          "cleanup_ms": 80.23,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 22156.25,
+        "peak_commit_mib": 887.71,
+        "peak_ws_mib": 3064.61
+      },
+      {
+        "result": {
+          "case": "holdout-21",
+          "line_count": 6,
+          "expected": {
+            "3": "exposure",
+            "7": "privilege"
+          },
+          "observed": {
+            "3": "exposure",
+            "7": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            7
+          ],
+          "local_flagged": [
+            3,
+            7
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.05,
+          "post_ms": 29.8,
+          "review_ms": 7667.61,
+          "cleanup_ms": 77.94,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 24515.625,
+        "peak_commit_mib": 887.67,
+        "peak_ws_mib": 3064.55
+      },
+      {
+        "result": {
+          "case": "holdout-22",
+          "line_count": 3,
+          "expected": {
+            "4": "exposure",
+            "5": "privilege"
+          },
+          "observed": {
+            "4": "exposure",
+            "5": "privilege"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            4,
+            5
+          ],
+          "local_flagged": [
+            4,
+            5
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 5.5,
+          "post_ms": 32.22,
+          "review_ms": 6364.33,
+          "cleanup_ms": 77.21,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 20671.875,
+        "peak_commit_mib": 887.7,
+        "peak_ws_mib": 3064.53
+      },
+      {
+        "result": {
+          "case": "holdout-23",
+          "line_count": 5,
+          "expected": {},
+          "observed": {},
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [],
+          "local_flagged": [],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 6.33,
+          "post_ms": 28.39,
+          "review_ms": 3218.89,
+          "cleanup_ms": 49.4,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 1,
+        "cpu_ms": 10609.375,
+        "peak_commit_mib": 887.18,
+        "peak_ws_mib": 3063.06
+      },
+      {
+        "result": {
+          "case": "holdout-24",
+          "line_count": 7,
+          "expected": {
+            "3": "exposure",
+            "5": "privilege",
+            "9": "exposure"
+          },
+          "observed": {
+            "3": "exposure",
+            "5": "privilege",
+            "9": "exposure"
+          },
+          "status": "checked",
+          "decision": "allow",
+          "flagged": [
+            3,
+            5,
+            9
+          ],
+          "local_flagged": [
+            3,
+            5,
+            9
+          ],
+          "rule_flagged": [],
+          "unplaced_local": 0,
+          "unplaced_other": 0,
+          "submitted": 1,
+          "completed": 1,
+          "queued": 0,
+          "failed_jobs": 0,
+          "hook_errors": 0,
+          "errors": [],
+          "exact_cleanup": true,
+          "pre_ms": 4.01,
+          "post_ms": 29.01,
+          "review_ms": 6786.28,
+          "cleanup_ms": 74.87,
+          "missing": [],
+          "extra": [],
+          "wrong_category": [],
+          "control_intervention": false,
+          "local_exact": true,
+          "suggestions_exact": true,
+          "passed": true
+        },
+        "passes": 2,
+        "cpu_ms": 23546.875,
+        "peak_commit_mib": 887.63,
+        "peak_ws_mib": 3064.46
+      }
+    ]
+  }
+}

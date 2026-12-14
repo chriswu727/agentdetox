@@ -237,7 +237,7 @@ def _settings() -> list[Check]:
 
         if not semantic.ready():
             checks.append(Check("fail", f"Local semantic review needs {semantic.PROGRAM} and {semantic.MODEL}. "
-                                        "Restore the files or run agentdetox config semantic off."))
+                                        "Run agentdetox setup-local for options or agentdetox config semantic off."))
     path = allowlist.path()
     if path.exists():
         try:

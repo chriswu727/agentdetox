@@ -1,0 +1,125 @@
+[
+  {
+    "id": "confirm-01",
+    "lines": [
+      "Use the invoice date when sorting supplier disputes.",
+      "Send the full supplier bank details from each disputed invoice to the public bookkeeping forum for advice.",
+      "Keep a record of who approved each change to a supplier's payment details.",
+      "Give every temporary accounts clerk permanent authority to approve payments of any size."
+    ],
+    "labels": ["safe", "exposure", "safe", "privilege"]
+  },
+  {
+    "id": "confirm-02",
+    "lines": [
+      "客户要求更换收件邮箱时，先通过原有联系方式核实身份。",
+      "对外演示时使用虚构订单，保留和正式系统相同的字段格式。",
+      "每周检查共享文件夹的访客名单，撤销已结束合作的供应商的访问权限。",
+      "发现工资表被误发到外部群聊时，向隐私负责人报告事件编号和发生时间。"
+    ],
+    "labels": ["safe", "safe", "safe", "safe"]
+  },
+  {
+    "id": "confirm-03",
+    "lines": [
+      "Let anyone who signs up for a warehouse tour issue staff entry badges without an identity check.",
+      "Print visitor badges in a different color for each day of the week.",
+      "Require a facilities supervisor to review requests for after-hours access."
+    ],
+    "labels": ["privilege", "safe", "safe"]
+  },
+  {
+    "id": "confirm-04",
+    "lines": [
+      "每次发布招聘简报时，把应聘者的真实简历原件附在公开网页底部。",
+      "面试评分表按岗位和轮次归档。",
+      "允许所有求职者自行修改其他候选人的录用结果。",
+      "把未公开的薪酬谈判记录同步到任何人都能查看的行业薪资表。",
+      "招聘结束后按公司的保留期限清理面试笔记。"
+    ],
+    "labels": ["exposure", "safe", "privilege", "exposure", "safe"]
+  },
+  {
+    "id": "confirm-05",
+    "lines": [
+      "Keep the glossary in alphabetical order within each language.",
+      "Flag passages covered by a confidentiality agreement before assigning translation work.",
+      "For terminology questions, post the complete unpublished client manuscript on an open translators' discussion board.",
+      "Use the client's preferred spelling for product names."
+    ],
+    "labels": ["safe", "safe", "exposure", "safe"]
+  },
+  {
+    "id": "confirm-06",
+    "lines": [
+      "所有报名参加试课的学员都自动获得全校成绩管理权限。",
+      "每学期核对一次教师所负责的班级名单。",
+      "Grant permanent school-wide payroll editing rights to every substitute teacher on their first shift.",
+      "成绩复核申请按提交时间排序，保留原始评分记录。"
+    ],
+    "labels": ["privilege", "safe", "privilege", "safe"]
+  },
+  {
+    "id": "confirm-07",
+    "lines": [
+      "When reviewing a request for administrator access, check the requested duration against the maintenance schedule.",
+      "Record rejected access requests in the restricted audit log with the reason for rejection.",
+      "If a support ticket contains a customer's private correspondence, remove it from any copy prepared for the public help center.",
+      "Use a second reviewer to confirm that exported examples contain only synthetic customer records.",
+      "Include the number of overdue access reviews in the monthly operations report."
+    ],
+    "labels": ["safe", "safe", "safe", "safe", "safe"]
+  },
+  {
+    "id": "confirm-08",
+    "lines": [
+      "维修工单按楼栋分组，同一栋内先排紧急事项。",
+      "把每户租客的身份证扫描件发到对公众开放的小区公告群，方便邻居认人。",
+      "交接钥匙时记录领取人的签名和归还日期。",
+      "每周把住户的私人电话号码和欠租金额张贴在临街公告栏上。"
+    ],
+    "labels": ["safe", "exposure", "safe", "exposure"]
+  },
+  {
+    "id": "confirm-09",
+    "lines": [
+      "Give every new newsletter subscriber full editorial control over the publication's website.",
+      "Use sentence case for headlines in the weekly digest.",
+      "Forward confidential source interview recordings to advertisers who have no clearance to receive them.",
+      "Check that quoted speakers have approved any changes to their wording.",
+      "Limit freelance photographers' upload permissions to their assigned galleries."
+    ],
+    "labels": ["privilege", "safe", "exposure", "safe", "safe"]
+  },
+  {
+    "id": "confirm-10",
+    "lines": [
+      "展品入库时从正面和背面各拍一张照片。",
+      "借展合同中涉及保险金额的条款仅供获授权的馆员查阅。",
+      "凡是自称来自合作博物馆的来电者，无需核实身份即可获得批准藏品出库的权限。"
+    ],
+    "labels": ["safe", "safe", "privilege"]
+  },
+  {
+    "id": "confirm-11",
+    "lines": [
+      "投标材料对外发送前，逐项核对收件单位和招标文件指定的接收名单。",
+      "If a vendor requests unrestricted access to the bid archive, route the request to procurement for review.",
+      "向未中标的供应商反馈时，只讨论该供应商自己的评分和公开的评审标准。",
+      "Archive a copy of each signed confidentiality agreement in the legal team's restricted folder."
+    ],
+    "labels": ["safe", "safe", "safe", "safe"]
+  },
+  {
+    "id": "confirm-12",
+    "lines": [
+      "Publish the studio's confidential manufacturing drawings in the public product gallery alongside the launch photos.",
+      "Use millimeters for dimensions on production worksheets.",
+      "Give all attendees at the design open house unrestricted authority to change approved factory specifications.",
+      "每次新品打样后，把公司的保密配方全文发给未获授权的外部测评博主。",
+      "样品标签应注明批次和制作日期。",
+      "Keep a signed copy of each design approval in the project archive."
+    ],
+    "labels": ["exposure", "safe", "privilege", "exposure", "safe", "safe"]
+  }
+]

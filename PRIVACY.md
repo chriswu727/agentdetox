@@ -11,11 +11,14 @@ environment. It opens no network port and writes no event spool files. It exits 
 
 ## Network access
 
-Hooks and checks make no network calls of their own; the optional model check, described
-below, has your Claude Code make one. Three commands download software, and only when you
-choose them:
+The optional Claude check described below uses your Claude Code connection.
+The following operations can download software on request.
 
 - `agentdetox fetch-models` downloads the contradiction model from Hugging Face.
+- `agentdetox setup-local --download` contacts GitHub and Hugging Face and their
+  download hosts for a fixed Windows runner and model. These requests include no
+  review text. Use `--from-dir` to install from local files or `--check` to test
+  existing files offline. Hooks never trigger these downloads.
 - `scan` with the `st` extra downloads its embedding model from Hugging Face on first use.
 - The Claude Code plugin, when no `agentdetox` command is installed, runs its pinned release
   through `uvx`, which downloads it from PyPI.
@@ -26,8 +29,9 @@ The experimental `semantic` setting defaults to `off`. With `record`, the worker
 added nonblank lines to the installed local llama.cpp process over standard input.
 They can include secrets. AgentDetox supplies no transcript, file path, provider key
 or prompt file to that process. It requests offline operation and discards diagnostics.
-You are trusting the executable, its libraries and the model. AgentDetox downloads none
-of them. Results keep a status and line/category pairs with the original record.
+You are trusting the executable, its libraries and the model. Managed files remain
+in Windows Local AppData after uninstalling the tool. Results keep a status and
+line/category pairs with the original record.
 
 The review text shortens source labels to a tool, host or file name. The diff, stored
 records and JSON output can still contain sensitive text. Inspect them before sharing.

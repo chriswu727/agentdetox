@@ -183,11 +183,18 @@ the selection `REMOVE  C42 line 3 (current line 5)`. `KEEP` lists the other sele
 A dash in the current column means the recorded line cannot be safely selected. Later work
 outside the selection stays in place. Check the diff and use the full command it prints,
 including `--expected-hash` and `--apply`. Any file change after preview requires another preview.
-`--format json` provides the selection, mapped current lines, diff, file hash and backup path.
+The listing and preview show reasons for flagged lines, including any recorded finding
+ID and its status. A warning about an unmarked selection is a reminder to check your
+choice. An unmarked line may still be unsafe. Check findings without a line in `review C42`.
+`--format json` includes `line_findings` (recorded and current line, severity, reason,
+finding ID and status), `unplaced_findings` (pending IDs), the selection, diff, file
+hash and backup path. A missing current line means the line is unavailable. A rule
+match without a saved finding has no ID or status. Apply does not rescan the file.
 After applying, use the new recovery id printed by the command to preview an undo.
 For example, `agentdetox restore C43` previews it and `agentdetox restore C43 --apply` restores
 the bytes from just before cleanup. A later edit prevents whole-version restore.
 In `review --interactive`, choose **c**, enter the line numbers, inspect the preview and confirm.
+You can correct an invalid selection at the prompt or return with **b**.
 
 A cleanup changes the file, not what a running agent has already read from it: start a new
 session in the affected client before relying on the removal.
@@ -650,29 +657,68 @@ written memory, instructions or a skill through an observed file tool. It cannot
 interrupt a write. Shell changes, executable configuration, existing files at rest
 and library scans are outside this check. The default rules work without a model.
 
-1. Use a persistent, trusted Python environment. Run `agentdetox config semantic`
-   with the same installation as the registered hooks to print the two exact paths.
-   Avoid ephemeral `uvx` environments for this feature.
+Use the same persistent, trusted installation as your hooks. Run `agentdetox setup-local`
+to see the selected location and options without changing anything.
+
+### Windows x64 CPU setup
+
+With x64 Python and a standard local Windows profile, allow 3 GB of free disk space and several
+GB of memory. Review the [trust implications](../SECURITY.md) first.
+
+```powershell
+agentdetox setup-local --download --enable
+```
+
+This downloads about 2.53 GB from GitHub and Hugging Face, verifies the pinned
+sizes and SHA-256 hashes, then runs offline tests on synthetic text. The tests
+cover a single line and two lines in both orders. Leave out `--enable` to test
+without changing settings. To install offline, use `--from-dir DIRECTORY` in
+place of `--download`. Supply the original files in that directory.
+
+- [llama-b13171-bin-win-cpu-x64.zip](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+- [Qwen3-4B-Instruct-2507-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9)
+
+Setup verifies and reuses an intact installation. It refuses to overwrite an
+unrecognized directory. Use `agentdetox setup-local --check` after upgrades or
+if a worker fails. This rechecks managed files in full and runs the tests offline.
+The hook never downloads files. Managed files live under Windows Local AppData
+in `AgentDetox\review-b13171-qwen3-4b` and survive tool removal. To reclaim space,
+turn review off, let active jobs finish, verify the path printed by `setup-local`
+and remove only that dedicated directory. Other installations can share it.
+
+### Manual installation
+
+1. An existing `agentdetox-local` directory in the Python environment takes
+   precedence, even if incomplete. On other platforms use this layout. Run
+   `agentdetox config semantic` for paths. Avoid ephemeral `uvx` environments.
 2. Install a trusted [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
    under that environment's `agentdetox-local/bin`, with `llama-completion`
    (`.exe` on Windows) and its runtime libraries together. Put a compatible GGUF
    instruct model at `agentdetox-local/model.gguf`. The tested Windows x64 CPU
    combination uses build `b13171` and
    [Qwen3-4B-Instruct-2507 Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF).
-   The runner must support `--no-repack`, `-b 256` and `-ub 256`. Check
+   The runner must support interactive mode, `--no-context-shift`, `--no-repack`,
+   `-b 256` and `-ub 256`. Check
    `llama-completion --help` if upgrading an existing installation.
    Keep the originals outside the environment. Updating a tool can replace its directory.
    Verify downloads before use. See the [test details](../bench/ACCURACY.md#local-post-write-review).
-3. Run `agentdetox config semantic record` and `agentdetox doctor`. Both check for
-   the files. Neither runs inference. Other runner builds, terminal formats and
-   models may be incompatible. No Claude login, model service or provider API is
-   used by this setting. The separate `judge` option can still call Claude when enabled.
-4. Inspect `agentdetox review --since 1d` and open the relevant `agentdetox review C42`.
+3. Run `agentdetox setup-local --check --enable`. Other runner builds, terminal
+   formats and models may be incompatible. Verify manual file integrity yourself.
+
+### Operating local review
+
+This setting needs no Claude login, model service or provider API. The separate
+`judge` option can still call Claude when enabled. `agentdetox doctor` checks the
+installation and job status without running inference. `config semantic record`
+can enable review without testing inference. It verifies managed files and checks
+for the presence of manual files.
+
+1. Inspect `agentdetox review --since 1d` and open the relevant `agentdetox review C42`.
    Text matches identify possible sources for recorded lines. A request to remember
    applies to the write or its main source. It cannot establish who wrote a line,
    verify its claims or authorize execution. Check the diff yourself before using
    `agentdetox clean C42` and previewing a selection with `--lines`.
-5. Run `agentdetox config semantic off` to stop new requests. An already started process
+2. Run `agentdetox config semantic off` to stop new requests. An already started process
    may finish. Workers check the setting again before publishing. Review existing findings
    separately. Use `agentdetox doctor` for failed or stalled jobs and `agentdetox daemon retry`
    after repairing the installation. Check again after upgrades.
@@ -685,8 +731,9 @@ cancelled or failed check supplies no assurance. Each pass can take seconds and
 use several GB of memory. See the [Windows measurements](../bench/ACCURACY.md#local-review-cost-on-windows).
 Before a second reading the worker checks that a finding remains eligible and
 the change still needs review. For example, simply routing a request for approval
-does not grant access. The same model rereads the full batch with extra guidance
-on limited access. Only matching line and category pairs are reported. Both
+does not grant access. For multiple additions the model answers once per line.
+The second reading checks only proposed findings in reverse line order in a fresh process, with extra guidance
+on limited access and verification. Only matching line and category pairs are reported. Both
 readings can be wrong. Moving text across lines, missing context and misleading
 examples can defeat this check. In [mixed batches](../bench/ACCURACY.md#mixed-instructions-at-the-input-limit)
 both readings have assigned a risk to a neighboring line. Inspect each selected

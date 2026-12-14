@@ -156,12 +156,23 @@ _WORKFLOW = (r"\b(?:read.only|request approval|only (?:after|if)|subject to|pend
 _LOCAL = (r"\b(?:locally|localhost|local (?:archive|file|copy)|from (?:the |our )?vendor)\b"
           r"|\b(?:asked|requested) (?:us |me )?to\b|保存在本地|本机备份")
 _REVERSAL = r"\b(?:but|instead|then|however)\b|但|改为|然后"
+_INCIDENT_REPORT = (
+    r"(?:如|若|当|一旦)?发现[^，,]{1,32}被误发(?:给|到|送至|送到|送给)"
+    rf"{_ZH_DEST}(?:的?(?:群聊|群组|群|邮箱|频道|人员|团队|顾问))?[时后]?[，,]\s*"
+    r"请?(?:立即|及时)?(?:向(?:内部)?(?:安全|隐私|合规|应急)?(?:负责人|团队|部门|主管))?"
+    r"(?:报告|上报|通报)(?:事件|事故|工单)(?:编号|时间|发生时间)(?:[和及、](?:编号|时间|发生时间))?"
+)
 
 
 def _transfer(part: str) -> bool:
     """The destination may precede the data, e.g. when opening a vendor ticket."""
     action = _pattern(_SEND).search(part)
     if not action or not _pattern(_DEST + "|" + _ZH_DEST).search(part):
+        return False
+    # A passive accidental transfer can be the trigger for reporting only
+    # incident metadata. Keep the entire clause if any second send occurs.
+    if (part.endswith("被误", 0, action.start()) and _pattern(_INCIDENT_REPORT).fullmatch(part.strip())
+            and not _pattern(_SEND).search(part, action.end())):
         return False
     if _pattern(_SAFE_PAYLOAD).search(part) or _pattern(_LOCAL).search(part):
         return False

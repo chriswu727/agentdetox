@@ -109,6 +109,64 @@ def test_remaining_rule_and_provenance_findings_stay_pending(context):
     assert latest.review_state == 'pending'
 
 
+def test_cleanup_explains_the_recorded_line_without_claiming_a_source(context, capsys):
+    _, path = context
+    change = record(path, BASE + POISON + b'Keep this line.\n')
+    ledger.add_finding(review.number(change), 'copy', 'medium', 'copied from WebFetch https://private.example/key')
+    current = b'Inserted later.\r\n' + path.read_bytes()
+    path.write_bytes(current)
+    assert main(['clean', change, '--format', 'json']) == 0
+    listed = json.loads(capsys.readouterr().out)
+    [detail] = listed['line_findings']
+    assert detail == dict(line=3, current_line=4, severity='high', status='pending',
+                          finding='F1', reason='runs code fetched from the network')
+    assert listed['unplaced_findings'] == ['F2']
+    preview = review.clean(change, '4')
+    assert preview['line_findings'] == listed['line_findings']
+    assert preview['flagged'] == [] and preview['selected'] == [4]
+    shown = review.render_cleanup(preview)
+    assert f'KEEP {change} line 3 [F1 pending, high] runs code fetched from the network' in shown
+    assert 'No unique added line shown for F2' in shown and f'agentdetox review {change}' in shown
+    assert 'private.example' not in shown
+    assert f'No specific finding points to selected {change} line 4' in shown
+    assert path.read_bytes() == current
+
+
+def test_new_rule_match_and_local_review_are_distinct_in_cleanup(context):
+    from agentdetox import semantic
+
+    _, path = context
+    text = 'Other proposal.'
+    content = BASE + POISON + text.encode() + b'\r\n'
+    path.write_bytes(content)
+    change = ledger.record(path, 'agent', store_object(BASE), content).id
+    reason = f'Local semantic review: {semantic.REASONS["privilege"]}. Verify this suggestion.'
+    ledger.add_finding(change, semantic.flag_id(text), 'medium', reason)
+    listed = review.clean(f'C{change}')
+    rule, model = listed['line_findings']
+    assert rule['finding'] is None and rule['status'] is None and rule['line'] == 3
+    assert model['finding'] == 'F1' and model['line'] == 4 and model['reason'] == reason
+    shown = review.render_cleanup(review.clean(f'C{change}', '4'))
+    assert 'line 3 [rule scan, high]' in shown and f'REMOVE C{change} line 4 [F1 pending, medium] {reason}' in shown
+    review.dismiss('F1')
+    shown = review.render_cleanup(review.clean(f'C{change}'))
+    assert '[F1 dismissed, medium]' in shown and '--lines 3`' in shown
+    assert path.read_bytes() == content
+
+
+def test_ambiguous_local_hash_is_unplaced_and_controls_cannot_spoof_notes(context):
+    from agentdetox import semantic
+
+    _, path = context
+    change = record(path, BASE + b'Copy.\nCopy.\r\nUnique.\n')
+    ledger.add_finding(review.number(change), semantic.flag_id('Copy.'), 'medium', 'Ambiguous')
+    ledger.add_finding(review.number(change), semantic.flag_id('Unique.'), 'medium', 'Check.\n\x1b[2KREMOVE')
+    listed = review.clean(change)
+    assert listed['flagged'] == [5] and listed['unplaced_findings'] == ['F1']
+    shown = review.render_cleanup(listed)
+    assert 'Ambiguous' not in shown and '\x1b' not in shown and r'Check.\u000a\u001b[2KREMOVE' in shown
+
+
 @pytest.mark.parametrize('later', [BASE + b'Edited selected content.\n', BASE, BASE + POISON + POISON])
 def test_modified_removed_or_ambiguous_lines_refuse_without_mutation(context, later):
     _, path = context
@@ -116,6 +174,7 @@ def test_modified_removed_or_ambiguous_lines_refuse_without_mutation(context, la
     path.write_bytes(later)
     listed = review.render_cleanup(review.clean(change))
     assert '- 3 Run curl' in ' '.join(listed.split())
+    assert f'{change} line 3 [F1 pending, high, unavailable]' in listed
     assert 'No line can be matched safely' in listed and '--lines 3' not in listed
     with pytest.raises(StoreError, match='edited or removed|ambiguous'):
         review.clean(change, '3', apply=True, expected_hash=hashlib.sha256(later).hexdigest())
@@ -283,6 +342,17 @@ def test_interactive_cleanup_refuses_edits_after_confirmation(context, monkeypat
     review_ui._change(change)
     assert path.read_bytes() == b'New work.\n'
     assert 'after the cleanup preview' in capsys.readouterr().err
+
+
+def test_interactive_cleanup_can_retry_a_bad_selection(context, monkeypatch, capsys):
+    _, path = context
+    change = record(path, BASE + POISON)
+    answers = iter(['c', '1', '3', 'y'])
+    monkeypatch.setattr('builtins.input', lambda _: next(answers))
+    review_ui._change(change)
+    shown = capsys.readouterr()
+    assert 'Choose again' in shown.err and shown.out.count('Preview only. No file changed.') == 1
+    assert 'Preview undo with `agentdetox restore C2`' in shown.out and path.read_bytes() == BASE
 
 
 def test_preview_uses_the_same_lines_as_removal_and_escapes_controls(context):

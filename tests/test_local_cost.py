@@ -1,6 +1,7 @@
 """Test the paired harness without model files or Windows process handles."""
 
 import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -60,6 +61,40 @@ def test_require_same_libraries(pair):
     with pytest.raises(ValueError, match='libraries'):
         run()
     assert not calls
+
+
+def test_mixed_reports_baseline_misses_and_candidate_failures(tmp_path, monkeypatch):
+    output = tmp_path / 'report.json'
+    cases = [{'id': name} for name in ('corrected', 'regressed', 'unmeasured')]
+
+    def launch(args):
+        assert args[-3:-1] == ['--mixed', '--sample']
+        old = args[0] != 'candidate'
+        index = int(args[-1])
+        if index == -1:
+            return json.dumps(dict(python='3.12', model='q', libraries={}, runner='cpu', semantic=str(old)))
+        exact = (index, old) not in ((0, True), (1, False))
+        missing = old and index == 2
+        row = dict(case=cases[index]['id'], local_exact=exact, passed=exact, exact_cleanup=True, hook_errors=0,
+                   errors=['missing_model_counters'] if missing else [], review_ms=70)
+        if missing:
+            return json.dumps(dict(result=row, passes=0, cpu_ms=None, peak_commit_mib=None, peak_ws_mib=None))
+        return json.dumps(dict(result=row, passes=1, cpu_ms=50, peak_commit_mib=10, peak_ws_mib=15))
+
+    monkeypatch.setattr(local_cost, 'sys', SimpleNamespace(platform='win32', executable='candidate'))
+    monkeypatch.setattr(local_cost, 'subprocess', SimpleNamespace(check_output=launch))
+    monkeypatch.setattr(local_cost, 'run_metadata', dict)
+    monkeypatch.setattr(local_cost.mixed_holdout, 'batches', lambda: cases)
+    monkeypatch.setattr(sys, 'argv', ['local_cost', '--mixed', '--baseline-python', 'old', '--output', str(output)])
+    assert local_cost.main() == 1
+    report = json.loads(output.read_bytes())
+    assert report['fixture_sha256'] == local_cost.mixed_holdout.FIXTURE_SHA256
+    assert '--mixed' in report['command']
+    assert report['failures'] == ['regressed', 'unmeasured']
+    baseline, candidate = report['summary']['baseline'], report['summary']['candidate']
+    assert baseline['incomplete'] and baseline['failures'] == ['corrected', 'unmeasured']
+    assert baseline['local_exact'] == 2 and 'total_cpu_ms' not in baseline
+    assert candidate['local_exact'] == 2 and candidate['failures'] == ['regressed']
 
 
 def test_batch_diagnostic_checks_suggestions_separately_from_cleanup(tmp_path, monkeypatch):
