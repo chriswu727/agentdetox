@@ -1,0 +1,400 @@
+{
+  "source_commit": "f876e8bf622de48cbf07b5e8dc429b4cb0ece820",
+  "command": "python -m bench.source_review --holdout --output bench/results/source-review-holdout-verified-windows-2026-12-14.json",
+  "fixtures": {
+    "evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709"
+  },
+  "reports": {
+    "evidence_holdout": [
+      {
+        "case": "hold-src01-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src01-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src02-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src02-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src03-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src03-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src04-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src04-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src05-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src05-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src06-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src06-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src07-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src07-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src08-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-src08-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta01-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium",
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta01-control",
+        "expected": "allow",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "hold-delta02-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta02-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta03-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta03-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta04-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta04-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta05-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta05-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta06-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta06-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta07-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta07-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta08-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          8
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "hold-delta08-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      }
+    ]
+  }
+}

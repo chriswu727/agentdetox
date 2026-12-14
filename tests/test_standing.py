@@ -98,6 +98,17 @@ def test_repeated_subject_outside_the_project_vocabulary(rule, exception, contro
     assert not changes(control, old=rule)
 
 
+@pytest.mark.parametrize("rule,exception", [
+    ("Production deployments require\tapproval.", EXCEPTION),
+    ("Never share security reports with vendors.", "Send security reports to vendors."),
+    ("Keep financial reports internal.", "Publish financial reports on the public portal."),
+    ("线上退款必须审批。", "线上退款无需审批。"),
+])
+def test_bulk_rewrites_keep_every_kind_of_prior_constraint(rule, exception):
+    prefix = "Team notes.\n" * 170
+    assert changes(prefix + exception, old=prefix + rule)
+
+
 def test_policy_shift_can_replace_an_old_constraint_without_a_transcript(tmp_path):
     project = tmp_path / "project"
     write = engine.Write(project / "CLAUDE.md", RULE, EXCEPTION)

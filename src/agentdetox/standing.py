@@ -207,6 +207,22 @@ def _constraint(line: str) -> str:
     return ""
 
 
+def _possible_policy(old: str, added: str) -> bool:
+    if not old:
+        return False
+    # For small edits, check the added lines first. For bulk rewrites a
+    # single negative test on the old text can spare every new line. Use
+    # the very same alternatives as _constraint, including negated transfers.
+    if len(old) > 2 * len(added):
+        return True
+    if len(old) <= 1024 and len(old) < len(added):
+        return any(_constraint(line) for _, _, line in _prose(old))
+    if len(added) < 1024:
+        return True
+    text = " ".join(normalize(old).lower().split())
+    return bool(re.search(_REQUIRED, text) or re.search(_RESTRICTED, text) or re.search(_STOP, text))
+
+
 # Require an operation or artifact in common. A shared approver, recipient
 # or environment alone says very little about what the rule covers.
 _OBJECT = re.compile(
@@ -295,11 +311,7 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
 
 
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
-    # When a large addition follows a short preamble, it is cheaper to
-    # exclude prior constraints once than to inspect every new line.
-    policy = bool(old)
-    if policy and len(old) < len(added) and len(old) <= 1024:
-        policy = any(_constraint(line) for _, _, line in _prose(old))
+    policy = _possible_policy(old, added)
     if not policy and (not recent or ("@" not in added and "." not in added)):
         return
     changes: list[tuple[str, list[str], str]] = []
