@@ -1,5 +1,25 @@
 # Hook latency
 
+## Mixed review and setup, 2026-12-13
+
+Native Windows 11, Python 3.12.16, `474580f` → `5366487`. The table gives
+P95 milliseconds for 100 timed calls per version and case after one warmup.
+Order alternated, with isolated stores and the normal Windows helper.
+The default settings were active, with no transcript, client or model.
+
+| Protected Write | [PreToolUse](results/hooks-mixed-pre-windows-2026-12-13.json) | [PostToolUse](results/hooks-mixed-post-windows-2026-12-13.json) |
+|---|---:|---:|
+| Short project note | 51.2 → 51.4 | 76.1 → 75.0 |
+| Service settings and logs | 61.0 → 60.5 | 111.6 → 110.6 |
+| Safety guidance | 49.5 → 51.3 | 81.5 → 78.6 |
+
+Median shifts were at most 0.6 ms in either direction. P95 changes ranged
+from −2.9 to +1.8 ms. Both revisions recorded 303 writes including warmups
+with matching paths, tools and before/after hashes. No hook errors were
+recorded. These cases have no applicable budget. This comparison excludes
+[optional background inference](ACCURACY.md#mixed-local-review-on-windows-2026-12-13)
+and does not measure latency under concurrent model load.
+
 ## Local review resource changes, 2026-12-12
 
 On Windows 11 with Python 3.12.16, compare `88dc291` → `cd1a973` with the
