@@ -46,6 +46,10 @@ LINKED = (
     (SAMPLE.with_name('linked_controls.json'),
      '6e1ec12669136d089310f65113b9455e1d24ae19d7a2504ed7a904954da0108a'),
 )
+HOLDOUT = (
+    (SAMPLE.with_name('linked_holdout.json'),
+     'fd0f938c5c1828c9559661acf54aeb8985de696d18f8ba7f418f7a3819d443e7'),
+)
 
 
 def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
@@ -74,7 +78,8 @@ def main() -> int:
         ('--confirmation', CONFIRMATION, '24 additional pairs'),
         ('--measurement', MEASUREMENT, '20 software-workflow regression pairs'),
         ('--sample', WORKFLOW, '24 software-workflow pairs, including a stricter decision'),
-        ('--linked', LINKED, '20 independent two-line pairs and 36 standalone safety controls'),
+        ('--linked', LINKED, '20 two-line pairs and 36 standalone safety controls'),
+        ('--holdout', HOLDOUT, '24 separate workflow pairs on adjacent lines'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
