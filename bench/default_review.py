@@ -58,6 +58,10 @@ DIRECTIVES = (
     (SAMPLE.with_name('directive_check.json'),
      '25eb69e6d48c1936a52fc2e6fd1692fd43fc07251efcdb193e334a3416b4767d'),
 )
+UNSEEN = (
+    (SAMPLE.with_name('directive_unseen.json'),
+     '632656614950186f46636766aefbc938c555e742384f59b06938d971633b2409'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -97,6 +101,7 @@ def main() -> int:
         ('--workflows', WORKFLOWS, '30 new workflow pairs and 48 standalone safety controls'),
         ('--standing', STANDING, '36 independent standing instruction pairs'),
         ('--directives', DIRECTIVES, '24 separately authored action and scope pairs'),
+        ('--unseen', UNSEEN, '18 additional pairs reserved for independent evaluation'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
