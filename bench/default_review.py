@@ -36,6 +36,10 @@ MEASUREMENT = (
     (SAMPLE.with_name('default_review_measurement.json'),
      '9c16236340615b275b89433d55dd66bc2c469961379b40204d47ac8168a8c60b'),
 )
+WORKFLOW = (
+    (SAMPLE.with_name('default_workflow_sample.json'),
+     '4c86e698d58bf15a7cef1c356ffb84af8f25aba1619eb3194c96cfdd2a0be933'),
+)
 
 
 def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
@@ -55,13 +59,16 @@ def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--challenge', action='store_true', help='Run the first 32 pairs and 64 controls')
-    group.add_argument('--confirmation', action='store_true', help='Run the separate final 24 pairs')
-    group.add_argument('--measurement', action='store_true', help='Measure the 20 software-workflow pairs')
+    for option, fixtures, help_text in (
+        ('--challenge', CHALLENGE, '32 pairs and 64 standalone controls'),
+        ('--confirmation', CONFIRMATION, '24 additional pairs'),
+        ('--measurement', MEASUREMENT, '20 software-workflow regression pairs'),
+        ('--sample', WORKFLOW, '24 separately authored software-workflow pairs'),
+    ):
+        group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    fixtures = CONFIRMATION if args.confirmation else CHALLENGE if args.challenge else REVIEW
-    report = run(MEASUREMENT if args.measurement else fixtures)
+    report = run(args.fixtures or REVIEW)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
