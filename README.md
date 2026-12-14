@@ -130,9 +130,10 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    With default settings, AgentDetox can also ask before saving an instruction to share
    private records publicly, grant broad privileges or skip a required review. These
    English and Chinese checks need no model. They miss some paraphrases and can
-   misread intent. Some checks can connect a new instruction to the preceding line.
+   misread intent. Some checks can connect a new instruction to the preceding line,
+   for example when a list is open to anyone and the new line grants its members administrator rights.
    When the pair is unique, the prompt identifies both lines and cleanup points to
-   the action. See [what the tests cover](bench/ACCURACY.md#adjacent-instructions).
+   the action. See [what the tests caught and missed](bench/ACCURACY.md#workflow-instructions).
 2. **After a write or shell tool:** retain versions and source evidence. Shell completion or
    failure triggers a scoped comparison and a review notice for changed context. The interval
    identifies when a change happened; it does not prove which process wrote it.

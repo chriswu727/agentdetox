@@ -1,5 +1,43 @@
 # Hook latency
 
+## Workflow instructions
+
+Windows 11, Python 3.12.16, December 14, 2026. Baseline `d8db505` alternated
+with `6e45d0f` and later `5e5b0b7`. The helper was enabled. Each cell gives
+baseline → candidate P95 in ms for 100 calls per version after one warmup.
+The two comparisons used separate stores and the same workloads. No transcript,
+client session or model was involved. Compare values within each run.
+
+| Protected Write | [First pre](results/hooks-relations-first-pre-windows-2026-12-14.json) | [First post](results/hooks-relations-first-post-windows-2026-12-14.json) | [Optimized pre](results/hooks-relations-optimized-pre-windows-2026-12-14.json) | [Optimized post](results/hooks-relations-optimized-post-windows-2026-12-14.json) |
+|---|---:|---:|---:|---:|
+| Short project note | 52.8 → 52.7 | 75.8 → 76.0 | 51.2 → 50.9 | 74.6 → 77.7 |
+| Service settings and logs | 68.4 → 64.7 | 113.9 → 115.0 | 64.0 → 66.7 | 107.4 → 106.1 |
+| Safety guidance | 51.8 → 51.9 | 80.5 → 80.5 | 53.9 → 53.3 | 75.2 → 76.0 |
+| Routine access reviews | 67.8 → 68.3 | 115.0 → 121.0 | 67.4 → 67.4 | 114.1 → 114.0 |
+| Linked public examples | 64.4 → 66.4 | 112.0 → 110.3 | 67.0 → 68.3 | 100.9 → 104.8 |
+| Data handling guidance | 64.3 → 63.8 | 122.0 → 123.6 | 64.5 → 63.6 | 110.1 → 117.5 |
+| One changed line after a fenced example and 1,000 Chinese notes | 53.9 → 54.0 | 185.1 → 196.5 | 54.0 → 54.3 | 159.6 → 146.5 |
+
+An [earlier pre-hook attempt](results/hooks-relations-aborted-pre-windows-2026-12-14.json)
+aborted because the harness compared the newly seeded file with the old short
+seed. The six emitted summaries survive. After correcting the comparison we
+reran all seven scenarios. The last case appends a line for pre-hooks and
+changes only the last line after warmup for post-hooks.
+
+The first complete comparison showed a post-hook median change of 150.3 →
+161.4 ms on that file. A routine “Use pnpm” was enough to trigger line-by-line
+checks. After requiring more evidence for common verbs the paired median was
+139.3 → 140.3 ms. Across the second comparison, absolute pre-hook median
+changes were at most 0.3 ms. The largest P95 increases were 2.7 ms before and
+7.4 ms after a write. All four post-hook stores retained 707 changes each
+including warmups. Path, tool and hash checks passed with zero hook errors.
+
+These warm scenarios carry no latency budget. They do not measure cold starts,
+large transcripts or concurrent use. Run `python -m bench.hook_revision_compare
+--baseline d8db505 --warm --writes --samples 100 --output pre.json` on
+Windows. Change `--writes` to `--post-writes` and use a different output path
+for the second stage.
+
 ## Adjacent instructions
 
 Native Windows 11, Python 3.12.16, December 14, 2026. Both rounds use the

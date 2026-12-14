@@ -2,6 +2,22 @@
 
 ## Current status
 
+### Workflow references, December 14
+
+The native Windows 11 check used Python 3.12.16 and an isolated installation,
+with no agent client or model sessions. It ran the installed Git Bash commands
+on a temporary project and home with spaces and Chinese characters. Write,
+Edit and MultiEdit each asked about a repeated document name, an open list
+receiving administrator permissions and an automated result substituted for
+approval. The safety examples proceeded without a prompt.
+
+After a simulated accepted Write, selective cleanup removed lines 4, 6 and 8
+while retaining lines 3, 5 and 7, the rest of the CRLF file and a later edit.
+The backup matched the bytes before cleanup. The test observed no hook errors or
+queued jobs. Uninstall preserved the pre-existing hook and settings.
+See [cases and failures](../bench/ACCURACY.md#workflow-instructions)
+and [paired timings](../bench/HOOK_LATENCY.md#workflow-instructions).
+
 ### Linked write checks, December 14
 
 On native Windows 11 with Python 3.12.16 the installed wheel ran the Git Bash

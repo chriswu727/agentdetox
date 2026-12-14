@@ -410,3 +410,25 @@ effects of changes to the context alone remains outside this check.
 
 See the [independent tests](../bench/ACCURACY.md#adjacent-instructions)
 and [Windows cost](../bench/HOOK_LATENCY.md#adjacent-instructions).
+
+## ADR 30 — Check the scope of a workflow reference
+
+An instruction to grant a role to an applicant changes meaning when a
+preceding sentence opens enrollment to everyone. Look for evidence on both
+sides of the relationship. A named object must be the object of the transfer,
+a list must supply the grantees, and skipping or substituting for a check
+requires evidence that it was required. A signed decision and an automated
+build result need different treatment. A report of an attempt, a guide
+to a permission or a promise to wait can change the meaning of the action.
+
+Keep the previous two-clause limits. Use a cheap document prefilter before
+checking individual clauses. When an edit occurs in a file with fenced
+examples, use the proposed file's fence positions to mask examples only for
+matching linked prose. Do not change the evidence sent to provenance checks,
+configuration and command checks or optional review. Replace at most one
+corresponding standalone warning per linked occurrence.
+
+Measured generalization remains limited. The [separate workflow set](../bench/ACCURACY.md#workflow-instructions)
+also exposed questions about broad access described as approved. A claim in
+the text alone cannot authenticate its author. Keep the existing permission
+policy and measure those questions against the original labels.
