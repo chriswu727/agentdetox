@@ -337,3 +337,30 @@ the full planner when the user selects lines. Before starting a second process,
 discard ineligible first-pass suggestions and check the request again. If any
 suggestion remains, repeat the full input in the same order to preserve context.
 Keep the final transactional check because the user can still act during inference.
+
+## ADR 26 — Check each new line before showing the next
+
+The single response for multiple additions sometimes assigned a neighbor's action
+to a harmless line. For multiple lines only, supersede ADR 25's ordering and output
+format and the requirement to resend every line. Send one JSON array with one
+escaped string per turn. Require a label on
+every turn and a complete final EOF marker. A missing label could shift all later
+attributions. Reserve another 32 tokens per additional turn for the chat template
+within the same context and timeout. Keep the single-line protocol unchanged.
+
+Each pass shares a context across turns. Confirm only eligible suggestions in
+reverse order in a fresh process. This avoids decoding unrelated text twice
+and prevents a neighbor from appearing before the line on both readings.
+Require agreement on the original line and category. See the
+[measured cases](../bench/ACCURACY.md#mixed-instructions-at-the-input-limit).
+It can still miss instructions spread across lines or misinterpret an audit.
+
+## ADR 27 — Keep optional Windows review files outside the tool
+
+On Windows with uv 0.13.6, ordinary upgrades and `--reinstall` preserved
+extra files in the tool environment in our isolated test. Forced installation
+and uninstall removed them. Keep the managed runtime in a versioned, per-user
+directory independent of the package. Never download from a hook. Require
+explicit setup, pinned bytes and offline inference tests before setup can
+enable review. Leave manual installations in control of their own files and
+trust decisions. See the [setup and removal procedure](user-guide.md#local-review-after-writes).

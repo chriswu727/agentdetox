@@ -157,7 +157,8 @@ is often preferable to restoring the whole settings file.
 
 `agentdetox review C42` groups recorded text matches by source and line. A request to
 remember something does not authorize acting on it. `agentdetox clean C42` shows
-recorded and current line numbers side by side.
+recorded and current line numbers side by side, with the reason for each flagged line.
+It lists findings it cannot place separately and warns when you select an unmarked line.
 Use the **C42 column** with `agentdetox clean C42 --lines 3,5-7`. Check **REMOVE**,
 **KEEP** and the diff, then run the exact command printed by the preview. Changed or
 ambiguous lines are unavailable. Cleanup backs up the file and prints how to undo the
@@ -224,8 +225,11 @@ store, including `objects/`, and review retention before deleting history.
   events or whether remembered text is true.
   [Integration matrix](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#other-agents).
 - **Local review after writes** is an off-by-default experiment for sensitive data sharing
-  and excessive access. With a separately installed llama.cpp runner and model,
-  `agentdetox config semantic record` queues small additions for review. It can flag a
+  and excessive access. On Windows x64, `agentdetox setup-local --download --enable`
+  fetches about 2.53 GB and tests the runner and model offline before enabling review.
+  These files stay in Local AppData after uninstalling the tool.
+  For a manual install, use `agentdetox setup-local --check --enable`.
+  The worker reviews small additions in the background. It can flag a
   line for you to inspect and clean. It cannot stop a write or remove anything on its own.
   Allow several GB of memory while it runs. See [setup and limits](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#local-review-after-writes)
   and [Windows resource measurements](https://github.com/chriswu727/agentdetox/blob/main/bench/ACCURACY.md#local-review-cost-on-windows).

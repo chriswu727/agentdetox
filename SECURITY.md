@@ -84,7 +84,12 @@ Out of scope; see the [full limitations](docs/user-guide.md#what-it-does-not-cat
   pinned by version, not by hash. See [PRIVACY.md](PRIVACY.md).
 - **Optional post-write review.** Enabling `semantic` trusts the local llama.cpp binary,
   its libraries and model with added text. Protect the installation like the Python
-  environment itself. Offline mode is a runner option, not an OS sandbox. Untrusted
+  environment itself. Managed Windows setup verifies pinned sizes and SHA-256
+  digests before installation. `setup-local --check` rechecks the full installation.
+  Each managed inference verifies the runner and libraries, and checks model size
+  and metadata. It does not rehash the entire model. An existing manual directory
+  takes precedence and requires your own integrity checks. Offline mode is a runner
+  option and provides no OS isolation. Untrusted
   instructions can mislead both passes. Only a person can approve a cleanup.
 - **The shell check reads, it does not run.** A command is checked before it runs by parsing it
   as a shell splits it: every line, every command after an operator, and substitutions also

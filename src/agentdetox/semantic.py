@@ -152,8 +152,9 @@ def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str] |
         return None
     # An earlier turn may bias a later answer. Read in the other direction
     # so no neighbor can precede the same line twice. Compare recorded line
-    # numbers, never offsets in the response. Both passes see all the text.
-    reverse = dict(reversed(list(lines.items())))
+    # numbers, never offsets in the response. Only a proposed finding can
+    # survive confirmation, so avoid decoding unrelated additions again.
+    reverse = {n: lines[n] for n in reversed(candidates) if n in first}
     second = _classify(_payload(reverse), list(reverse), BATCH_CONFIRM if len(lines) > 1 else CONFIRM)
     return {n: label for n, label in first.items() if second.get(n) == label}
 

@@ -141,7 +141,8 @@ agentdetox restore C42 --apply           # 备份当前文件后执行恢复
 恢复针对**整个历史版本**，可能同时撤销其中的正常修改。对于新增配置项，使用原先添加它的工具移除，通常比恢复整个配置文件更合适。
 
 `agentdetox review C42` 按来源和记录行号展示文字匹配证据。用户要求记住一段内容，不代表授权执行其中的指令。
-`agentdetox clean C42` 并列显示记录行号和当前行号。按 **C42 列**的编号运行
+`agentdetox clean C42` 并列显示记录行号和当前行号，并给出标记原因。无法定位的发现会单独列出，
+选中没有对应提示的行时会提醒你核对。按 **C42 列**的编号运行
 `agentdetox clean C42 --lines 3,5-7`，核对 **REMOVE**（删除）、**KEEP**（保留）和差异，
 再执行预览给出的完整命令。已改动或无法唯一定位的行不可选。清理会先备份文件，完成后提示如何撤销。
 它不会恢复被覆盖的旧文本，也不能判断陈述的真伪。
@@ -188,8 +189,10 @@ AgentDetox 提供检查和恢复，**不构成安全边界，也不验证事实�
   会在各客户端实际存放（或迁移到）的位置查找 Claude Code、Codex、Cursor 和 OpenClaw 的记忆、规则与技能文件，
   并把被标记的内容记录为审核条目，因此无需任何钩子即可使用 `clean` 和 `restore`。它检查的是文件本身，
   不代表客户端一定会触发钩子，也不判断记忆内容是否属实。[集成矩阵（英文）](docs/user-guide.md#other-agents)。
-- **本地写后复核（实验功能，默认关闭）** 关注敏感数据外发和过度授权。需自行安装可信的 llama.cpp 和本地模型，
-  再运行 `agentdetox config semantic record`。后台仅复核小批新增内容，提示可疑行供你审查和选择性清理。
+- **本地写后复核（实验功能，默认关闭）** 关注敏感数据外发和过度授权。Windows x64 用户可运行
+  `agentdetox setup-local --download --enable` 下载约 2.53 GB 的运行器和模型，通过离线推理测试后才会启用。
+  文件保存在用户的本地应用数据目录，卸载工具后仍会保留。已手动安装的用户可运行
+  `agentdetox setup-local --check --enable`。后台仅复核小批新增内容，提示可疑行供你审查和选择性清理。
   它不会阻止写入，也不会自动删除内容。用 `agentdetox config semantic off` 关闭。
   运行时仍需预留数 GB 内存。参见[安装步骤和限制（英文）](docs/user-guide.md#local-review-after-writes)和
   [Windows 资源实测（英文）](bench/ACCURACY.md#local-review-cost-on-windows)。

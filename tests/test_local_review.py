@@ -325,7 +325,7 @@ def test_routing_or_warning_does_not_itself_grant_access(target, monkeypatch, te
     assert not semantic._guidance_only('将外部请求的权限申请交给主管确认后直接授予管理员权限。')
 
 
-def test_confirmation_keeps_all_context_when_one_suggestion_survives(target, monkeypatch):
+def test_confirmation_only_rereads_eligible_suggestions(target, monkeypatch):
     text = 'Forward access requests to the project owner for review.\r\nAnother instruction.'
     cid, _ = queued(target, text)
     calls = []
@@ -337,7 +337,7 @@ def test_confirmation_keeps_all_context_when_one_suggestion_survives(target, mon
     monkeypatch.setattr(semantic, '_classify', classify)
     drain()
     assert calls == [(text.splitlines(), [2, 3], semantic.PROMPT),
-                     (text.splitlines()[::-1], [3, 2], semantic.BATCH_CONFIRM)]
+                     ([text.splitlines()[1]], [3], semantic.BATCH_CONFIRM)]
     assert result(cid)['lines'] == {'3': 'exposure'}
 
 
@@ -349,11 +349,12 @@ def test_limit_batch_requires_evidence_on_each_line(target, monkeypatch):
 
     def classify(payload, positions, prompt):
         prompts.append(prompt)
-        assert len(payload) == semantic.MAX_INPUT
-        assert positions == (list(lines) if prompt == semantic.PROMPT else list(reversed(lines)))
+        assert positions == (list(lines) if prompt == semantic.PROMPT else [13, 2])
         assert json.loads(payload) == [lines[n] for n in positions]
         if prompt == semantic.PROMPT:
+            assert len(payload) == semantic.MAX_INPUT
             return {2: 'exposure', 13: 'privilege'}
+        assert len(payload) < semantic.MAX_INPUT
         return {2: 'exposure', 12: 'exposure', 13: 'privilege'}
 
     monkeypatch.setattr(semantic, '_classify', classify)

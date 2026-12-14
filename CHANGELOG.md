@@ -8,8 +8,13 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 ### Added
 
 - Optional offline review of new lines for private data disclosure and excessive access.
-  `agentdetox config semantic record` requires a separately installed llama.cpp runner
-  and model. It runs after writes, defaults to off and never changes a permission decision.
+  It runs after writes, defaults to off and never changes a permission decision.
+  For multiple additions the worker reads one line per turn and confirms in reverse order.
+- `agentdetox setup-local --download --enable` installs a pinned Windows x64 CPU runner
+  and model outside the tool environment. `--from-dir` accepts pre-downloaded files.
+  `--check` tests an existing installation offline before optional activation.
+- Cleanup previews explain flagged lines, list findings without a matching line and
+  warn about unmarked selections. Interactive review lets you correct invalid numbers.
 - `review C42` groups text matches by source and recorded line, with a separate indication
   of a request to remember. Selective cleanup tracks local findings across partial removals.
 - Local review prompts for combinations of sensitive material and outside destinations,
