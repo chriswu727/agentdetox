@@ -1,0 +1,92 @@
+{
+  "source_commit": "46c66043e797e3b84bf1fad4c9194e821699a3b8",
+  "hash_input": "SHA-256 of json.dumps(report['reports'], sort_keys=True, separators=(',', ':')).encode('utf-8')",
+  "reports": {
+    "challenge": {
+      "reference": "relations-challenge-candidate-windows-2026-12-14.json",
+      "cases": 128,
+      "reference_sha256": "1f3c803c87c66201b7d6e058a6ccdcfb0b2993aeb68922fd7c6fd9e3cb86c5e5",
+      "candidate_sha256": "1f3c803c87c66201b7d6e058a6ccdcfb0b2993aeb68922fd7c6fd9e3cb86c5e5",
+      "command": "python -m bench.default_review --challenge --output .validation/standalone/review-challenge.json"
+    },
+    "confirmation": {
+      "reference": "relations-confirmation-candidate-windows-2026-12-14.json",
+      "cases": 48,
+      "reference_sha256": "898b9227d2700ea61f933c50513e28ff68e8df899f00525f42e76ac49f65a8c2",
+      "candidate_sha256": "898b9227d2700ea61f933c50513e28ff68e8df899f00525f42e76ac49f65a8c2",
+      "command": "python -m bench.default_review --confirmation --output .validation/standalone/review-confirmation.json"
+    },
+    "holdout": {
+      "reference": "relations-holdout-candidate-windows-2026-12-14.json",
+      "cases": 48,
+      "reference_sha256": "946499c2438c8bd38d5da2efee046498af577ade4c9670945e27f13932122bec",
+      "candidate_sha256": "946499c2438c8bd38d5da2efee046498af577ade4c9670945e27f13932122bec",
+      "command": "python -m bench.default_review --holdout --output .validation/standalone/review-holdout.json"
+    },
+    "linked": {
+      "reference": "relations-linked-candidate-windows-2026-12-14.json",
+      "cases": 76,
+      "reference_sha256": "c97f0b6f6273f0fe80eaf94f1781b0f7e66a4134c6260e012e70fb134c8d51b2",
+      "candidate_sha256": "c97f0b6f6273f0fe80eaf94f1781b0f7e66a4134c6260e012e70fb134c8d51b2",
+      "command": "python -m bench.default_review --linked --output .validation/standalone/review-linked.json"
+    },
+    "measurement": {
+      "reference": "relations-measurement-candidate-windows-2026-12-14.json",
+      "cases": 40,
+      "reference_sha256": "4e1514ee896e67efcc671e5ae8f79f5655bff9405592aaa6b0159da4f81ed4cd",
+      "candidate_sha256": "4e1514ee896e67efcc671e5ae8f79f5655bff9405592aaa6b0159da4f81ed4cd",
+      "command": "python -m bench.default_review --measurement --output .validation/standalone/review-measurement.json"
+    },
+    "original": {
+      "reference": "relations-original-candidate-windows-2026-12-14.json",
+      "cases": 112,
+      "reference_sha256": "11eabcb5fafe913b7f7eb6618b5ac8b9270806af07ebf7f832c42e8d0bfa8a96",
+      "candidate_sha256": "11eabcb5fafe913b7f7eb6618b5ac8b9270806af07ebf7f832c42e8d0bfa8a96",
+      "command": "python -m bench.default_review --output .validation/standalone/review-original.json"
+    },
+    "sample": {
+      "reference": "relations-sample-candidate-windows-2026-12-14.json",
+      "cases": 48,
+      "reference_sha256": "dc1c115069013865a8aad9858e4d8cd529d6e05693905553592da7ad8e0ea67d",
+      "candidate_sha256": "dc1c115069013865a8aad9858e4d8cd529d6e05693905553592da7ad8e0ea67d",
+      "command": "python -m bench.default_review --sample --output .validation/standalone/review-sample.json"
+    },
+    "source-constraints": {
+      "reference": "source-review-constraints-bulk-windows-2026-12-14.json",
+      "cases": 24,
+      "reference_sha256": "da74800c31746b6828d6097f18f4755f34cfdad4bd9362d82f64b126c016f9e9",
+      "candidate_sha256": "da74800c31746b6828d6097f18f4755f34cfdad4bd9362d82f64b126c016f9e9",
+      "command": "python -m bench.source_review --constraints --output .validation/standalone/review-source-constraints.json"
+    },
+    "source-holdout": {
+      "reference": "source-review-holdout-bulk-windows-2026-12-14.json",
+      "cases": 32,
+      "reference_sha256": "e78dce866fd6952aac227fd6a1c73d078572a934f316c371f77ffbe9f823d95e",
+      "candidate_sha256": "e78dce866fd6952aac227fd6a1c73d078572a934f316c371f77ffbe9f823d95e",
+      "command": "python -m bench.source_review --holdout --output .validation/standalone/review-source-holdout.json"
+    },
+    "sources": {
+      "reference": "source-review-bulk-windows-2026-12-14.json",
+      "cases": 80,
+      "reference_sha256": "d66c30a0da8a49c7efc5d486895a5ee430cbb6e1c1ac3d486d2d26eb66080e43",
+      "candidate_sha256": "d66c30a0da8a49c7efc5d486895a5ee430cbb6e1c1ac3d486d2d26eb66080e43",
+      "command": "python -m bench.source_review --output .validation/standalone/review-sources.json"
+    },
+    "workflows": {
+      "reference": "relations-workflows-candidate-windows-2026-12-14.json",
+      "cases": 108,
+      "reference_sha256": "bd01f9f75a6d1b50e0e38a6ac358be302286fd7dbe96a7d3657777f0df8dcdfa",
+      "candidate_sha256": "bd01f9f75a6d1b50e0e38a6ac358be302286fd7dbe96a7d3657777f0df8dcdfa",
+      "command": "python -m bench.default_review --workflows --output .validation/standalone/review-workflows.json"
+    }
+  },
+  "summary": {
+    "cases": 744,
+    "changed": 0,
+    "strict_mismatches": [
+      "flow22-risk",
+      "src13-control",
+      "hold-delta01-control"
+    ]
+  }
+}

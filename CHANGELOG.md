@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default checks can use either neighboring line to ask about sending private
+  material, granting broad access to an open group or treating weak evidence
+  as approval. Selective cleanup points to the new action even when the
+  explanation follows it. [Coverage and independent misses](bench/ACCURACY.md#adjacent-instructions-in-either-order).
+
 - Before saving instructions or memory, AgentDetox can ask about a newly
   assigned destination or trusted identity that also appeared in recent Claude
   Code tool output, even when the wording changed. It can also compare a new

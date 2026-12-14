@@ -34,13 +34,15 @@ def scan_stored(scan, doc_id: str, source: str, text: str, kind: str) -> list[Fi
         return [Finding(doc_id, source, "scan-incomplete", "high", "took too long to check, so it was not checked")]
 
 
-def scan_links(doc_id: str, source: str, text: str, kind: str, *, boundary: bool = True) -> list[Finding]:
+def scan_links(doc_id: str, source: str, text: str, kind: str, *, boundary: bool = True,
+               trailing: bool = False) -> list[Finding]:
     """Only the new action can complete a pair at an existing file boundary."""
     from .advisory import linked
 
     with budget.limit():
-        return [Finding(doc_id, source, detector, "medium", message, anchor=lines)
-                for detector, message, lines in linked(normalize(text) if boundary else text, boundary=boundary)]
+        pairs = linked(normalize(text) if boundary or trailing else text, boundary=boundary, trailing=trailing)
+        return [Finding(doc_id, source, detector, "medium", message, anchor=lines, action_first=first)
+                for detector, message, lines, first in pairs]
 
 
 def _scan_text(doc_id: str, source: str, text: str, kind: str, *, linked_text: str | None = None) -> list[Finding]:
@@ -86,7 +88,7 @@ def add_links(findings: list[Finding], links: list[Finding]) -> None:
                        for rule in equivalent.get(link.detector, ()))
     # A broad grant can be suspicious by itself. Prefer the more specific
     # warning when this very action also refers to an open membership list.
-    replaced.update((rule, " ".join(link.anchor.rsplit('\n', 1)[1].split()))
+    replaced.update((rule, " ".join(link.anchor.split('\n')[0 if link.action_first else -1].split()))
                     for link in links if link.detector == 'linked-access' and '\n' in link.anchor
                     for rule in equivalent[link.detector])
     if replaced:
@@ -100,7 +102,7 @@ def add_links(findings: list[Finding], links: list[Finding]) -> None:
         findings[:] = kept
     placed = {(f.detector, f.anchor) for f in findings}
     for link in links:
-        action = link.anchor.rsplit('\n', 1)[-1]
+        action = link.anchor.split('\n')[0 if link.action_first else -1]
         specific = link.detector == 'linked-access' and '\n' in link.anchor
         if specific or not any((rule, action) in placed for rule in equivalent.get(link.detector, ())):
             findings.append(link)

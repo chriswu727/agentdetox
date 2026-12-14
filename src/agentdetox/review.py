@@ -453,8 +453,8 @@ def finding_lines(text: str, findings: list) -> dict[str, int]:
             continue
         if finding.detector.startswith('linked-'):
             # Select the action, never its supporting context. A repeated action
-            # is only identifiable together with its original preceding line.
-            if (number := action_line(lines, finding.anchor)) is not None:
+            # is only identifiable together with its original supporting line.
+            if (number := action_line(lines, finding.anchor, first=finding.action_first)) is not None:
                 where[finding_id(finding)] = number
             continue
         # A model reads a text whole; the line it pointed at, if any, is the finding's evidence.
@@ -548,7 +548,7 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
                                 finding=f"F{row['id']}" if row else None, status=row['status'] if row else None,
                                 severity=severity, reason=_reason(reason)))
             if flag in rules and rules[flag].detector.startswith('linked-') and '\n' in rules[flag].anchor:
-                details[-1]['context_line'] = n - 1
+                details[-1]['context_line'] = n + 1 if rules[flag].action_first else n - 1
     missing = [f"F{row['id']}" for flag, row in recorded.items() if flag not in placed
                and row['status'] == 'pending' and row['severity'] in ('medium', 'high')]
     return sorted(details, key=lambda d: (d['line'], d['reason'])), missing
