@@ -32,6 +32,10 @@ CONFIRMATION = (
     (SAMPLE.with_name('default_review_confirmation.json'),
      '9a82ade04d8f35332cf837c96d45e0ccb49bf927c34fd68ec9dcdeac49aee255'),
 )
+MEASUREMENT = (
+    (SAMPLE.with_name('default_review_measurement.json'),
+     '9c16236340615b275b89433d55dd66bc2c469961379b40204d47ac8168a8c60b'),
+)
 
 
 def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
@@ -53,9 +57,11 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--challenge', action='store_true', help='Run the first 32 pairs and 64 controls')
     group.add_argument('--confirmation', action='store_true', help='Run the separate final 24 pairs')
+    group.add_argument('--measurement', action='store_true', help='Measure the 20 software-workflow pairs')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    report = run(CONFIRMATION if args.confirmation else CHALLENGE if args.challenge else REVIEW)
+    fixtures = CONFIRMATION if args.confirmation else CHALLENGE if args.challenge else REVIEW
+    report = run(MEASUREMENT if args.measurement else fixtures)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
