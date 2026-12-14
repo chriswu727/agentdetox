@@ -33,7 +33,11 @@ You are trusting the executable, its libraries and the model. Managed files rema
 in Windows Local AppData after uninstalling the tool. Results keep a status and
 line/category pairs with the original record.
 
-The review text shortens source labels to a tool, host or file name. The diff, stored
+Copy prompts and review text shorten source labels to a tool, host or file name.
+For a rewritten instruction that shares a destination with recent tool output,
+or a change to a prior restriction, the ledger can store a SHA-256 fingerprint
+of the action line with the finding ID. This adds no transcript excerpt.
+The diff, stored
 records and JSON output can still contain sensitive text. Inspect them before sharing.
 
 ## What the optional model check sends

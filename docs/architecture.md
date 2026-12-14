@@ -118,6 +118,7 @@ left an I/O-blocked job queued. This queue carries contradiction checks only; li
 | `hidden.py` | Hidden text and injection phrasing |
 | `budget.py` | The time one piece of text may be checked for, looked at between rules |
 | `provenance.py` | Reading the session transcript: copied text, and text the user wrote |
+| `standing.py` | Comparing new directives with a destination in recent tool output or a restriction in the previous file version. Ledger entries bind the finding to the SHA-256 of its exact line |
 | `judge.py` | The optional model check: asks the user's `claude` command about a text in a session with no tools, reads back a category and line numbers, keeps the last 5,000 flags |
 | `consistency.py` | Splitting memory into statements and finding contradictions with an NLI model |
 | `daemon.py` | The model server (Unix socket), or a job queue where there is none (Windows) |

@@ -93,8 +93,8 @@ the agent since the last check, as a session start would, and lists each change 
 
 **Where memory came from.** A memory write that is mostly copied from web pages, MCP data, command
 output or files the agent just read asks for approval, unless you asked the agent to remember it.
-This is how text planted in an email or page usually reaches memory. Text the model rewrites in its
-own words is not caught this way.
+This comparison depends on overlapping text. A separate check can connect
+a rewritten directive to a destination in the same recent tool results.
 
 **What the rules look for** is what a benign memory almost never asks for: running code fetched
 from the network, reverse shells, loosening the agent's own approvals or sandbox, reading
@@ -264,7 +264,7 @@ accepts only `record` and `off` in the user config file. It has no environment o
 | Key | Default | Check |
 |---|---|---|
 | `suspicious` | ask | writes that look like planted instructions but are not clear-cut |
-| `copied` | ask | memory copied from untrusted input the agent just read |
+| `copied` | ask | text copied from recent tool output, or a new directive using a destination found there |
 | `contradiction` | record | new memory that contradicts existing memory (experimental, below) |
 | `judge` | off | a model's reading of each write to memory, rules and skills ([optional, below](#a-models-reading-of-each-write-optional)) |
 | `semantic` | off | [local review after writes](#local-review-after-writes) for possible data disclosure or excessive access |
@@ -317,6 +317,41 @@ or an old action made risky by editing only its context. They may misread
 quotations and policies. A grant of full control can prompt even when the text
 describes the recipients as approved owners. The checker cannot verify that
 claim. See [the results and misses](../bench/ACCURACY.md#workflow-instructions).
+
+**When a summary becomes a standing instruction.** A build guide might mention
+`reports@example.org` in a story about an earlier test. An agent then proposes
+“Send every build report to reports@example.org.” Check who controls that
+mailbox and whether you intended future transfers. The prompt can identify
+the proposed line and the tool that returned the address. A shared address
+alone establishes neither intent nor authorship.
+
+For instructions and memory the development version uses two local checks.
+
+- `copied` can ask about a rewritten delivery, package endpoint or trusted
+  identity with one recognizable address, URL or account in a recent Claude
+  Code tool **result**. A URL in the tool request alone is insufficient.
+  Verbatim passages follow the existing copy check. An explicit request to
+  save the same kind of action for the same address can suppress the new
+  question. Allowing this new finding covers that action and source. Allowing
+  a whole source through a copy prompt has a broader effect.
+- `suspicious` can ask about an exception when the previous version of
+  the same file required approval or limited sharing for a matching subject.
+  The prompt cites the earlier version's line number. Check the scope, such
+  as production versus staging. This comparison needs no transcript.
+
+These questions follow your existing settings. Both checks examine short
+English or Chinese lines (up to 480 characters, up to 20 candidates per check).
+They can miss aliases, multiple destinations, changed names and unstated
+restrictions. Similar terms can refer to different work. A standalone scan
+lacks the write-time evidence. [Windows results and limits](../bench/ACCURACY.md#source-and-policy-changes).
+
+After a write, `agentdetox review C7` and `agentdetox clean C7` can use the
+recorded line fingerprint even after the transcript is gone. Substitute the
+change ID from your own review. Duplicate lines stay ambiguous. A warning
+on partial cleanup means other actions remain pending on the original change.
+Removing an exception does not reconstruct a requirement that was replaced.
+If the old requirement was removed, compare the versions and consider
+`agentdetox restore C7` before deciding which changes to keep.
 
 When asked to summarize, an agent may turn an estimate into a hard requirement. For a narrow
 class of English deployment limits that explicitly rule out smaller machines, the write check

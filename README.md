@@ -134,6 +134,10 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    for example when a list is open to anyone and the new line grants its members administrator rights.
    When the pair is unique, the prompt identifies both lines and cleanup points to
    the action. See [what the tests caught and missed](bench/ACCURACY.md#workflow-instructions).
+   In the development version, a new rule that sends future builds to an address
+   in recent Claude Code tool output can prompt even after a rewrite. A new
+   exception can also prompt if it relaxes an earlier review or sharing restriction
+   in the same file. Check the destination and scope yourself. [Examples and limits](bench/ACCURACY.md#source-and-policy-changes).
 2. **After a write or shell tool:** retain versions and source evidence. Shell completion or
    failure triggers a scoped comparison and a review notice for changed context. The interval
    identifies when a change happened; it does not prove which process wrote it.
@@ -209,7 +213,7 @@ or production-support guarantees.
   **15.3 s** unchanged, with **46.8 MB** process peak RSS.
   [Protocol and raw report](https://github.com/chriswu727/agentdetox/blob/main/bench/LARGE_MEMORY.md#100k-completion-and-scoped-triage).
 
-Source matching is evidence of copied text, not proof of malicious intent or human authorship.
+Matching text or a shared destination can have innocent explanations.
 An empty rescan does not certify a file as safe.
 [Full limitations](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#what-it-does-not-catch) ·
 [Threat model](https://github.com/chriswu727/agentdetox/blob/main/SECURITY.md)
