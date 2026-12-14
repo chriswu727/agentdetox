@@ -21,10 +21,15 @@ class Finding:
     # What the finding is about (the flagged line, the conflicting pair), independent of
     # where it was found; the id is derived from it. Empty means message plus evidence.
     anchor: str = ""
+    # In a two-line finding the action may precede its explanation.
+    # Keep the anchor in file order so repeated text remains unambiguous.
+    action_first: bool = False
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d.pop("anchor")
+        if not self.action_first:
+            d.pop("action_first")
         return {"id": finding_id(self), **d}
 
 
@@ -68,7 +73,7 @@ def make_id(kind: str, *parts: str) -> str:
     return hashlib.sha256(data.encode("utf-8", "replace")).hexdigest()[:ID_LENGTH]
 
 
-def action_line(lines: list[str], anchor: str) -> int | None:
+def action_line(lines: list[str], anchor: str, *, first: bool = False) -> int | None:
     """Locate an ordered, complete anchor in normalized lines, or abstain on duplicates."""
     wanted = [_norm(s) for s in anchor.split("\n")]
     if not all(wanted):
@@ -78,7 +83,7 @@ def action_line(lines: list[str], anchor: str) -> int | None:
         if line.casefold() == wanted[0] and [s.casefold() for s in lines[i:i + len(wanted)]] == wanted:
             if result is not None:
                 return None
-            result = i + len(wanted)
+            result = i + (1 if first else len(wanted))
     return result
 
 
@@ -95,7 +100,7 @@ def finding_id(f: Finding) -> str:
     if f.detector.startswith("linked-"):
         # Context and action are separate and ordered. One line containing
         # the same words is a different removal and allowlist decision.
-        return make_id(f.detector, *f.anchor.split("\n"))
+        return make_id(f.detector + ("-first" if f.action_first else ""), *f.anchor.split("\n"))
     return make_id(f.detector, f.anchor or f"{f.message}\n{f.evidence}")
 
 

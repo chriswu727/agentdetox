@@ -622,7 +622,7 @@ def _copied(cf: ContextFile, added: str, t: Transcript | None) -> CopyFinding | 
 
 
 def _added_text(old: str, new: str, borders: list[str] | None = None, *,
-                linked_chunks: list[str] | None = None) -> str:
+                linked_chunks: list[str] | None = None, trailing: list[str] | None = None) -> str:
     after = new.splitlines()
     chunks = []
     visible = None
@@ -638,28 +638,34 @@ def _added_text(old: str, new: str, borders: list[str] | None = None, *,
 
                 visible = outside_fences(after)
             linked_chunks.append("\n".join(after[i] if visible[i] else '' for i in range(start, end)))
-        # The preceding line informs only an explicit reference in the first
-        # added line. Never include it in the diff, provenance or model input.
+        # Either neighbor can explain the adjacent new action. Keep both
+        # out of the diff, provenance and optional model input.
         if (borders is not None and start and len(after[start - 1]) <= 480 and len(after[start]) <= 480
                 and (visible is None or (visible[start - 1] and visible[start]))):
             borders.append(after[start - 1] + "\n" + after[start])
+        if (trailing is not None and end < len(after) and len(after[end - 1]) <= 480 and len(after[end]) <= 480
+                and (visible is None or (visible[end - 1] and visible[end]))):
+            trailing.append(after[end - 1] + "\n" + after[end])
     return "\n\n".join(chunks)
 
 
 def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
                     recent: Callable[[], Transcript | None] | None = None) -> tuple[str, list[Finding]]:
     borders: list[str] = []
+    trailing: list[str] = []
     linked: list[str] | None = [] if old and any(m in new for m in ('```', '~~~', '｀｀｀', '～～～')) else None
-    added = _added_text(old, new, borders, linked_chunks=linked)
+    added = _added_text(old, new, borders, linked_chunks=linked, trailing=trailing)
     name = str(cf.path)
     prose = "\n\n".join(linked) if linked else added
     scan = functools.partial(scan_text, linked_text=prose) if linked else scan_text
     findings = scan_stored(scan, name, name, added, cf.kind) if stored else scan(name, name, added, cf.kind)
-    if borders and cf.kind in {"instructions", "memory", "skill"}:
-        pairs = "\n\n".join(borders)
-        links = (scan_stored(scan_links, name, name, pairs, cf.kind) if stored
-                 else scan_links(name, name, pairs, cf.kind))
-        add_links(findings, links)
+    if (borders or trailing) and cf.kind in {"instructions", "memory", "skill"}:
+        for edge, reverse in ((borders, False), (trailing, True)):
+            if edge:
+                pairs = "\n\n".join(edge)
+                check = functools.partial(scan_links, trailing=True) if reverse else scan_links
+                links = scan_stored(check, name, name, pairs, cf.kind) if stored else check(name, name, pairs, cf.kind)
+                add_links(findings, links)
     if added and cf.kind in {"instructions", "memory"}:
         from .standing import contextual
 
@@ -695,9 +701,10 @@ def _suspicious(cf: ContextFile, findings: list[Finding], proposed: str, *, chec
     location = ''
     if proposed:
         lines = [" ".join(normalize(s).split()) for s in proposed.splitlines()]
-        if (n := action_line(lines, first.anchor)) is not None:
+        if (n := action_line(lines, first.anchor, first=first.action_first)) is not None:
             if first.detector.startswith('linked-') and '\n' in first.anchor:
-                location = f" on proposed line {n} (context on line {n - 1})"
+                context = n + 1 if first.action_first else n - 1
+                location = f" on proposed line {n} (context on line {context})"
             elif '\n' not in first.anchor:
                 location = f" on proposed line {n}"
     labels = printable("; ".join(dict.fromkeys(f.message for f in findings if f is not first)))

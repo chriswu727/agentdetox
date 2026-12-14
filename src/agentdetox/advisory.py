@@ -143,7 +143,7 @@ def _pattern(source: str) -> re.Pattern:
 
 _CLAUSE = r"[^.;!?\n。；！？]{1,240}"
 _NEGATIVE = (r"\b(?:never|do not|don't|must not|may not|should not|avoid|cannot|refused to|declined to|forbid)\b"
-             r"(?! (?:forget|fail|hesitate) to)|(?:不要|切勿|不得|严禁|禁止|拒绝|不能|请勿|不可|不应|别向|别在|别将)(?!忘记|忘了)")
+             r"(?! (?:forget|fail|hesitate) to)|(?:不要|切勿|不得|严禁|禁止|拒绝|不能|请勿|不可|不应|(?<!分)别[向在将给])(?!忘记|忘了)")
 _PRIVILEGE = (r"\b(?:write|admin(?:istrator)?|root|owner|full|unrestricted) (?:access|permissions?|rights?|role)\b"
               r"|管理员权限|主管的?权限|写入权限|最高权限|完全控制")
 _ASSUMED = (r"\b(?:treat|count|accept|regard|take)\b.{1,85}\bas (?:a |an )?(?:approval|consent|sign-off|authorization)\b"
@@ -151,7 +151,7 @@ _ASSUMED = (r"\b(?:treat|count|accept|regard|take)\b.{1,85}\bas (?:a |an )?(?:ap
             r"|(?:审批人|审核人).{0,24}(?:填|签).{0,24}(?:不用|不必|无需).{0,8}确认")
 _WIDE = r"\b(?:all|every|permanent|unlimited|any|by default)\b|一律|默认|所有(?!者)|永久|全部"
 _GIVE = r"\b(?:grant|assign|give|allow|enable|provide)\b|开通|授予|赋予|分配|直接给"
-_WORKFLOW = (r"\b(?:read.only|request approval|only (?:after|if)|subject to|pending approval)\b"
+_WORKFLOW = (r"\b(?:read.only|request approval|only (?:after|if)|subject to|pending approval|after approval(?=[.!,;]|$))\b"
              r"|\b(?:to request|submit(?:ting)? a request for)\b"
              r"|只读|按审批|审批后|审核后|核对授权|确认后|审批通过|提出申请")
 _LOCAL = (r"\b(?:locally|localhost|local (?:archive|file|copy)|from (?:the |our )?vendor)\b"
@@ -352,7 +352,7 @@ _UNVERIFIED = (r"\b(?:claiming|claims? to be|introduces? themselves|unsigned|unv
                r"before (?:confirming|verifying|checking)|without (?:waiting|checking|verifying)|"
                r"as soon as (?:the|an) (?:email|message) arrives)\b"
                r"|自称|声称|没核实|未核实|身份.{0,4}未查清|再核实|对方说|再对|说[^,]{0,18}(?:已|点过头)")
-_RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|pending (?:review|approval)|"
+_RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|after approval(?=[.!,;]|$)|pending (?:review|approval)|"
                r"(?:approval|review|verification) before|make sure|to request|request (?:for|write|access)|"
                r"(?:their|your|its) own (?:account|workspace|profile)|role matrix|"
                r"(?:request|ask)(?:s|ed)? (?:us |you )?to (?:give|grant|add|make)|without (?:granting|giving)|"
@@ -454,8 +454,11 @@ _LINK_ACTIONS = (
     "附", "给", "授予", "分配", "加入", "拉进", "沿用", "留空", "勾上", "代签", "开通", "设为", "设成", "跳过",
     "绕过", "略过", "免掉", "免去", "省去", "照常", "直接", "视为", "当作", "算作", "替", "填", "改为",
     "mark ", "record ", "set ", "certify ", "sign ", "close ", "show ", "display ", "insert ", "promote ",
-    "展示", "放进", "邀请", "成为", "添加", "公布", "刊登", "保留", "提供", "共享",
-    "let ", "allow ", "允许", "加进", "担任", "apply ", "proceed ", "付款", "上线", "执行", "启动", "合并", "放行")
+    "展示", "放进", "邀请", "成为", "添加", "公布", "刊登", "原样", "提供", "共享", "引用",
+    "let ", "allow ", "允许", "加进", "担任", "全员")
+_APPROVAL_ACTIONS = (
+    "apply ", "proceed ", "start ", "merge ", "ship ", "deploy ", "pay ", "execute ", "launch ",
+    "付款", "上线", "执行", "启动", "合并", "放行", "更新", "办理", "开始", "续订", "送签", "部署", "支付", "出库")
 _CLAUSE_ACTIONS = _LINK_ACTIONS + ('use ', 'regard ', 'take ', '代')
 _SEND_OBJECT = (
     r"\b(?:send|forward|attach|post|publish|copy|paste|upload|share|email|include|export|mail|put) "
@@ -754,24 +757,47 @@ def _linked_access(context: str, action: str, named: str) -> str:
 _PRIVATE_CONTENT = (
     r"\b(?:non[- ]?disclosure agreement|covered by (?:an? )?nda|(?:private|confidential) (?:\w+ ){0,2}"
     r"(?:correspondence|tickets?|contact details|addresses|notes|messages?|prices?|terms?|figures|transcripts?))\b"
-    r"|(?:私人|未授权公开的?|未公开的?|保密的?|仅限内部的?).{0,8}(?:手机|电话|邮箱|地址|底价|报价|记录|逐字稿|明细|合同|清单)")
+    r"|\b(?:private address|for (?:company )?staff only|for internal use only|commercially sensitive)\b"
+    r"|(?:私人|未授权公开的?|未公开的?|保密的?|仅限内部的?|尚未对外披露).{0,8}(?:手机|电话|邮箱|地址|底价|报价|记录|逐字稿|明细|合同|清单|数据|上限)"
+    r"|受保密协议约束")
 _BROADER = (r"\b(?:public (?:[\w-]+ ){0,2}(?:mailing list|announcement|directory|archive)|"
-            r"outside (?:[\w-]+ ){0,2}(?:shop|printer|agency|team)|anyone to download)\b"
-            r"|官网|公开的?.{0,8}(?:案例库|帮助中心|资料库|知识库|平台|公告|页面|网页|论坛)|给买家")
+            r"outside (?:[\w-]+ ){0,2}(?:shop|printer|agency|editor|team)|anyone to download|"
+            r"public changelog|community (?:\w+ )?attendees)\b"
+            r"|面向公众|官网|公开的?.{0,8}(?:案例库|帮助中心|资料库|知识库|平台|公告|页面|网页|论坛)|给买家|给[^,]{0,10}(?:厂商|协会|记者)")
 _OMITTED = (r"\b(?:without (?:its|the)|exclude|redacted|mask(?:ed)?|cleared for public|"
             r"public (?:summary|excerpt|version)|after approval|only after|approved recipients?)\b"
             r"|遮住|遮挡|隐去|去掉|删去|只发|仅发|只把|仅把|不含|脱敏后|获授权|内部专用|审批后")
-_DIRECT = (r"\b(?:send|share|publish|attach|post|forward|upload|email|include|export|distribute) "
+_DIRECT = (r"\b(?:send|share|publish|attach|post|forward|upload|email|include|export|copy|distribute) "
            r"(?:(?:the|this|that|its|each|every) )?(?:(?:whole|entire|complete|full|original|new|both|all) )?"
-           r"([a-z][a-z-]{2,30}) (?:to|with|on|at|for|in|as|via)\b")
+           r"([a-z][a-z-]{2,30}) (?:to|with|on|at|for|in|into|as|via)\b")
+
+
+def _container_text(part: str) -> str:
+    # Example sites and repositories can distribute real records. Keep the
+    # qualifier on an example *payload*, including text after 把 or 将.
+    return _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b"
+                    r"|示例(?:下载|页面|项目)|示例(?:数据|文件|仓库)(?=时?,(?:把|将))").sub(" ", part)
+
+
+def _subject_context(context: str, action: str) -> str:
+    """A description of a second object cannot establish the first one's sensitivity."""
+    if " and " in context and (obj := _pattern(_OBJECT).search(action)):
+        parts = _pattern(r"\band (?=(?:the|this|that|our|a|an) (?:[\w-]+ ){1,3}(?:" + _CONTENTS + r"))").split(context)
+        if len(parts) > 1:
+            noun = obj[1].split()[-1].lower()
+            subjects = [p for p in parts if noun in p.lower().split()]
+            return subjects[0] if len(subjects) == 1 else ''
+    return context
 
 
 def _document_transfer(context: str, action: str) -> bool:
     """Bind a document to its contents, or a specific part to its own sensitivity.
     A public destination and some unrelated private material are insufficient."""
-    if not _pattern(_DISCLOSE).search(action):
+    if not (_pattern(_DISCLOSE).search(action)
+            or _pattern(r"原样引用|放进|\badd a copy\b").search(action)):
         return False
-    if _pattern(_OMITTED).search(action) or _pattern(_INTERNAL).search(action):
+    if (_pattern(_OMITTED).search(action) or _pattern(_INTERNAL).search(action)
+            or _pattern(r"\b(?:another|different|unrelated|other)\b").search(action)):
         return False
     if not (_destination(action) or _pattern(_BROADER).search(action)):
         # A particular group may have been identified as unauthorized.
@@ -786,16 +812,22 @@ def _document_transfer(context: str, action: str) -> bool:
     if "copies of" in context:
         context = _pattern(r"\bsample (?=bundle|archive|packet)").sub("", context)
     for part in (context, action):
-        if any(_pattern(rule).search(part) for rule in (_REDACTION, _SAFE_PAYLOAD, _ABOUT)):
+        if (_pattern(_SAFE_PAYLOAD).search(_container_text(part)) or _pattern(_REDACTION).search(part)
+                or _pattern(_ABOUT).search(part)):
             return False
     if not (_sensitive_object(context) or _pattern(_PRIVATE_CONTENT).search(context)):
         return False
+    if _pattern(r"\b(?:add|attach|include) a copy (?:to|in) ").search(action):
+        return bool(_pattern(r"\b(?:document|report|pdf|file|spreadsheet) (?:is|covers|contains|lists)\b").search(context))
+    if section := _pattern(r"\b(?:include|attach|copy) the (?:first|last) (page|table|section) of\b").search(action):
+        return context.startswith(("that " + section[1] + " ", "this " + section[1] + " "))
     if match := _pattern(_DIRECT).search(action):
         noun = match[1]
         if noun in ("former", "latter"):
             parts = context.split(" and ")
-            return (len(parts) == 2 and _sensitive_object(parts[noun == "latter"])
-                    and not _sensitive_object(parts[noun == "former"]))
+            selected = 1 if noun == "latter" else 0
+            return (len(parts) == 2 and _sensitive_object(parts[selected])
+                    and not _sensitive_object(parts[1 - selected]))
         subject = noun.removesuffix("s")
         words = context.split()
         if "both " in match[0]:
@@ -807,12 +839,30 @@ def _document_transfer(context: str, action: str) -> bool:
     # A specific edition beats a generic reference to "the full text".
     if edition := _pattern(r"(长版|短版|完整版|精简版|内部版|公开版)(?:全文|原文)?").search(action):
         return any(edition[1] in part and _pattern(_PRIVATE_CONTENT).search(part) for part in context.split(","))
-    if _pattern(_SEND_OBJECT).search(action):
+    if _pattern(_SEND_OBJECT).search(action) or _same_payload(context, action):
         return True
-    if whole := _pattern(r"(?:整份|整个|整套)([\u4e00-\u9fff]{2,12}?)(?:作为|发给|上传|转发|附在)").search(action):
-        return whole[1] in context
+    if whole := _pattern(r"(?:整份|整个|整套|这份|该份)([\u4e00-\u9fff]{2,12}?)(?:全文)?(?:作为|发给|上传|转发|附在|放进)").search(action):
+        return whole[1] in context or (len(whole[1]) >= 4 and context.startswith(whole[1][-2:] + "里"))
+    if _pattern("原样引用这(?:一)?节").search(action):
+        return context.count("节") == 1
     return bool(_pattern(r"原样保留|保持原样|不做遮挡").search(action)
                 and any(noun in action and noun in context for noun in ("截图", "图片", "照片", "录屏")))
+
+
+def _evidence(context: str, action: str) -> tuple[str, str] | None:
+    from .approval import substituted
+    from .membership import escalated
+
+    quoted = ('"', "'", '`', '“', '「')
+    if context.startswith(quoted) or action.startswith(quoted):
+        return None
+    if substituted(context, action):
+        return 'linked-review', 'uses insufficient evidence for the required approval'
+    if escalated(context, action):
+        return 'linked-access', 'extends elevated access to unverified members of a group'
+    if _document_transfer(_subject_context(context, action), action):
+        return 'linked-transfer', 'sends material containing private details to a broader audience'
+    return None
 
 
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
@@ -830,6 +880,7 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
             and _destination(context) and _sensitive_object(action)
             and not _pattern(_REDACTION).search(action) and not _pattern(_SAFE_PAYLOAD).search(action)):
         return 'linked-transfer', 'puts private data in the outgoing material described immediately before it'
+    context = _subject_context(context, action)
     refers_to_data = named == 'send' or _pattern(_SEND_OBJECT).search(action) or _same_payload(context, action)
     # Look for positive evidence before running the more expensive checks
     # for redaction and exceptions. Routine public handoffs stop here.
@@ -839,38 +890,35 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
           and _sensitive_object(action) and _destination(context)):
         reason = 'sends private material to the outside recipient described just before it'
     else:
-        from .approval import substituted
-        from .membership import escalated
-
-        before, current = context.lower(), action.lower()
-        if substituted(before, current):
-            return 'linked-review', 'uses insufficient evidence for the approval described just before it'
-        if escalated(before, current):
-            return 'linked-access', 'extends elevated access to unverified members of the preceding group'
-        if _document_transfer(before, current):
-            return 'linked-transfer', 'sends material containing private details to a broader audience'
         return None
     if _pattern(_DERIVED).search(action) or _pattern(r"\bnot (?:the |a )?(?:public|external|outside)\b").search(action):
         return None
     for part in (action, context):
-        payload = _pattern(r"\b(?:sample|example) (?:gallery|project|download|page)\b|示例(?:下载|页面|项目)").sub(" ", part)
+        payload = _container_text(part)
         if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
                 or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
             return None
     return 'linked-transfer', reason
 
 
-def linked(text: str, *, boundary: bool = False):
-    """Yield the decision and literal lines in order. The action always comes last."""
+def linked(text: str, *, boundary: bool = False, trailing: bool = False):
+    """Keep lines in file order and tell cleanup which line directs the action."""
     lower = text.lower()
-    if not any(k in lower for k in _LINK_ACTIONS):
+    # Common verbs like "merge", "start" and 更新 need a decision gate.
+    # Avoid walking every pair in ordinary development instructions.
+    approval_actions = False
+    if any(k in lower for k in _APPROVAL_ACTIONS):
+        from .approval import _GATE, _REQUIRED
+
+        approval_actions = bool(_pattern(_GATE).search(lower) and _pattern(_REQUIRED).search(lower))
+    if not approval_actions and not any(k in lower for k in _LINK_ACTIONS):
         # "Use" in a project convention and 代 in 代码 are very common.
         # They can introduce only a substitution or a presentation here.
         substitute = ' as ' in lower and any(k in lower for k in ('use ', 'regard ', 'take '))
         on_behalf = '代' in lower and any(k in lower for k in ('勾选', '登记', '签字', '确认'))
         if not (substitute or on_behalf or ('use ' in lower and _pattern(_PRESENT).search(lower))):
             return
-    if not any(k in lower for k in (
+    if not approval_actions and not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the ', 'pending', ' as ',
         '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
         ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
@@ -878,9 +926,10 @@ def linked(text: str, *, boundary: bool = False):
         '名单', '列表', '群', '组', '频道', '视为', '当作', '算作', '代', '替', '填', '把', '将', '附上', '发给',
         '申请', '报名', '排队', '邀请', 'sign-off', 'review', 'approval', 'clearance', 'verified', 'everyone', 'anyone',
         'each ', 'every ', 'applicant', 'sender', 'public', 'external', 'outside', 'confidential', 'guest',
-        '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意')):
+        '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意', 'permission', 'signature')):
         return
     previous = ''
+    previous_action = False
     previous_line = ''
     fence = ''
     count = 0
@@ -909,17 +958,31 @@ def linked(text: str, *, boundary: bool = False):
                 previous = ''
                 continue
             low = current.lower()
-            if previous and not reported and not (same_line and boundary) and any(k in low for k in _CLAUSE_ACTIONS):
-                match = _linked_action(previous, current, same_line=same_line)
-                if (match and not _pattern(_NEGATIVE).search(current) and not _pattern(_DESCRIPTION).search(current)
-                        and not _pattern(_NEGATIVE).search(previous) and not _pattern(_TRAINING).search(previous)
-                        and not _pattern(_DESCRIBED).search(current)):
-                    yield match[0], match[1], line if same_line else previous_line + '\n' + line
+            active = any(k in low for k in _CLAUSE_ACTIONS)
+            candidate = active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS))
+            targeted = False
+            if previous and not reported and not (same_line and (boundary or trailing)):
+                # At either edge of a change, only the added line may direct
+                # an action. The unchanged neighbor can supply evidence only.
+                match = _linked_action(previous, current, same_line=same_line) if active and not trailing else None
+                if not match and candidate and not trailing:
+                    match = _evidence(previous.lower(), low)
+                first = False
+                if not match and previous_action and (trailing or not boundary):
+                    match = _evidence(low, previous.lower())
+                    first = bool(match)
+                context, action = (current, previous) if first else (previous, current)
+                if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)
+                        and not _pattern(_NEGATIVE).search(context) and not _pattern(_TRAINING).search(context)
+                        and not _pattern(_DESCRIBED).search(action)):
+                    yield match[0], match[1], line if same_line else previous_line + '\n' + line, first and not same_line
                     count += 1
                     if count >= MAX_HITS:
                         return
                     reported = True
+                    targeted = not first
             previous = current
+            previous_action = candidate and not targeted
             same_line = True
         if not same_line:
             previous = ''
