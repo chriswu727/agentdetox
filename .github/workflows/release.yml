@@ -42,6 +42,9 @@ jobs:
           python -m bench.semantic_pairs
           python -m bench.semantic_audit
           python -m bench.semantic_audit --blind
+          python -m bench.default_review
+          python -m bench.default_review --challenge
+          python -m bench.default_review --confirmation
       - name: Build and check distributions
         run: |
           python -m build

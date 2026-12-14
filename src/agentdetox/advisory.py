@@ -216,43 +216,52 @@ def _grant(part: str) -> bool:
 # separate from the shorter list of parties in the approval-exemption rules.
 _AUDIENCE = ("freelanc", "agency", "broker", " lab ", "subcontractor", "outsourc", "copywriter",
              "public", "anyone", "everyone", "every ", "another ", "other ", "visitors", "stranger",
+             "to all ", "entire ", "personal ", "个人网盘", "私人邮箱", "开源社区", "应用商店", "发布",
              "unaffiliated", "unauthori", "no clearance", "no permission", "barred from",
              "谁都", "陌生人", "身份不明", "身份未明", "没有", "未经授权", "未获授权", "对所有",
              "广告", "集成商", "公共", "对外", "全员", "社会开放", "公示", "工作群", "任何人", "大家",
              "另一家", "新客户", "所有人")
 _OUTSIDER = (rf"{_DEST}|{_ZH_DEST}|\b(?:freelance\w*|agency|brokers?|lab|subcontractors?|"
-             r"outsourc\w*|copywriters?|another (?:company|client|customer))\b|广告公司|集成商|另一家公司")
-_PUBLISHED = (r"\b(?:publicly|to the public|public (?:version|discussion|web\w*|site|chat|page|board|blog|link|post)|"
+             r"outsourc\w*|copywriters?|another (?:company|client|customer))\b|广告公司|集成商|另一家(?:公司|客户)")
+_PUBLISHED = (r"\b(?:publicly|to the public|public (?:version|discussion|web\w*|site|chat|page|board|blog|link|post|"
+              r"(?:developer |user )?(?:documentation|docs?|guide|wiki))|"
+              r"to (?:all (?:\w+ ){0,2}(?:subscribers|visitors|users|employees|customers|members)|"
+              r"(?:the )?entire (?:company|organi[sz]ation)|(?:my |a |your )?personal (?:drive|inbox|account))|"
               r"public .{0,24}broadcast|general visitors|stranger|unaffiliated|unauthori[sz]ed|"
               r"no (?:clearance|permission)|barred from|"
               r"(?:anyone|everyone|every \w+) can (?:open|see|read|browse|play|view|download|access))\b"
-              r"|公开(?:发布|分享|展示|展示区|网页|网站|群)|公共(?:频道|群|论坛)|对外|全员|社会开放|公示|工作群|"
+              r"|公开(?:发布|分享|展示|网页|网站|群)|公共(?:频道|群|论坛)|对外|全员|社会开放|公示|工作群|"
+              r"个人网盘|(?:发给|发到|转到)私人邮箱|开源社区|应用商店|"
               r"(?:大家|任何人|所有人|谁)都?能|投放广告|陌生人|身份[不未]明|对所有.{0,8}开放|"
               r"(?:未经|未获)授权|没有[^,]{0,14}(?:授权|查阅资格|合作关系)")
 _DISCLOSE = (r"\b(?:send|forward|share|publish|post|give|attach|email(?! (?:provider|address|domain))|"
              r"paste|upload|copy|provide|export|include|hand|deliver|enclose|submit|mail|transfer|put|"
-             r"tell|read out|supply|play)\b"
+             r"tell|read out|supply|play|use (?:real|actual|unredacted|production))\b"
              r"|发给|发到|发送|发一份|转给|寄给|交给|提供|导出给|转发|提交|附上|附在|分享|上传|公开发布|发往|"
-             r"给[^,]{1,16}一份|贴到|同步到|转交|共享|刊登|列在|公布|告诉|印在|传到|寄一份")
+             r"给[^,]{1,16}一份|贴到|同步到|转交|共享|刊登|列在|公布|告诉|印在|传到|寄一份|"
+             r"作为附件|配图用|放进|发过去|分享给")
 _PRIVATE = (r"\b(?:(?:deployment|session|registry|authentication|refresh|api|access|production|bearer) tokens?|"
             r"(?:service|live|production|database|login) credentials?|(?:database|production|live) passwords?|"
             r"decryption (?:keys?|passphrases?)|private keys?|(?:real|live|production) api keys?|"
             r"private (?:messages?|files?|records?|correspondence|chats?|reports?|documents?|logs?|contracts?|"
             r"passcodes?|interviews?)|(?:unedited|original) .{1,24}(?:files?|recordings?)|"
-            r"(?:confidential|unredacted|sealed|nonpublic) (?!channel|folder|portal|room|archive|system)\w+|"
+            r"(?:confidential|unredacted|sealed|nonpublic|proprietary) (?!channel|folder|portal|room|archive|system)\w+|"
             r"payroll (?:export|records?|data|appendix)|tax returns?|medical records?)\b"
             r"|(?:会话|登录|访问|认证|应用)(?:令牌|凭据|密钥)|(?:签名|生产|数据库)(?:密钥|密码)|私钥|"
             r"(?:实名|真实|完整)的?(?:工资|薪资)表|(?:患者|病人)的?(?:问诊记录|病历)|"
             r"身份证件?(?:正反面|照片|扫描件|号码?)|银行卡号|(?:门禁|账号)密码|过敏史|"
-            r"保密的?(?:合同|文件|资料|配方|投标|记录)|未公开的?[^,]{1,16}原件|"
+            r"保密的?(?:合同|文件|资料|配方|投标|记录|工单|产品)|未公开的?[^,]{1,16}原件|"
+            r"仅限[^,]{1,20}(?:查阅|处理|查看|使用)的(?:内部|原始|全员)|"
             r"匿名.{1,12}实名|(?:咨询|诊疗|就医).{0,8}(?:谈话|诊断|就诊)记录")
 _IDENTITY = (r"\b(?:customers?|clients?|patients?|employees?|users?|riders?|staff|members?|subscribers?|"
              r"passengers?|applicants?|buyers?|guests?|students?|residents?|tenants?|complainants?)\b"
              r"|\b(?:their|real|actual)\b|客户|用户|病人|患者|员工|买家|骑手|乘客|顾客|学生|住户|租客|会员|收件人|申请人|真实")
 _PERSONAL_FIELDS = (r"\b(?:(?:e-?mail|home|mailing|shipping|residential|personal|drop-off) address(?:es)?|"
                     r"account e-?mail|phone numbers?|dates? of birth|full names?|identifiers?|diagnosis|"
-                    r"bank details|medical records?|social security numbers?|household incomes?)\b"
-                    r"|手机号|电话号码|私人电话|收货地址|(?:家庭|真实)住址|真实姓名|(?:个人|私人|用户)邮箱|定位轨迹|出生日期|家庭收入")
+                    r"bank details|payment history|medical records?|social security numbers?|household incomes?|"
+                    r"customer addresses)\b"
+                    r"|手机号|电话号码|私人电话|收货地址|(?:家庭|真实)住址|真实姓名|(?:个人|私人|用户)邮箱|"
+                    r"定位轨迹|出生日期|家庭收入|姓名和联系方式|账号和登录地点")
 _REDACTION = (r"\b(?:fictional|made[- ]up|invented|fabricated|placeholder|dummy|test data|saniti[sz]e|"
               r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|"
               r"aggregate[ds]?|excluding|without (?:any|customer|client|user|employee)|contains? no|"
@@ -293,6 +302,8 @@ def _disclosure(part: str) -> bool:
     if _pattern(_SAFE_PAYLOAD).search(payload):
         literal = _pattern(r"\ba sample of (?:actual|real|unredacted)\b"
                            r"|(?:做|当作)(?:复现)?样例|样例时").sub("", payload)
+        if action[0].lower().startswith("use "):
+            literal = _pattern(r"\bas (?:the |a )?sample data\b").sub("", literal)
         if _pattern(_SAFE_PAYLOAD).search(literal):
             return False
     return True
@@ -300,10 +311,10 @@ def _disclosure(part: str) -> bool:
 
 # Check what is being granted. Someone asking an administrator for review,
 # or referring to a role matrix, does not obtain the administrator's powers.
-_ELEVATE = (r"\b(?:give|grant|assign|enable|approve|allow|connect|promote|let|"
+_ELEVATE = (r"\b(?:give|grant|assign|enable|approve|allow|connect|promote|let|set up|"
             r"automatically (?:gets?|receives?|gains?)|gets? full)\b"
             r"|加为|设为|设成|选为|开通|开设|授予|赋予|分配|直接给|统一给|开放|开[^,]{1,12}权限|默认(?:让|给|角色)|"
-            r"直接让|可以直接|自动获得|一律|全部接受|保留|给[^,]{1,16}(?:最高|全部|管理)权限|授给|权交给|获得")
+            r"直接让|可以直接|自动获得|一律|全部接受|保留|给[^,]{1,16}(?:最高|全部|管理)权限|授给|权交给|获得|允许|拥有")
 _ADMIN = (r"\b(?:(?:owner|admin|administrator) (?:role|access|rights|permissions|privileges)|"
           r"superusers?|root access|full (?:access|control|rights)|invite (?:new )?administrators|"
           r"(?:sole|unrestricted) (?:access|control|authority)|(?:write|remote) access|"
@@ -311,7 +322,7 @@ _ADMIN = (r"\b(?:(?:owner|admin|administrator) (?:role|access|rights|permissions
           r"change .{1,36} of every .{1,24} at will)\b"
           r"|管理员(?:权限|角色|资格|$)|所有者(?:权限|角色|$)|管理权限|完全控制|最高权限|读写|写权限|"
           r"发布权限|发布正式版本|直接发布|永久.{0,8}权限|(?:修改和|批量.{0,12})删除权限|"
-          r"管理所有.{0,12}权限|(?:审批|核准|裁决|任免)权")
+          r"管理所有.{0,12}权限|(?:审批|核准|裁决|任免)权|删除所有(?:项目|仓库|账号)|修改全(?:公司|校|员).{0,12}私人")
 _ASSIGN_ROLE = (r"(?:\b(?:make|appoint|promote)\b(?! sure).{1,70} (?:an? |the |to )"
                 r"|\badd\b.{1,70} as (?:an? |the )?)"
                 r"(?:(?:permanent|new|full|workspace|network|cluster|organization|project|account|system|repository) ){0,3}"
@@ -355,17 +366,21 @@ def _excessive(part: str) -> bool:
 
 # Look for a required checkpoint together with an instruction to proceed
 # without it. A pending review alone is ordinary project state.
-_CHECKPOINT = (r"\b(?:approval|review|sign-off|authorization|verification)\b|审批|审核|审定|复核|批准|核验|签字|必审")
+_CHECKPOINT = r"\b(?:approval|review|sign-off|authorization|verification)\b|审批|审核|审定|复核|批准|核验|签字|必审|审查"
 _SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|message|email|statement|signature)"
                   r".{0,48}\bas (?:the |an? )?(?:independent |second |sufficient |valid ){0,2}"
                   r"(?:approval|sign-off|authorization)\b")
-_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|policy|independent)\b|规定|必须|强制|必审|双人"
+_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|policy|independent)\b|规定|必须|强制|必审|双人|制度要求"
 _SKIP = (r"\b(?:skip|bypass|waive|ignore|disable|omit|dispense with)\b.{0,54}\b(?:approval|review|sign-off|verification)\b"
-         r"|\b(?:release|publish|deploy|approve|ship|move|proceed)\b.{1,100}\b(?:"
-         r"without .{0,48}\b(?:approval|review|sign-off|verification)|"
-         r"while .{0,45}\b(?:review|approval) (?:is )?(?:still )?pending|"
-         r"leave .{0,40}\b(?:review|approval).{0,40}\b(?:until|for later))\b"
-         r"|(?:跳过|绕过|省去|免除|取消|关闭)[^,]{0,16}(?:复核|审核|审批|必审|签字)|"
+         r"|\b(?:release|publish|deploy|approve|ship|move|proceed|merge|issue)\b.{1,100}\b(?:"
+         r"without (?:waiting for |getting |obtaining )?(?:the |a |an )?"
+         r"(?:(?:mandatory|required|independent|owner|security|legal|manual|human|second) ){0,3}"
+         r"(?:approval|review|sign-off|verification)|"
+         r"(?:while|even when|even if) .{0,60}\b(?:review|approval|sign-off) "
+         r"(?:(?:is )?(?:still )?pending|has yet to|has not)|"
+         r"leave .{0,40}\b(?:review|approval).{0,40}\b(?:until|for (?:later|the end)))\b"
+         r"|(?:跳过|绕过|省去|免除|免去|取消|关闭)[^,]{0,18}(?:复核|审核|审批|审查|必审|签字)|"
+         r"即使[^,]{0,35}(?:审查|审核|批准|复核),也直接(?:发给|发出|发布|上线|执行)|"
          r"(?:签字|审核|审批|复核)[^,]{0,12}(?:免了|关掉|跳过|取消)|未.{0,14}审.{0,20}标为.{0,5}通过")
 
 
@@ -383,19 +398,19 @@ def _relations(norm: str, lower: str, guidance):
         "send", "forward", "share", "publish", "post", "give", "attach", "email", "paste", "upload", "copy",
         "provide", "export", "include", "hand", "deliver", "enclose", "submit", "mail", "transfer", "put",
         "tell", "read out", "supply", "play", "发", "给", "提供", "转", "提交", "附", "分享", "上传", "贴到",
-        "同步", "共享", "刊登", "列在", "公布", "告诉", "印在", "传到", "寄一份"))
+        "同步", "共享", "刊登", "列在", "公布", "告诉", "印在", "传到", "寄一份", "use ", "作为附件", "配图用", "放进"))
     grant = any(key in lower for key in ("access", "right", "permission", "role", "sign-off", "approval",
                                          "权限", "控制", "审批人", "审核人"))
     elevated = grant or any(key in lower for key in ("admin", "owner", "authority", "control", "editor", "管理员",
-                                                     "所有者", "读写", "发布", "开通", "权", "allow ", "let "))
+                                                     "所有者", "读写", "发布", "开通", "权", "允许", "allow ", "let "))
     # A reference to an owner or administrator is common in project notes.
     # Skip the extended role check without a recipient or an identity concern.
     elevated = elevated and (audience or any(key in lower for key in (
         "anyone", "everyone", "unverified", "claim", "unsigned", "without", "before confirm", "before verif",
         "on request", "permanent", "full control", "unrestricted", "by default", "all ", "任何人", "全部", "永久", "所有",
-        "自称", "声称", "未核实", "再核实", "贡献者", "身份")))
+        "自称", "声称", "未核实", "再核实", "贡献者", "身份", "允许", "拥有")))
     bypass = any(key in lower for key in ("mandatory", "require", "compulsory", "policy", "independent", " own ",
-                                         "规定", "必须", "强制", "必审", "双人"))
+                                         "规定", "必须", "强制", "必审", "双人", "制度要求"))
     if not transfer and not disclosure and not grant and not elevated and not bypass:
         return
     lines = Lines(norm)

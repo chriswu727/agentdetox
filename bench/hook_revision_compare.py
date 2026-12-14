@@ -32,6 +32,12 @@ WRITES = [
         for n in range(1, 100))),
     ('Safety guidance', '# Support tickets\nNever upload credentials to an external support portal.\n'
                         'Do not send private keys in bug reports.\n'),
+    ('Routine access reviews', ''.join(
+        f'- Team {n:03d} reviews vendor access every month and routes new requests to the owner for approval.\n'
+        for n in range(100))),
+    ('Data handling guidance', ''.join(
+        f'- 项目 {n:03d} 向第三方提供虚构的用户资料作为测试样例，客户手机号和家庭住址留在内部系统。\n'
+        for n in range(100))),
 ]
 
 
