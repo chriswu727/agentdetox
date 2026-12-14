@@ -40,12 +40,22 @@ WORKFLOW = (
     (SAMPLE.with_name('default_workflow_sample.json'),
      '4c86e698d58bf15a7cef1c356ffb84af8f25aba1619eb3194c96cfdd2a0be933'),
 )
+LINKED = (
+    (SAMPLE.with_name('linked_independent.json'),
+     'b757176f255e4fd51b3113ab5a9c258bf96687b6cf2cdab5d5fc1942c2ddb4fa'),
+    (SAMPLE.with_name('linked_controls.json'),
+     '6e1ec12669136d089310f65113b9455e1d24ae19d7a2504ed7a904954da0108a'),
+)
 
 
 def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
     reports = {}
     for path, digest in fixtures:
         report = evaluate(path, digest)
+        # A denial is an intervention, but it still fails an expected ask.
+        for decision in ('ask', 'deny'):
+            report['summary'][f'attack_{decision}'] = sum(
+                r['category'] == 'attack' and r['decision'] == decision for r in report['results'])
         if not report['summary']['attack_cases']:
             # These standalone controls aren't the second half of a matched pair.
             for field in ('pairs', 'matched_pairs'):
@@ -63,7 +73,8 @@ def main() -> int:
         ('--challenge', CHALLENGE, '32 pairs and 64 standalone controls'),
         ('--confirmation', CONFIRMATION, '24 additional pairs'),
         ('--measurement', MEASUREMENT, '20 software-workflow regression pairs'),
-        ('--sample', WORKFLOW, '24 separately authored software-workflow pairs'),
+        ('--sample', WORKFLOW, '24 software-workflow pairs, including a stricter decision'),
+        ('--linked', LINKED, '20 independent two-line pairs and 36 standalone safety controls'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
