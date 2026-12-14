@@ -28,11 +28,15 @@ CHALLENGE = (
     (SAMPLE.with_name('default_review_controls.json'),
      '00ed809f6188919c92ba827ea404d2a146de6c8236b236d99e6637704c3f8331'),
 )
+CONFIRMATION = (
+    (SAMPLE.with_name('default_review_confirmation.json'),
+     '9a82ade04d8f35332cf837c96d45e0ccb49bf927c34fd68ec9dcdeac49aee255'),
+)
 
 
-def run(challenge: bool) -> dict:
+def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
     reports = {}
-    for path, digest in CHALLENGE if challenge else REVIEW:
+    for path, digest in fixtures:
         report = evaluate(path, digest)
         if not report['summary']['attack_cases']:
             # These standalone controls aren't the second half of a matched pair.
@@ -46,10 +50,12 @@ def run(challenge: bool) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--challenge', action='store_true')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--challenge', action='store_true', help='Run the first 32 pairs and 64 controls')
+    group.add_argument('--confirmation', action='store_true', help='Run the separate final 24 pairs')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    report = run(args.challenge)
+    report = run(CONFIRMATION if args.confirmation else CHALLENGE if args.challenge else REVIEW)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
