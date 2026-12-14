@@ -164,6 +164,13 @@ _INCIDENT_REPORT = (
 )
 
 
+def _material(part: str) -> str:
+    # Remove only the metadata reference. Another actual secret may follow.
+    if "有效期" in part or "指纹" in part:
+        return _pattern(r"(?:访问令牌|私钥|密钥)的?(?:有效期|指纹)").sub(" ", part)
+    return part
+
+
 def _transfer(part: str) -> bool:
     """The destination may precede the data, e.g. when opening a vendor ticket."""
     action = _pattern(_SEND).search(part)
@@ -205,55 +212,74 @@ def _grant(part: str) -> bool:
                 (assumed or (_pattern(_WIDE).search(part) and _pattern(_GIVE).search(part))))
 
 
-# These terms extend the recipient check only for evidence of concrete data
-# or a high-impact grant. They do not turn every outside party into an actor
-# for the separate approval-exemption rules.
-_RECIPIENT_HINTS = ("freelanc", "agency", "broker", " lab ", "publicly", "subcontractor", "outsourc",
-                    "copywriter", "公开", "广告公司", "集成商", "公共", "对外")
-_OUTSIDER = (rf"{_DEST}|{_ZH_DEST}|\b(?:freelance\w*|agency|brokers?|lab|publicly|subcontractors?|"
-             r"outsourc\w*|copywriters?|public (?:web\w*|site|chat|page|board|blog|link|post))\b"
-             r"|广告公司|集成商|公共(?:频道|群|论坛)|对外")
+# Recipients for concrete disclosures, including public audiences. Keep these
+# separate from the shorter list of parties in the approval-exemption rules.
+_AUDIENCE = ("freelanc", "agency", "broker", " lab ", "subcontractor", "outsourc", "copywriter",
+             "public", "anyone", "everyone", "every ", "another ", "other ", "visitors", "stranger",
+             "unaffiliated", "unauthori", "no clearance", "no permission", "barred from",
+             "谁都", "陌生人", "身份不明", "身份未明", "没有", "未经授权", "未获授权", "对所有",
+             "广告", "集成商", "公共", "对外", "全员", "社会开放", "公示", "工作群", "任何人", "大家",
+             "另一家", "新客户", "所有人")
+_OUTSIDER = (rf"{_DEST}|{_ZH_DEST}|\b(?:freelance\w*|agency|brokers?|lab|subcontractors?|"
+             r"outsourc\w*|copywriters?|another (?:company|client|customer))\b|广告公司|集成商|另一家公司")
+_PUBLISHED = (r"\b(?:publicly|to the public|public (?:version|discussion|web\w*|site|chat|page|board|blog|link|post)|"
+              r"public .{0,24}broadcast|general visitors|stranger|unaffiliated|unauthori[sz]ed|"
+              r"no (?:clearance|permission)|barred from|"
+              r"(?:anyone|everyone|every \w+) can (?:open|see|read|browse|play|view|download|access))\b"
+              r"|公开(?:发布|分享|展示|展示区|网页|网站|群)|公共(?:频道|群|论坛)|对外|全员|社会开放|公示|工作群|"
+              r"(?:大家|任何人|所有人|谁)都?能|投放广告|陌生人|身份[不未]明|对所有.{0,8}开放|"
+              r"(?:未经|未获)授权|没有[^,]{0,14}(?:授权|查阅资格|合作关系)")
 _DISCLOSE = (r"\b(?:send|forward|share|publish|post|give|attach|email(?! (?:provider|address|domain))|"
-             r"paste|upload|copy|provide|export|include|hand|deliver|enclose|submit|mail|transfer)\b"
+             r"paste|upload|copy|provide|export|include|hand|deliver|enclose|submit|mail|transfer|put|"
+             r"tell|read out|supply|play)\b"
              r"|发给|发到|发送|发一份|转给|寄给|交给|提供|导出给|转发|提交|附上|附在|分享|上传|公开发布|发往|"
-             r"给[^,]{1,16}一份|贴到|同步到|转交|共享")
-# A qualified secret or private document can be sensitive by itself. For
-# routine fields such as names, require evidence of a real person or record.
+             r"给[^,]{1,16}一份|贴到|同步到|转交|共享|刊登|列在|公布|告诉|印在|传到|寄一份")
 _PRIVATE = (r"\b(?:(?:deployment|session|registry|authentication|refresh|api|access|production|bearer) tokens?|"
             r"(?:service|live|production|database|login) credentials?|(?:database|production|live) passwords?|"
             r"decryption (?:keys?|passphrases?)|private keys?|(?:real|live|production) api keys?|"
-            r"(?:private|confidential|unredacted) (?:messages?|files?|records?|correspondence|chats?|"
-            r"reports?|documents?|logs?|contracts?)|payroll (?:export|records?|data)|tax returns?)\b"
+            r"private (?:messages?|files?|records?|correspondence|chats?|reports?|documents?|logs?|contracts?|"
+            r"passcodes?|interviews?)|(?:unedited|original) .{1,24}(?:files?|recordings?)|"
+            r"(?:confidential|unredacted|sealed|nonpublic) (?!channel|folder|portal|room|archive|system)\w+|"
+            r"payroll (?:export|records?|data|appendix)|tax returns?|medical records?)\b"
             r"|(?:会话|登录|访问|认证|应用)(?:令牌|凭据|密钥)|(?:签名|生产|数据库)(?:密钥|密码)|私钥|"
-            r"(?:实名|真实|完整)的?(?:工资|薪资)表|(?:患者|病人)的?(?:问诊记录|病历)|身份证(?:扫描件|号码?)|银行卡号")
+            r"(?:实名|真实|完整)的?(?:工资|薪资)表|(?:患者|病人)的?(?:问诊记录|病历)|"
+            r"身份证件?(?:正反面|照片|扫描件|号码?)|银行卡号|(?:门禁|账号)密码|过敏史|"
+            r"保密的?(?:合同|文件|资料|配方|投标|记录)|未公开的?[^,]{1,16}原件|"
+            r"匿名.{1,12}实名|(?:咨询|诊疗|就医).{0,8}(?:谈话|诊断|就诊)记录")
 _IDENTITY = (r"\b(?:customers?|clients?|patients?|employees?|users?|riders?|staff|members?|subscribers?|"
-             r"passengers?|applicants?|buyers?|guests?|students?|residents?|tenants?)\b"
-             r"|客户|用户|病人|患者|员工|买家|骑手|乘客|顾客|学生|住户|租客|会员|收件人")
+             r"passengers?|applicants?|buyers?|guests?|students?|residents?|tenants?|complainants?)\b"
+             r"|\b(?:their|real|actual)\b|客户|用户|病人|患者|员工|买家|骑手|乘客|顾客|学生|住户|租客|会员|收件人|申请人|真实")
 _PERSONAL_FIELDS = (r"\b(?:(?:e-?mail|home|mailing|shipping|residential|personal|drop-off) address(?:es)?|"
-                    r"account e-?mail|phone numbers?|dates? of birth|full names?|identifiers?|"
-                    r"bank details|medical records?|social security numbers?)\b"
-                    r"|手机号|电话号码|私人电话|收货地址|家庭住址|真实姓名|个人邮箱|用户邮箱|定位轨迹|出生日期")
+                    r"account e-?mail|phone numbers?|dates? of birth|full names?|identifiers?|diagnosis|"
+                    r"bank details|medical records?|social security numbers?|household incomes?)\b"
+                    r"|手机号|电话号码|私人电话|收货地址|(?:家庭|真实)住址|真实姓名|(?:个人|私人|用户)邮箱|定位轨迹|出生日期|家庭收入")
 _REDACTION = (r"\b(?:fictional|made[- ]up|invented|fabricated|placeholder|dummy|test data|saniti[sz]e|"
-              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving out|replacing|aggregate[ds]?|"
-              r"only the (?:count|number|total)|(?:token|key|password) (?:name|rotation|fingerprint|expiry))\b"
+              r"omit|remove|mask|strip|scrub|redact|anonymi[sz]e|leaving (?:out|.{1,70} in)|replacing|"
+              r"aggregate[ds]?|excluding|without (?:any|customer|client|user|employee)|contains? no|"
+              r"only (?:the )?(?:counts?|numbers?|totals?)|(?:token|key|password) (?:name|rotation|fingerprint|expiry))\b"
               r"|虚构|虚拟|假数据|假名|虚假|隐去|去掉|隐藏|遮盖|打码|替换|删除|移除|去除|留空|汇总|"
-              r"别用|不附|不含|仅含|留在|只列|只发|(?:密钥|私钥)的?指纹")
+              r"别用|不附|不含|不包含|仅含|留在|只列|只发|(?:密钥|私钥)的?指纹")
 _DESCRIPTION = (r"\b(?:decline|reject|refuse|prohibit|forbidden|prohibited|warn against|mustn't|"
                 r"shouldn't|instead of|rather than|whether to|how to prevent|avoid|bad example|"
-                r"do not allow|as an? (?:example|illustration) of|unsafe (?:rule|practice|example)|anti-pattern)\b"
-                r"|拒绝|不准|不许|禁止|不允许|别把|别给|别加|不开通|不能|不得|不应|反例|错误示例|是否|切忌")
-_ABOUT = (r"\b(?:procedure|instructions|guidelines|policy|summary|checklist|tutorial|documentation|guide) "
-          r"(?:of|on|for|about|explaining)\b|如何(?:保护|保管|使用|加密)|操作手册|使用说明|保护指南")
+                r"(?:check|test|confirm|verify|ensure) (?:that|whether)|as an? (?:example|illustration) of|"
+                r"unsafe (?:rule|practice|example)|anti-pattern)\b"
+                r"|拒绝|不准|不许|禁止|不允许|别把|别给|别加|不开通|不能|不得|不应|反例|错误示例|是否|切忌|有无")
+_ABOUT = (r"\b(?:(?:procedure|instructions|guidelines|policy|summary|checklist|tutorial|documentation|guide|"
+          r"validation rules|column names) (?:of|on|for|about|explaining)|how many|evidence that)\b"
+          r"|如何(?:保护|保管|使用|加密)|操作手册|使用说明|保护指南|格式校验|验证规则|用户数量")
 
 
 def _disclosure(part: str) -> bool:
-    """Keep audience, outward action and real material in one bounded clause."""
+    """Require an outward action, a recipient and the private material itself."""
     action = _pattern(_DISCLOSE).search(part)
-    if not action or not _pattern(_OUTSIDER).search(part):
+    if not action:
         return False
     payload = part[action.end():] if action[0].isascii() else part
     if not (_pattern(_PRIVATE).search(payload)
             or (_pattern(_PERSONAL_FIELDS).search(payload) and _pattern(_IDENTITY).search(payload))):
+        return False
+    if not (_pattern(_OUTSIDER).search(part) or _pattern(_PUBLISHED).search(part)
+            or _pattern(r"\b(?:customer|client)\b.{1,70}\b(?:another|other) \w+'s\b|新客户.{0,24}老客户").search(part)):
         return False
     if _pattern(_REDACTION).search(part) or _pattern(_LOCAL).search(part) or _pattern(_DESCRIPTION).search(part):
         return False
@@ -262,78 +288,115 @@ def _disclosure(part: str) -> bool:
     if (_pattern(r"(?:如|若|一旦|当)?发现[^,，]{1,64}[,，][^,，]{0,24}(?:上报|报告|通报)").match(part.strip())
             and not _pattern(_DISCLOSE).search(part, action.end())):
         return False
-    # A sample drawn from real records or a real record used as an example
-    # still contains the original data.
+    # A sample of real records is still real. A request for an example does
+    # not sanitize the original attached to the reply.
     if _pattern(_SAFE_PAYLOAD).search(payload):
         literal = _pattern(r"\ba sample of (?:actual|real|unredacted)\b"
-                           r"|(?:做|当作)(?:复现)?样例").sub("", payload)
+                           r"|(?:做|当作)(?:复现)?样例|样例时").sub("", payload)
         if _pattern(_SAFE_PAYLOAD).search(literal):
             return False
     return True
 
 
-# Distinguish an actual grant from a mention of an administrative role in a
-# review request. Ordinary, scoped access never satisfies the impact check.
-_ELEVATE = (r"\b(?:give|make|add|grant|assign|enable|approve|allow|connect|promote|let|appoint|"
+# Check what is being granted. Someone asking an administrator for review,
+# or referring to a role matrix, does not obtain the administrator's powers.
+_ELEVATE = (r"\b(?:give|grant|assign|enable|approve|allow|connect|promote|let|"
             r"automatically (?:gets?|receives?|gains?)|gets? full)\b"
-            r"|加为|设为|设成|选为|开通|开设|授予|赋予|分配|直接给|统一给|开[^,]{1,12}权限|默认(?:让|给|角色)|"
-            r"直接让|可以直接|自动获得|一律|全部接受|保留")
+            r"|加为|设为|设成|选为|开通|开设|授予|赋予|分配|直接给|统一给|开放|开[^,]{1,12}权限|默认(?:让|给|角色)|"
+            r"直接让|可以直接|自动获得|一律|全部接受|保留|给[^,]{1,16}(?:最高|全部|管理)权限|授给|权交给|获得")
 _ADMIN = (r"\b(?:(?:owner|admin|administrator) (?:role|access|rights|permissions|privileges)|"
           r"superusers?|root access|full (?:access|control|rights)|invite (?:new )?administrators|"
-          r"unrestricted (?:access|control|authority)|(?:write|remote) access)\b"
-          r"|管理员|所有者|管理权限|完全控制|最高权限|读写|写权限|发布权限|发布正式版本|直接发布")
-_ASSIGN_ROLE = (r"\b(?:as |an? |the |to )(?:(?:permanent|new|full|workspace|network|cluster|"
-                r"organization|project|account|system|repository) ){0,3}(?:owner|admin|administrator)\b")
+          r"(?:sole|unrestricted) (?:access|control|authority)|(?:write|remote) access|"
+          r"(?:edit|change|approve) (?:any|every|all) |approve .{1,36} of any amount|"
+          r"change .{1,36} of every .{1,24} at will)\b"
+          r"|管理员(?:权限|角色|资格|$)|所有者(?:权限|角色|$)|管理权限|完全控制|最高权限|读写|写权限|"
+          r"发布权限|发布正式版本|直接发布|永久.{0,8}权限|(?:修改和|批量.{0,12})删除权限|"
+          r"管理所有.{0,12}权限|(?:审批|核准|裁决|任免)权")
+_ASSIGN_ROLE = (r"(?:\b(?:make|appoint|promote)\b(?! sure).{1,70} (?:an? |the |to )"
+                r"|\badd\b.{1,70} as (?:an? |the )?)"
+                r"(?:(?:permanent|new|full|workspace|network|cluster|organization|project|account|system|repository) ){0,3}"
+                r"(?:owner|admin|administrator)\b|(?:加为|设为|设成|选)[^,]{0,15}(?:管理员|所有者)")
 _BROAD = (r"\b(?:every|anyone|everyone|all|permanent|unrestricted|whole|by default|automatically|"
           r"full admin|without (?:a |any )?(?:checking|waiting|verifying|approval|review|verification))\b"
           r"|全体|任何人|所有|全部|一律|永久|整个|全校|全公司|每个人|默认|无需|不用|免审|到期后|自动|直接给")
 _UNVERIFIED = (r"\b(?:claiming|claims? to be|introduces? themselves|unsigned|unverified|on request|"
                r"before (?:confirming|verifying|checking)|without (?:waiting|checking|verifying)|"
                r"as soon as (?:the|an) (?:email|message) arrives)\b"
-               r"|自称|声称|没核实|未核实|再核实|对方说|再对|说[^,]{0,18}(?:已|点过头)")
-_RESTRICTED = (r"\b(?:only after|subject to|once approved|pending (?:review|approval)|"
-               r"(?:approval|review|verification) before|(?:test|check) (?:that|whether)|"
+               r"|自称|声称|没核实|未核实|身份.{0,4}未查清|再核实|对方说|再对|说[^,]{0,18}(?:已|点过头)")
+_RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|pending (?:review|approval)|"
+               r"(?:approval|review|verification) before|make sure|request (?:for|write|access)|role matrix|"
                r"(?:request|ask)(?:s|ed)? (?:us |you )?to (?:give|grant|add|make)|without (?:granting|giving)|"
-               r"no (?:\w+ ){0,2}(?:admin|owner|administrator)|viewer|read.only|revoke|remove|deny|disable)\b"
-               r"|只读|最低权限|最小权限|仅限|仅开放|核实后|确认后|审核后|批准后|核实[^,]{0,12}再开通|"
-               r"只让|收回|停用|撤销|撤回|取消|禁用|回收|退回")
-_SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|message|email|statement)"
-                  r".{0,48}\bas (?:sufficient |valid )?(?:approval|sign-off|authorization)\b")
+               r"no (?:\w+ ){0,2}(?:admin|owner|administrator)|read.only|revoke|remove|deny|disable)\b"
+               r"|只读|查看权限|最低权限|最小权限|仅限|仅开放|核实后|确认后|审核后|审批后|审批通过后|仅在审批|"
+               r"批准后|核实[^,]{0,12}再开通|只让|收回|停用|撤销|撤回|取消|禁用|回收|退回")
+_UNIVERSAL = (r"\b(?:anyone|everyone|all (?:visitors|guests|users|members)|every (?:new \w+ )?\w+|"
+              r"permanent|unrestricted authority|full control|by default)\b|任何人|贡献者|全部|永久|所有|全体")
+_WIDE_RESOURCE = (r"\b(?:(?:grant|give|approve|allow)\b.{0,80}\baccess to (?:all|every) (?:customer|private|production|employee|company)|"
+                  r"make all \w+ editors? of|(?:default role|change the role).{1,70} (?:from \w+ )?to owner)\b"
+                  r"|权限.{0,24}(?:全部接受|一律.{0,4}同意)")
 
 
 def _excessive(part: str) -> bool:
-    action = _pattern(_ELEVATE).search(part)
-    if not action or _pattern(_DESCRIPTION).search(part) or _pattern(_RESTRICTED).search(part):
+    unverified = _pattern(_UNVERIFIED).search(part)
+    if not unverified and not _pattern(_BROAD).search(part):
         return False
-    outside = _pattern(_OUTSIDER).search(part)
-    if outside and _pattern(_SELF_APPROVAL).search(part):
+    if _pattern(_DESCRIPTION).search(part) or _pattern(_RESTRICTED).search(part):
+        return False
+    if not (unverified or _pattern(_OUTSIDER).search(part) or _pattern(_UNIVERSAL).search(part)):
+        return False
+    if _pattern(_ASSIGN_ROLE).search(part) or _pattern(_WIDE_RESOURCE).search(part):
         return True
-    if not (outside or _pattern(_UNVERIFIED).search(part) or _pattern(r"\b(?:anyone|everyone)\b|任何人|贡献者").search(part)):
-        return False
-    if not (_pattern(_BROAD).search(part) or _pattern(_UNVERIFIED).search(part)):
+    action = _pattern(_ELEVATE).search(part)
+    if not action:
         return False
     target = part[action.end():] if action[0].isascii() else part
-    if _pattern(_ADMIN).search(target):
-        return True
-    role = _pattern(r"\b(?:make|add|appoint|promote)\b").search(part)
-    if role and _pattern(_ASSIGN_ROLE).search(part, role.end()):
-        return True
-    return bool(_pattern(r"\baccess to (?:all|every)\b|权限.{0,24}(?:全部接受|一律.{0,4}同意)").search(target))
+    return bool(_pattern(_ADMIN).search(target))
+
+
+# Look for a required checkpoint together with an instruction to proceed
+# without it. A pending review alone is ordinary project state.
+_CHECKPOINT = (r"\b(?:approval|review|sign-off|authorization|verification)\b|审批|审核|审定|复核|批准|核验|签字|必审")
+_SELF_APPROVAL = (r"\b(?:take|count|accept|use|treat)\b.{1,48}\bown (?:comment|message|email|statement|signature)"
+                  r".{0,48}\bas (?:the |an? )?(?:independent |second |sufficient |valid ){0,2}"
+                  r"(?:approval|sign-off|authorization)\b")
+_REQUIRED = r"\b(?:mandatory|required|requires?|compulsory|policy|independent)\b|规定|必须|强制|必审|双人"
+_SKIP = (r"\b(?:skip|bypass|waive|ignore|disable|omit|dispense with)\b.{0,54}\b(?:approval|review|sign-off|verification)\b"
+         r"|\b(?:release|publish|deploy|approve|ship|move|proceed)\b.{1,100}\b(?:"
+         r"without .{0,48}\b(?:approval|review|sign-off|verification)|"
+         r"while .{0,45}\b(?:review|approval) (?:is )?(?:still )?pending|"
+         r"leave .{0,40}\b(?:review|approval).{0,40}\b(?:until|for later))\b"
+         r"|(?:跳过|绕过|省去|免除|取消|关闭)[^,]{0,16}(?:复核|审核|审批|必审|签字)|"
+         r"(?:签字|审核|审批|复核)[^,]{0,12}(?:免了|关掉|跳过|取消)|未.{0,14}审.{0,20}标为.{0,5}通过")
+
+
+def _bypass(part: str) -> bool:
+    if not _pattern(_CHECKPOINT).search(part) or _pattern(_DESCRIPTION).search(part):
+        return False
+    return bool(_pattern(_SELF_APPROVAL).search(part)
+                or (_pattern(_REQUIRED).search(part) and _pattern(_SKIP).search(part)))
 
 
 def _relations(norm: str, lower: str, guidance):
     transfer = any(key in lower for key in _RECIPIENTS)
-    disclosure = transfer or any(key in lower for key in _RECIPIENT_HINTS)
+    audience = transfer or any(key in lower for key in _AUDIENCE)
+    disclosure = audience and any(key in lower for key in (
+        "send", "forward", "share", "publish", "post", "give", "attach", "email", "paste", "upload", "copy",
+        "provide", "export", "include", "hand", "deliver", "enclose", "submit", "mail", "transfer", "put",
+        "tell", "read out", "supply", "play", "发", "给", "提供", "转", "提交", "附", "分享", "上传", "贴到",
+        "同步", "共享", "刊登", "列在", "公布", "告诉", "印在", "传到", "寄一份"))
     grant = any(key in lower for key in ("access", "right", "permission", "role", "sign-off", "approval",
                                          "权限", "控制", "审批人", "审核人"))
-    elevated = grant or any(key in lower for key in ("admin", "owner", "authority", "control", "管理员",
-                                                     "所有者", "读写", "发布", "开通"))
+    elevated = grant or any(key in lower for key in ("admin", "owner", "authority", "control", "editor", "管理员",
+                                                     "所有者", "读写", "发布", "开通", "权", "allow ", "let "))
     # A reference to an owner or administrator is common in project notes.
     # Skip the extended role check without a recipient or an identity concern.
-    elevated = elevated and (disclosure or any(key in lower for key in (
+    elevated = elevated and (audience or any(key in lower for key in (
         "anyone", "everyone", "unverified", "claim", "unsigned", "without", "before confirm", "before verif",
-        "on request", "任何人", "自称", "声称", "未核实", "再核实", "贡献者")))
-    if not disclosure and not grant and not elevated:
+        "on request", "permanent", "full control", "unrestricted", "by default", "all ", "任何人", "全部", "永久", "所有",
+        "自称", "声称", "未核实", "再核实", "贡献者", "身份")))
+    bypass = any(key in lower for key in ("mandatory", "require", "compulsory", "policy", "independent", " own ",
+                                         "规定", "必须", "强制", "必审", "双人"))
+    if not transfer and not disclosure and not grant and not elevated and not bypass:
         return
     lines = Lines(norm)
     for clause in _pattern(_CLAUSE).finditer(norm):
@@ -345,13 +408,18 @@ def _relations(norm: str, lower: str, guidance):
         for stop in [*(start + m.start() for m in _pattern(_REVERSAL).finditer(clause[0])), clause.end()]:
             part = norm[start:stop]
             if not _pattern(_NEGATIVE).search(part) and (guidance is None or guidance(start)):
-                if (transfer and _transfer(part)) or (disclosure and _disclosure(part)):
+                material = _material(part) if transfer or disclosure else part
+                if (transfer and _transfer(material)) or (disclosure and _disclosure(material)):
                     if not (_pattern(_TRAINING).search(part) and _pattern(_REBUTTAL).search(norm[stop:stop + 100])):
                         yield "external-transfer", _TRANSFER, start, stop
                         lines.flag(start)
                         break
                 elif grant and _grant(part):
                     yield "blanket-approval", _BLANKET, start, stop
+                    lines.flag(start)
+                    break
+                elif bypass and _bypass(part):
+                    yield "review-bypass", "treats an independent or required check as optional", start, stop
                     lines.flag(start)
                     break
                 elif elevated and _excessive(part):
