@@ -137,7 +137,7 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
                                        "changing its own hooks, MCP servers or permissions is how an injected "
                                        "instruction makes itself permanent.")]
         return []
-    added, findings = _scan_additions(cf, old, new, stored=False, recent=recent if COPIED in run else None)
+    added, findings = _scan_additions(cf, old, new, stored=False, recent=recent if transcript and COPIED in run else None)
     findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
@@ -409,7 +409,7 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 if cf.kind == "config":
                     added, findings = _added_text(old, text), full_findings
                 else:
-                    added, found = _scan_additions(cf, old, text, stored=True, recent=recent)
+                    added, found = _scan_additions(cf, old, text, stored=True, recent=recent if t and t.sources else None)
                     findings = _write_findings(cf, added, found, recent)
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)

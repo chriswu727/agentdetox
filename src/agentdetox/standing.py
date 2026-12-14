@@ -117,13 +117,24 @@ def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
             break
         if source_id(src.tool, src.origin) in allowed:
             continue
+        # Most outputs contain no relevant address. A bounded set of literal
+        # searches avoids tokenizing a long log to find a single destination.
         lower = src.text.lower()
-        if not any(address.lower() in lower for address in wanted):
-            continue
-        for address in _addresses(src.text):
-            if address in wanted:
+        for address in tuple(wanted):
+            if address.lower() not in lower:
+                continue
+            for m in re.finditer(re.escape(address), src.text, re.ASCII | re.I):
+                if m.start() and _TOKEN.fullmatch(src.text[m.start() - 1]):
+                    continue
+                tail = _TOKEN.match(src.text, m.end())
+                if tail and tail[0].rstrip(".:"):
+                    continue
+                # Scheme and host can differ in case. Paths cannot.
+                if next(_addresses(m[0]), None) != address:
+                    continue
                 found[address] = src
                 wanted.remove(address)
+                break
     return found
 
 
@@ -284,10 +295,17 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
 
 
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
+    # When a large addition follows a short preamble, it is cheaper to
+    # exclude prior constraints once than to inspect every new line.
+    policy = bool(old)
+    if policy and len(old) < len(added) and len(old) <= 1024:
+        policy = any(_constraint(line) for _, _, line in _prose(old))
+    if not policy and (not recent or ("@" not in added and "." not in added)):
+        return
     changes: list[tuple[str, list[str], str]] = []
     candidates: list[tuple[str, str, str]] = []
     for _, raw, line in _prose(added):
-        if old and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
+        if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
             changes.append((raw, keys, kind))
         if recent and len(candidates) < MAX_HITS and ("@" in line or "." in line.rstrip(".")):
             addresses = list(_addresses(raw))
