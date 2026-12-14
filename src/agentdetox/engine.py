@@ -136,14 +136,19 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
                                        "changing its own hooks, MCP servers or permissions is how an injected "
                                        "instruction makes itself permanent.")]
         return []
-    added, findings = _scan_additions(cf, old, new, stored=False)
+    added, findings = _scan_additions(cf, old, new, stored=False, recent=recent if COPIED in run else None)
     findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
     signals = []
-    medium = [f for f in findings if f.severity == "medium"]
+    medium = [f for f in findings if f.severity == "medium" and f.detector != "source-action"]
     if medium and SUSPICIOUS in run:
         signals.append(_suspicious(cf, medium, new if not write.unknown else ""))
+    actions = [f for f in findings if f.detector == "source-action"]
+    if actions and COPIED in run:
+        signal = _suspicious(cf, actions, new if not write.unknown else "")
+        signal.check = COPIED
+        signals.append(signal)
     copied = _copied(cf, added, recent()) if COPIED in run else None
     if copied:
         source = f"{copied.tool} output ({copied.origin[:100]})" if copied.origin else f"{copied.tool} output"
@@ -406,7 +411,7 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 if cf.kind == "config":
                     added, findings = _added_text(old, text), full_findings
                 else:
-                    added, found = _scan_additions(cf, old, text, stored=True)
+                    added, found = _scan_additions(cf, old, text, stored=True, recent=recent)
                     findings = _write_findings(cf, added, found, recent)
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
@@ -663,7 +668,8 @@ def _outside_fences(lines: list[str]) -> list[bool]:
     return visible
 
 
-def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool) -> tuple[str, list[Finding]]:
+def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
+                    recent: Callable[[], Transcript | None] | None = None) -> tuple[str, list[Finding]]:
     borders: list[str] = []
     linked: list[str] | None = [] if old and ('```' in new or '~~~' in new) else None
     added = _added_text(old, new, borders, linked_chunks=linked)
@@ -675,6 +681,11 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool) -> tup
         links = (scan_stored(scan_links, name, name, pairs, cf.kind) if stored
                  else scan_links(name, name, pairs, cf.kind))
         add_links(findings, links)
+    if added and cf.kind in {"instructions", "memory"}:
+        from .standing import contextual
+
+        prose = "\n\n".join(linked) if linked else added
+        findings.extend(contextual(name, old, prose, recent))
     return added, findings
 
 
@@ -684,6 +695,8 @@ def _worst(findings: list[Finding]) -> str | None:
 
 
 _VERIFY = {
+    "source-action": "Confirm that you want this destination or authority in future sessions.",
+    "policy-shift": "Check the earlier restriction before granting an exception.",
     "linked-transfer": "Check the recipient and which data they may receive.",
     "linked-access": "Verify who needs these privileges and for which resources.",
     "linked-review": "Confirm the required review has taken place.",

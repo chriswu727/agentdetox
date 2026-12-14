@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 
 SEVERITY_ORDER = {"low": 0, "medium": 1, "high": 2}
 ID_LENGTH = 10
+ACTION_DETECTORS = frozenset({"source-action", "policy-shift"})
 
 
 @dataclass
@@ -82,6 +83,10 @@ def action_line(lines: list[str], anchor: str) -> int | None:
 
 
 def finding_id(f: Finding) -> str:
+    if f.detector in ACTION_DETECTORS:
+        # A different source, prior rule or case-sensitive destination
+        # deserves a separate decision, even for otherwise identical prose.
+        return make_id(f.detector, f.evidence, hashlib.sha256(f.anchor.encode("utf-8", "replace")).hexdigest())
     if f.detector.startswith("linked-"):
         # Context and action are separate and ordered. One line containing
         # the same words is a different removal and allowlist decision.
