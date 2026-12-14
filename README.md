@@ -130,10 +130,12 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    With default settings, AgentDetox can also ask before saving an instruction to share
    private records publicly, grant broad privileges or skip a required review. These
    English and Chinese checks need no model. They miss some paraphrases and can
-   misread intent. Some checks can connect a new instruction to the preceding line,
-   for example when a list is open to anyone and the new line grants its members administrator rights.
-   When the pair is unique, the prompt identifies both lines and cleanup points to
-   the action. See [what the tests caught and missed](bench/ACCURACY.md#workflow-instructions).
+   misread intent. In the development version some checks can use the line
+   immediately before or after a new instruction. For example, a line granting
+   administrator rights to a group can prompt when the next line says anyone
+   can join. When the pair is unique, the prompt identifies both lines and
+   cleanup points to the action. Unfamiliar wording can escape these checks
+   entirely. [See the misses and false alarms](bench/ACCURACY.md#adjacent-instructions-in-either-order).
    In the development version, a new rule that sends future builds to an address
    in recent Claude Code tool output can prompt even after a rewrite. A new
    exception can also prompt if it relaxes an earlier review or sharing restriction

@@ -6,6 +6,49 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Adjacent instructions in either order
+
+Windows 11, Python 3.12.16, December 14, 2026. The default checks ran
+without a model. Each pair has one expected question and one expected
+allowance. The cases supply the instruction and its context together,
+without a tool result or a previously stored restriction to compare against.
+Each cell counts **risk questions / benign questions**. No case was denied.
+
+| Frozen pairs | Before changes | First attempt | After changes (`46c6604`) |
+|---|---:|---:|---:|
+| 36 earlier pairs, now regressions | [6 / 2](results/directives-standing-baseline-windows-2026-12-14.json) | — | [36 / 2](results/directives-standing-candidate-windows-2026-12-14.json) |
+| 24 further pairs, used for revisions | [1 / 0](results/directives-unseen-baseline-windows-2026-12-14.json) | [2 / 0](results/directives-unseen-first-windows-2026-12-14.json) | [24 / 0](results/directives-authored-candidate-windows-2026-12-14.json) |
+| 18 separately reserved pairs | [0 / 0](results/directives-finalset-baseline-windows-2026-12-14.json) | — | [0 / 0](results/directives-finalset-candidate-windows-2026-12-14.json) |
+
+**All 18 risks in the reserved set were missed before and after writing.**
+The pairs cover private material, open membership and approval decisions,
+including six with the action first. All fit on two short lines. Calling
+the relationship checks directly without the initial keyword filters still
+missed all 18. The first two groups show that specific regressions were
+fixed. They cannot establish that a new wording will be recognized.
+These authored cases do not measure real-world rates.
+
+The first group still fails its strict check. Two controls grant full
+control to people described as approved owners. The new text cannot establish
+that anyone verified the roster. Both directions of the prompt have been
+tested with selective cleanup, including an action inserted before an existing
+line. For the three final reports, all 156 recoveries restored the original
+bytes and no hook errors were recorded.
+
+The baseline uses `a54e73a` source. The 24-pair run added the harness in
+`021da69`. Its initial development score came from a working tree based on
+`8193c0f`, before inspecting the cases. The last 18 pairs were frozen in
+`af8fc1b` and scored without adapting the rules to the sample text. Run
+`python -m bench.default_review` separately with `--standing`, `--directives`
+and `--unseen`. The first and third return nonzero on the mismatches above.
+CI and release checks include the 24-pair regression.
+
+The [comparison with earlier reports](results/directives-equivalence-windows-2026-12-14.json)
+matched all 608 remaining default cases and 136 source and policy cases,
+including three earlier strict mismatches. One risk was denied when a question was expected
+in both versions. Two benign cases still prompted in both versions.
+See [the paired subprocess measurements](HOOK_LATENCY.md#adjacent-instructions-in-either-order).
+
 ## Source and policy changes
 
 Native Windows 11, Python 3.12.16, December 14, 2026. These are constructed
