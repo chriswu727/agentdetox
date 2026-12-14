@@ -66,6 +66,7 @@ def drain():
 
 
 def test_configuration_requires_explicit_local_opt_in(target, monkeypatch, capsys):
+    monkeypatch.setattr(semantic, 'ROOT', semantic.MANUAL)
     monkeypatch.setenv('AGENTDETOX_SEMANTIC', 'record')
     monkeypatch.setattr(semantic, 'PROGRAM', target.with_name('missing'))
     assert settings.mode('semantic') == 'off'

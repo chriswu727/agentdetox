@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -10,21 +11,48 @@ from pathlib import Path
 MANUAL = Path(sys.prefix) / "agentdetox-local"
 
 
+def _profile_local(profile: Path, folder: Path) -> Path:
+    """Managed installations require the ordinary local profile layout."""
+    if not profile.is_absolute() or len(profile.drive) != 2 or ".." in profile.parts:
+        raise OSError("Expected a local Windows profile")
+    if folder != profile / "AppData" / "Local":
+        raise OSError("Windows Local AppData does not match the process profile")
+    for path in (profile, folder.parent, folder):
+        info = path.lstat()
+        if not stat.S_ISDIR(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise OSError("Expected ordinary Windows profile directories")
+    return folder
+
+
 def _local_app_data() -> Path:
-    # A project can set LOCALAPPDATA, HOME or an AgentDetox store path.
-    # Never use those variables to discover an executable.
+    # Shell folder discovery can expand or cache an inherited USERPROFILE.
+    # Cross-check it against the profile belonging to the process token.
     import ctypes
     from uuid import UUID
 
     key = UUID("F1B32785-6FBA-4FCF-9D55-7B8E7F157091").bytes_le
     folder = ctypes.c_wchar_p()
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    token = ctypes.c_void_p()
+    open_token = ctypes.WinDLL("advapi32").OpenProcessToken
+    open_token.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+    if not open_token(kernel.GetCurrentProcess(), 8, ctypes.byref(token)):  # TOKEN_QUERY
+        raise OSError("Cannot query the Windows process token")
     try:
+        profile = ctypes.WinDLL("userenv").GetUserProfileDirectoryW
+        profile.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_uint32)]
+        size = ctypes.c_uint32(32768)
+        buffer = ctypes.create_unicode_buffer(size.value)
+        if not profile(token, buffer, ctypes.byref(size)):
+            raise OSError("Cannot locate the Windows process profile")
         query = ctypes.WinDLL("shell32").SHGetKnownFolderPath
         query.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_wchar_p)]
-        if query(key, 0, None, ctypes.byref(folder)) or not folder.value:
+        if query(key, 0, token, ctypes.byref(folder)) or not folder.value:
             raise OSError("Cannot locate Windows Local AppData")
-        return Path(folder.value)
+        return _profile_local(Path(buffer.value), Path(folder.value))
     finally:
+        kernel.CloseHandle(token)
         if folder:
             free = ctypes.WinDLL("ole32").CoTaskMemFree
             free.argtypes = [ctypes.c_void_p]
@@ -43,8 +71,7 @@ def choose_root() -> Path:
             base = _local_app_data()
         except OSError:
             return MANUAL
-        if base.is_absolute() and len(base.drive) == 2:
-            return base / "AgentDetox" / "review-b13171-qwen3-4b"
+        return base / "AgentDetox" / "review-b13171-qwen3-4b"
     return MANUAL
 
 

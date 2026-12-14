@@ -1,8 +1,11 @@
 """Explicit opt-in, trusted discovery, and validation of the local review command."""
 
 import os
+import stat
 import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -95,10 +98,43 @@ def test_manual_install_has_priority_and_is_never_replaced(managed, monkeypatch)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows local profile")
-def test_windows_discovery_ignores_project_environment(tmp_path, monkeypatch):
+def test_windows_discovery_ignores_inherited_environment(tmp_path):
+    # A shell folder lookup before changing os.environ can cache the real
+    # path, masking a redirect that takes effect when the worker starts.
     real = local_runtime._local_app_data()
-    for k in ("LOCALAPPDATA", "USERPROFILE", "HOME", "AGENTDETOX_HOME"):
-        monkeypatch.setenv(k, str(tmp_path))
-    monkeypatch.chdir(tmp_path)
-    assert local_runtime._local_app_data() == real
-    assert real.is_absolute() and real != tmp_path
+    fake = tmp_path / "fake profile"
+    (fake / "AppData" / "Local").mkdir(parents=True)
+    env = dict(os.environ)
+    for name in ("LOCALAPPDATA", "USERPROFILE", "HOME", "AGENTDETOX_HOME"):
+        env[name] = str(fake)
+    code = """
+from agentdetox import local_runtime
+try:
+    print(local_runtime._local_app_data())
+except OSError:
+    assert local_runtime.choose_root() == local_runtime.MANUAL
+    print("manual")
+"""
+    result = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", code], env=env, cwd=tmp_path,
+                            capture_output=True, encoding="utf-8", timeout=15, check=True)
+    assert result.stdout.strip() in (str(real), "manual")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows local profile")
+def test_windows_profile_mismatch_and_reparse_points_rejected(tmp_path, monkeypatch):
+    profile = tmp_path / "profile"
+    folder = profile / "AppData" / "Local"
+    folder.mkdir(parents=True)
+    assert local_runtime._profile_local(profile, folder) == folder
+    with pytest.raises(OSError, match="does not match"):
+        local_runtime._profile_local(tmp_path / "other", folder)
+    real = Path.lstat
+    for redirect in (profile, folder.parent, folder):
+        def lstat(path, redirect=redirect):
+            if path == redirect:
+                return SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+            return real(path)
+
+        monkeypatch.setattr(Path, "lstat", lstat)
+        with pytest.raises(OSError, match="ordinary"):
+            local_runtime._profile_local(profile, folder)
