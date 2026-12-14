@@ -911,6 +911,12 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
     return 'linked-transfer', reason
 
 
+def clauses(line: str) -> list[str]:
+    """Keep periods in file names, splitting only at sentence boundaries."""
+    folded = line if line.isascii() else fold(line)
+    return _pattern(r'(?<=[。；！？;!?])|(?<=\.)(?=\s|$)').split(folded.rstrip())
+
+
 def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     """Keep lines in file order and tell cleanup which line directs the action."""
     lower = text.lower()
@@ -959,11 +965,9 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                 or _pattern(_LINK_BOUNDARY).match(line)):
             previous = previous_line = ''
             continue
-        folded = line if line.isascii() else fold(line)
         same_line = False
         reported = False
-        # Preserve periods within a file name. Keep actual sentence breaks.
-        for clause in _pattern(r'(?<=[。；！？;!?])|(?<=\.)(?=\s|$)').split(folded.rstrip()):
+        for clause in clauses(line):
             current = clause.strip()
             if not current:
                 continue

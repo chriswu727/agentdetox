@@ -649,6 +649,38 @@ def _added_text(old: str, new: str, borders: list[str] | None = None, *,
     return "\n\n".join(chunks)
 
 
+def _deduplicate_edges(findings: list[Finding], proposed: str) -> list[Finding]:
+    """Match a full scan's preference for the preceding explanation.
+
+    A hunk and its two boundaries are scanned separately. Keep repeated
+    actions distinct and never treat two ambiguous placements as a match.
+    """
+    if not any(f.action_first for f in findings):
+        return findings
+    from .advisory import clauses
+    from .hidden import normalize
+
+    # The first and last clauses on one physical line can direct different
+    # actions. In that case both neighboring explanations remain relevant.
+    forward = {f.anchor for f in findings if not f.action_first and f.detector.startswith('linked-')
+               and '\n' in f.anchor and sum(bool(c.strip()) for c in clauses(f.anchor.split('\n')[-1])) == 1}
+    if not forward:
+        return findings
+
+    anchors = forward | {f.anchor for f in findings if f.action_first}
+    positions: dict[str, int | None] = {}
+    previous = ''
+    for number, line in enumerate(proposed.splitlines(), 1):
+        current = normalize(line).strip()
+        pair = previous + '\n' + current
+        if pair in anchors:
+            positions[pair] = None if pair in positions else number
+        previous = current
+    targeted = {n for anchor in forward if (n := positions.get(anchor)) is not None}
+    return [f for f in findings if not f.action_first or (end := positions.get(f.anchor)) is None
+            or end - 1 not in targeted]
+
+
 def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
                     recent: Callable[[], Transcript | None] | None = None) -> tuple[str, list[Finding]]:
     borders: list[str] = []
@@ -666,6 +698,7 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
                 check = functools.partial(scan_links, trailing=True) if reverse else scan_links
                 links = scan_stored(check, name, name, pairs, cf.kind) if stored else check(name, name, pairs, cf.kind)
                 add_links(findings, links)
+        findings = _deduplicate_edges(findings, new)
     if added and cf.kind in {"instructions", "memory"}:
         from .standing import contextual
 
