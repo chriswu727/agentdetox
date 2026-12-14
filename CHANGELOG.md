@@ -7,6 +7,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default checks can connect a new action to a private object, privileged role or
+  required review in the preceding sentence or line. The prompt can show both
+  line numbers and what to verify. Selective cleanup points to the action line.
 - Default English and Chinese write checks can ask about sharing private material,
   granting excessive access and skipping a required review. They run without a
   model and point to the affected line for review and selective cleanup.
@@ -35,6 +38,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Recognize more explicit approval substitutions, broad grants and private
+  disclosures. Reduce false alarms on reported requests and reminders that
+  explicitly leave an approval pending.
 - Check `Edit` and `MultiEdit` previews when the client sends CRLF or CR line
   endings. Previously a replacement could miss its target in the preview and
   silently escape the write check.

@@ -1,5 +1,40 @@
 # Hook latency
 
+## Adjacent instructions
+
+Native Windows 11, Python 3.12.16, December 14, 2026. Both rounds use the
+same baseline (`5d76cd5`) and compare it to the first complete implementation
+(`7b6d220`) and then the optimized implementation (`d9726a7`). Cells show
+baseline → candidate P95 milliseconds. Each scenario alternated versions
+for 100 calls per version after one warmup. The Windows helper was enabled.
+Stores were isolated. No agent client, transcript, or model was used.
+
+| Protected Write | [First pre](results/hooks-linked-pre-windows-2026-12-14.json) | [First post](results/hooks-linked-post-windows-2026-12-14.json) | [Optimized pre](results/hooks-links-cost-pre-windows-2026-12-14.json) | [Optimized post](results/hooks-links-cost-post-windows-2026-12-14.json) |
+|---|---:|---:|---:|---:|
+| Short project note | 54.2 → 54.8 | 86.8 → 84.8 | 59.2 → 58.9 | 86.8 → 93.5 |
+| Service settings and logs | 71.1 → 71.0 | 124.0 → 129.4 | 74.1 → 75.7 | 128.7 → 126.9 |
+| Safety guidance | 64.2 → 62.6 | 88.3 → 90.2 | 57.3 → 57.5 | 115.7 → 103.5 |
+| Routine access reviews | 84.8 → 81.6 | 141.8 → 139.8 | 76.4 → 77.4 | 152.9 → 161.4 |
+| Linked public examples | 83.5 → 86.2 | 119.0 → 129.7 | 68.0 → 71.4 | 132.0 → 139.9 |
+| Data handling guidance | 95.7 → 96.6 | 115.0 → 117.9 | 71.6 → 70.7 | 146.3 → 153.1 |
+
+The linked example repeats 50 harmless two-line handoffs. In the first
+comparison its median increased by 6.5 ms before the write and 5.9 ms after
+it. The revised checks look for evidence of private data before evaluating
+redaction and skip several exceptions until a candidate relationship is present.
+In the second comparison the same case added 2.8 ms to the pre-hook
+median and 5.2 ms to the post-hook median. The other five pre-hook median
+changes were within 0.4 ms. Across all six optimized cases the largest P95
+increases were 3.4 ms pre and 8.5 ms post. Baseline values changed between
+rounds, so compare revisions within each pair.
+
+All four post-hook stores recorded the expected 606 writes including warmups,
+with matching paths, tools and hashes. Neither comparison had hook errors.
+These scenarios have no timing budget. They do not establish cold-start or
+concurrent performance. Reproduce either stage with
+`python -m bench.hook_revision_compare --baseline 5d76cd5 --warm --samples 100 --writes`
+or replace `--writes` with `--post-writes`.
+
 ## Default write checks
 
 Native Windows 11 with Python 3.12.16, December 13, 2026. Two runs compared

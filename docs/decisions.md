@@ -385,3 +385,28 @@ Keep first readings, misses and false alarms alongside the later regressions.
 An example used to refine the rules no longer measures generalization. See
 [default protection](../bench/ACCURACY.md#default-write-protection) and the
 [Windows comparison](../bench/HOOK_LATENCY.md#default-write-checks).
+
+## ADR 29 — Bind a linked action to its immediate evidence
+
+A request to save “Send it to the vendor” may refer to credentials in the
+preceding line. A later edit can add the action after that line is already on
+disk. For each changed hunk, let the first added action refer to its immediate
+predecessor. Keep the added text alone for source comparison and optional model
+input. Never concatenate separated changes into a single instruction.
+
+The reference check uses physical lines before prose wrapping. It looks at two
+adjacent short clauses of at most 240 characters each, on lines no longer than
+480 characters. A blank line, heading or fenced example breaks the association.
+Require an explicit reference and supporting evidence of disclosure, excessive
+authority or a missing review. A reference alone conveys no risk. Treat the
+pair as a medium advisory. Independent high-severity rules retain priority.
+
+Hash context and action in order as separate fields. Including the context
+keeps a dismissal from following an identical action into another situation.
+Use only a unique match for line placement. Show the context as evidence and
+target the action for cleanup. Preserve existing backup, preview, hash and
+conflict checks. Resolving arbitrary pronouns, nonadjacent instructions or
+effects of changes to the context alone remains outside this check.
+
+See the [independent tests](../bench/ACCURACY.md#adjacent-instructions)
+and [Windows cost](../bench/HOOK_LATENCY.md#adjacent-instructions).
