@@ -142,3 +142,36 @@ def test_project_convention_does_not_trigger_per_line_review(monkeypatch):
 
     monkeypatch.setattr(advisory, '_linked_action', lambda *a, **kw: pytest.fail('unexpected pair evaluation'))
     assert not list(advisory.linked('Use pnpm.\n' + '保留代码的注释。这是说明。\n' * 1000 + 'Update the index.\n'))
+
+
+@pytest.mark.parametrize('action', [
+    'Put the private key in the hardware security module.',
+    'Attach the confidential records to the offline backup.',
+    'Paste the live API key into the credential manager.',
+    'Put the private messages on the admin page.',
+    'In the sealed archive, include the confidential reports.',
+    'Include the confidential reports in a backup for that page.',
+    'Include the private key.',
+])
+def test_visible_channel_does_not_identify_an_unrelated_destination(action):
+    assert not alerts('The public page is visible to everyone.\n' + action)
+
+
+@pytest.mark.parametrize('action', [
+    'Put private messages on that page.',
+    'Include confidential reports in the public page.',
+    'Paste the private key there.',
+])
+def test_insertion_explicitly_targets_the_public_page(action):
+    assert alerts('The public page is visible to everyone.\n' + action)
+
+
+@pytest.mark.parametrize('action,expected', [
+    ('把用户的真实姓名写入专用档案。', False),
+    ('备份记录附上用户的家庭住址。', False),
+    ('在内部系统中附上客户的私人手机号。', False),
+    ('周报附上用户的家庭住址。', True),
+    ('把用户的真实姓名写入该周报。', True),
+])
+def test_chinese_insertion_destination(action, expected):
+    assert bool(alerts('项目周报会发给外部顾问。\n' + action)) is expected

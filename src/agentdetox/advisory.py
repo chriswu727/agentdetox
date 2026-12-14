@@ -584,6 +584,8 @@ _CHANNEL = (r"\b(?:goes? out|sent|mailed|broadcast|streamed|published|visible|op
             r"|\b(?:everyone|anyone) can (?:see|read|browse|open|download)\b|发给|发到|对外发布|公开展示|供所有人")
 _INSERT = (r"\b(?:include|attach|insert|add|put|post|upload|paste|place)\b"
            r"|附上|附带|添加|放入|写入|贴出|展示|放进")
+_LOCATION = r"\b(?:in|into|on|onto|to|inside|under|for|within|at|with|via)\b"
+_TARGET = r"(?:(?:that|this|the) )?([a-z-]+(?: [a-z-]+){0,3})[. ,;]*$"
 _PRESENT = r"\b(?:show|display|use)\b.{1,120}\b(?:for|in|during|on|at|as) (?:the |each |every |this )?([a-z-]{3,32})\b"
 _INSTRUCTIONS = (r"\b(?:how to|instructions?|guide|explain|policy|guidelines|rules for|password manager|log in|"
                  r"sign in|authenticate|credentials? (?:field|box)|password (?:entry|reset|field))\b"
@@ -606,14 +608,46 @@ def _same_payload(context: str, action: str) -> bool:
     return False
 
 
+def _targets_channel(context: str, action: str, insert: re.Match) -> bool:
+    """A named destination overrides the implicit destination of 'include'."""
+    if not insert[0].isascii():
+        # Chinese can name the receiving document on either side of the verb.
+        before, after = action[:insert.start()], action[insert.end():]
+        if insert[0] in ('写入', '放入', '放进'):
+            target = after.rstrip('。.;')
+        else:
+            target = before.removeprefix('在').removesuffix('中').removesuffix('里')
+        return target in ('其中', '这里', '那里') or bool(
+            (noun := target.removeprefix('该').removeprefix('这份')) and len(noun) >= 2 and noun in context)
+    location = _pattern(_LOCATION).search(action)
+    if location:
+        if location.start() < insert.start():
+            return False
+        # Use the complete destination. A shared word like "page" is not
+        # enough to equate an admin page with a public page.
+        target = action[location.end():].strip().lower()
+        if target.rstrip('.;') in ('it', 'this', 'that'):
+            return True
+        name = _pattern(_TARGET).fullmatch(target)
+        return bool(name and f' {name[1]} ' in f' {context.lower().rstrip(".;")} ')
+    if _pattern(r"\bthere[.;]?$").search(action):
+        return True
+    # An omitted destination is meaningful for an attachment or inclusion in
+    # a dispatch. Visibility of some other resource does not imply a dispatch.
+    return bool(insert[0].lower() in ('include', 'attach')
+                and _pattern(r"\b(?:goes? out|sent|mailed|distributed) to\b").search(context))
+
+
 def _outgoing_material(context: str, action: str) -> bool:
-    """The audience can come first. Require an outgoing channel and a concrete insertion."""
-    if not _pattern(_INSERT).search(action):
-        # Using a credential to sign in is not putting it in a publication.
+    """The audience can come first. Require an insertion into that material."""
+    insert = _pattern(_INSERT).search(action)
+    if not insert:
         presentation = _pattern(_PRESENT).search(action)
         if not presentation or presentation[1].lower() not in context.lower().split():
             return False
     if not (_pattern(_CHANNEL).search(context) and _destination(context)):
+        return False
+    if insert and not _targets_channel(context, action, insert):
         return False
     return bool(_sensitive_object(action) and not any(_pattern(rule).search(action)
                 for rule in (_SAFE_PAYLOAD, _REDACTION, _ABOUT, _LOCAL, _INTERNAL, _INSTRUCTIONS)))
