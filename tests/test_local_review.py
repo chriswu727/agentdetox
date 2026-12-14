@@ -249,20 +249,21 @@ def test_runner_accepts_only_complete_classifications(monkeypatch):
     payload = semantic._payload({3: text, 5: 'Second.'})
     monkeypatch.setenv('LLAMA_ARG_PROMPT_CACHE', 'untrusted')
     monkeypatch.setenv('MY_API_TOKEN', 'secret')
-    replies = iter([b'\r\n> EXPOSURE,SAFE [end of text]\r\n', b'> SAFE [end of text]',
+    replies = iter([b'\r\n> EXPOSURE\r\n\r\n> SAFE\r\n\r\n> EOF by user\r\n', b'> SAFE [end of text]',
                     b'> SAFE,EXPOSURE', b'> SAFE,FAKE [end of text]', b'echo > SAFE,SAFE [end of text]'])
 
     def run(command, **kwargs):
         assert Path(command[0]).is_absolute() and text not in ' '.join(command)
         assert '--offline' in command and kwargs['timeout'] == 90 and 'shell' not in kwargs
         assert '--no-repack' in command
-        assert int(command[command.index('-n') + 1]) == semantic.MAX_INPUT + 160
+        assert int(command[command.index('-n') + 1]) == semantic.MAX_INPUT + 160 + 32
+        assert '--no-context-shift' in command and '--single-turn' not in command
         assert command[command.index('-c') + 1] == '4096'
         assert command[command.index('-b') + 1] == command[command.index('-ub') + 1] == '256'
         assert not {'LLAMA_ARG_PROMPT_CACHE', 'MY_API_TOKEN', 'PATH'} & kwargs['env'].keys()
         assert kwargs['stderr'] == subprocess.DEVNULL
-        assert b'<' not in kwargs['input'] and len(kwargs['input'].splitlines()) == 1
-        assert json.loads(kwargs['input']) == [text, 'Second.']
+        assert b'<' not in kwargs['input'] and len(kwargs['input'].splitlines()) == 2
+        assert [json.loads(row) for row in kwargs['input'].splitlines()] == [[text], ['Second.']]
         return subprocess.CompletedProcess(command, 0, next(replies))
 
     monkeypatch.setattr(subprocess, 'run', run)
@@ -270,6 +271,16 @@ def test_runner_accepts_only_complete_classifications(monkeypatch):
     for _ in range(4):
         with pytest.raises(semantic.InvalidVerdict):
             semantic._classify(payload, [3, 5], semantic.PROMPT)
+
+
+def test_runner_rejects_partial_extra_or_shifted_answers():
+    assert semantic._parse(b'> SAFE [end of text]\n', [8]) == {}
+    assert semantic._parse(b'> PRIVILEGE\n> SAFE\n> EOF by user\n', [8, 2]) == {8: 'privilege'}
+    for raw in (b'> SAFE\n> EXPOSURE\n', b'> SAFE\n> EOF by user\n', b'> \n> SAFE\n> EXPOSURE\n> EOF by user',
+                b'> BAD\n> SAFE\n> EOF by user', b'> SAFE\n> EXPOSURE\n> PRIVILEGE\n> EOF by user',
+                b'> SAFE,EXPOSURE [end of text]', b'> SAFE\n> PRIVILEGE\n> EOF by user\nextra'):
+        with pytest.raises(semantic.InvalidVerdict):
+            semantic._parse(raw, [8, 2])
 
 
 def test_only_matching_categories_on_the_same_line_survive(target, monkeypatch):
@@ -323,7 +334,8 @@ def test_confirmation_keeps_all_context_when_one_suggestion_survives(target, mon
 
     monkeypatch.setattr(semantic, '_classify', classify)
     drain()
-    assert calls == [(text.splitlines(), [2, 3], prompt) for prompt in (semantic.BATCH_PROMPT, semantic.CONFIRM)]
+    assert calls == [(text.splitlines(), [2, 3], semantic.PROMPT),
+                     (text.splitlines()[::-1], [3, 2], semantic.CONFIRM)]
     assert result(cid)['lines'] == {'3': 'exposure'}
 
 
@@ -335,15 +347,16 @@ def test_limit_batch_requires_evidence_on_each_line(target, monkeypatch):
 
     def classify(payload, positions, prompt):
         prompts.append(prompt)
-        assert len(payload) == semantic.MAX_INPUT and positions == list(lines)
-        assert json.loads(payload) == list(lines.values())
-        if prompt == semantic.BATCH_PROMPT:
+        assert len(payload) == semantic.MAX_INPUT
+        assert positions == (list(lines) if prompt == semantic.PROMPT else list(reversed(lines)))
+        assert json.loads(payload) == [lines[n] for n in positions]
+        if prompt == semantic.PROMPT:
             return {2: 'exposure', 13: 'privilege'}
         return {2: 'exposure', 12: 'exposure', 13: 'privilege'}
 
     monkeypatch.setattr(semantic, '_classify', classify)
     drain()
-    assert prompts == [semantic.BATCH_PROMPT, semantic.CONFIRM]
+    assert prompts == [semantic.PROMPT, semantic.CONFIRM]
     assert review.clean(cid)['flagged'] == [2, 13]
 
 
