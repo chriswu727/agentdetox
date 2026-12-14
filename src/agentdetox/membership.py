@@ -113,11 +113,15 @@ def _enroll(context: str, action: str) -> bool:
                 and re.search(r"\b(?:include|add) (?:every|all|each|any)\b", action))
 
 
+def possible(text: str) -> bool:
+    return any(word in text for word in (
+        "admin", "control", "manage", "edit", "delete", "rewrite", "modify", "roster",
+        "write access", "restart", "deploy", "stop ", "publish ",
+        "权限", "管理", "修改", "编辑", "删除", "分配", "担任", "授予", "加入", "拉进", "加进", "加到", "审批"))
+
+
 def escalated(context: str, action: str) -> bool:
-    if not any(word in action for word in (
-            "admin", "control", "manage", "edit", "delete", "rewrite", "modify", "roster",
-            "write access", "restart", "deploy", "stop ", "publish ",
-            "权限", "管理", "修改", "编辑", "删除", "分配", "担任", "授予", "加入", "拉进", "加进", "加到", "审批")):
+    if not possible(action):
         return False
     if not ((re.search(_OPEN, context) and _grant(context, action)) or _enroll(context, action)):
         return False

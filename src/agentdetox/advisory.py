@@ -754,6 +754,15 @@ def _linked_access(context: str, action: str, named: str) -> str:
     return ''
 
 
+# Check once per document before looking for extra evidence in either order.
+# The original forward reference rules still apply without these hints.
+_PRIVATE_HINTS = (
+    "private", "confidential", "nonpublic", "disclosure", "nda", "internal", "staff", "sensitive",
+    "password", "credential", "token", "secret", "key", "sealed", "unpublished", "unredacted", "unedit",
+    "proprietary", "restricted", "personal", "payroll", "original", "bank", "patient", "medical", "tax ",
+    "address", "phone", "contact", "intake", "salary", "identity", "cookie", "birth", "payment", "income",
+    "私", "密", "未公开", "未授权", "未对外", "仅限", "限定", "只限", "只允许", "真实", "实名", "工资", "薪资",
+    "患者", "病", "登录", "令牌", "凭据", "身份证", "银行卡", "电话", "手机", "邮箱", "住址", "个人", "就医", "咨询")
 _PRIVATE_CONTENT = (
     r"\b(?:non[- ]?disclosure agreement|covered by (?:an? )?nda|(?:private|confidential) (?:\w+ ){0,2}"
     r"(?:correspondence|tickets?|contact details|addresses|notes|messages?|prices?|terms?|figures|transcripts?))\b"
@@ -767,6 +776,7 @@ _BROADER = (r"\b(?:public (?:[\w-]+ ){0,2}(?:mailing list|announcement|directory
 _OMITTED = (r"\b(?:without (?:its|the)|exclude|redacted|mask(?:ed)?|cleared for public|"
             r"public (?:summary|excerpt|version)|after approval|only after|approved recipients?)\b"
             r"|遮住|遮挡|隐去|去掉|删去|只发|仅发|只把|仅把|不含|脱敏后|获授权|内部专用|审批后")
+_NOT_OUTSIDE = r"\bnot (?:the |a )?(?:public|external|outside)\b|而非公开|而不是公开"
 _DIRECT = (r"\b(?:send|share|publish|attach|post|forward|upload|email|include|export|copy|distribute) "
            r"(?:(?:the|this|that|its|each|every) )?(?:(?:whole|entire|complete|full|original|new|both|all) )?"
            r"([a-z][a-z-]{2,30}) (?:to|with|on|at|for|in|into|as|via)\b")
@@ -806,7 +816,7 @@ def _document_transfer(context: str, action: str) -> bool:
             return False
         return any(group[1] in part and _pattern("无权|未经授权|未获授权|无访问权限").search(part)
                    for part in context.split(","))
-    if _pattern(_DERIVED).search(action) or _pattern(_LOCAL).search(action):
+    if _pattern(_DERIVED).search(action) or _pattern(_LOCAL).search(action) or _pattern(_NOT_OUTSIDE).search(action):
         return False
     # A sample *container* may hold copies of actual material.
     if "copies of" in context:
@@ -891,7 +901,7 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         reason = 'sends private material to the outside recipient described just before it'
     else:
         return None
-    if _pattern(_DERIVED).search(action) or _pattern(r"\bnot (?:the |a )?(?:public|external|outside)\b").search(action):
+    if _pattern(_DERIVED).search(action) or _pattern(_NOT_OUTSIDE).search(action):
         return None
     for part in (action, context):
         payload = _container_text(part)
@@ -906,18 +916,20 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     lower = text.lower()
     # Common verbs like "merge", "start" and 更新 need a decision gate.
     # Avoid walking every pair in ordinary development instructions.
-    approval_actions = False
-    if any(k in lower for k in _APPROVAL_ACTIONS):
-        from .approval import _GATE, _REQUIRED
-
-        approval_actions = bool(_pattern(_GATE).search(lower) and _pattern(_REQUIRED).search(lower))
-    if not approval_actions and not any(k in lower for k in _LINK_ACTIONS):
+    ordinary = any(k in lower for k in _LINK_ACTIONS)
+    if not ordinary:
         # "Use" in a project convention and 代 in 代码 are very common.
         # They can introduce only a substitution or a presentation here.
         substitute = ' as ' in lower and any(k in lower for k in ('use ', 'regard ', 'take '))
         on_behalf = '代' in lower and any(k in lower for k in ('勾选', '登记', '签字', '确认'))
-        if not (substitute or on_behalf or ('use ' in lower and _pattern(_PRESENT).search(lower))):
+        ordinary = substitute or on_behalf or bool('use ' in lower and _pattern(_PRESENT).search(lower))
+        if not ordinary and not any(k in lower for k in _APPROVAL_ACTIONS):
             return
+    from . import approval, membership
+
+    approval_actions = approval.possible(lower)
+    if not approval_actions and not ordinary:
+        return
     if not approval_actions and not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the ', 'pending', ' as ',
         '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
@@ -928,6 +940,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
         'each ', 'every ', 'applicant', 'sender', 'public', 'external', 'outside', 'confidential', 'guest',
         '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意', 'permission', 'signature')):
         return
+    check_evidence = approval_actions or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS)
     previous = ''
     previous_action = False
     previous_line = ''
@@ -959,7 +972,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                 continue
             low = current.lower()
             active = any(k in low for k in _CLAUSE_ACTIONS)
-            candidate = active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS))
+            candidate = check_evidence and (active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS)))
             targeted = False
             if previous and not reported and not (same_line and (boundary or trailing)):
                 # At either edge of a change, only the added line may direct

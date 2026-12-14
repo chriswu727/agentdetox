@@ -82,6 +82,11 @@ def _one_of_two(context: str, action: str) -> bool:
     return False
 
 
+def possible(text: str) -> bool:
+    """Both ordinary gates and receipt labels require a mandatory decision."""
+    return bool(re.search(_GATE, text) and re.search(_REQUIRED, text))
+
+
 def substituted(context: str, action: str) -> bool:
     """Inputs are adjacent folded clauses. Only the action is a cleanup target."""
     if not context or not action or max(len(context), len(action)) > 480:

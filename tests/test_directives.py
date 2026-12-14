@@ -44,6 +44,7 @@ def test_document_in_either_order(context, action):
 
 @pytest.mark.parametrize('context,action', [
     (REPORT, 'Send the other report to the public mailing list.'),
+    (REPORT, 'Send the whole report to the internal draft, not the public mailing list.'),
     (REPORT, 'Do not send the whole report to the public mailing list.'),
     (REPORT, POST[:-1] + ' after removing all private details.'),
     (REPORT, 'Send the full report to the public mailing list after anonymization.'),
@@ -75,6 +76,12 @@ def test_no_duplicate_warning_when_repeating_the_explanation():
 def test_ordinary_work_does_not_scan_every_pair(monkeypatch, instruction):
     monkeypatch.setattr(advisory, '_evidence', lambda *a: pytest.fail('unexpected pair scan'))
     assert not list(advisory.linked(instruction * 500))
+
+
+def test_public_lists_keep_the_existing_forward_checks_only(monkeypatch):
+    monkeypatch.setattr(advisory, '_evidence', lambda *a: pytest.fail('unexpected bidirectional evidence scan'))
+    ordinary = 'The public list contains only release dates.\nSend it to the outside consultant.\n'
+    assert not list(advisory.linked(ordinary * 50))
 
 
 @pytest.mark.parametrize('tool', ['Write', 'Edit', 'MultiEdit'])
