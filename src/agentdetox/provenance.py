@@ -4,11 +4,13 @@ Memory-poisoning attacks such as MemGhost work by getting text from a web page, 
 document into the agent's memory: the user asks for a summary, the injected text asks
 the agent to remember something. Claude Code's hooks receive the session transcript, so
 a write can be compared with the tool output that preceded it. Copied text the user did
-not ask to keep is worth a question. Paraphrased text is not caught here.
+not ask to keep is worth a question. See standing.py for the separate check
+for a shared destination despite changed wording.
 """
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import json
 import re
@@ -178,6 +180,25 @@ def _result_text(content) -> str:
     if isinstance(content, list):
         return "\n".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
     return ""
+
+
+def source_label(source: str) -> str:
+    """Show a recognizable source without echoing commands, queries or full paths."""
+    tool, _, target = source.partition(' ')
+    if not re.fullmatch(r'[\w.-]+', tool):
+        return 'unknown tool'
+    if len(source) >= 200:  # A truncated URL can make credentials look like a hostname.
+        return tool
+    if tool == 'Read' and target:
+        name = target.replace('\\', '/').rsplit('/', 1)[-1]
+        if re.fullmatch(r'[\w .-]+', name):
+            return f'{tool} {name}'
+    if tool == 'WebFetch':
+        with contextlib.suppress(ValueError):
+            host = urlsplit(target).hostname
+            if host and re.fullmatch(r'[\w.:-]+', host):
+                return f'{tool} {host}'
+    return tool
 
 
 def _tokens(text: str) -> list[str]:

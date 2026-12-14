@@ -11,12 +11,11 @@ import re
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from . import allowlist, cleanup, events, judge, ledger, storage
 from .agentscan import scan_stored, scan_text
 from .context import classify, claude_memory_dir, display_path, is_hook_script, short_path
-from .findings import Finding, action_line, finding_id, printable
+from .findings import ACTION_DETECTORS, Finding, action_hash, action_line, finding_id, printable
 from .hidden import normalize
 from .integrity import (
     StoreError,
@@ -29,6 +28,7 @@ from .integrity import (
     store_object,
 )
 from .persistence import guarded_sections
+from .provenance import source_label as _source_label
 
 
 def number(value: str, prefix: str = 'C') -> int:
@@ -238,25 +238,6 @@ def _line_changes(old: list[str], new: list[str]) -> tuple[int | None, int | Non
             sum(i2 - i1 for op, i1, i2, _, _ in opcodes if op in ('delete', 'replace')))
 
 
-def _source_label(source: str) -> str:
-    """Show a recognizable source without echoing commands, queries or full paths."""
-    tool, _, target = source.partition(' ')
-    if not re.fullmatch(r'[\w.-]+', tool):
-        return 'unknown tool'
-    if len(source) >= 200:  # A truncated URL can make credentials look like a hostname.
-        return tool
-    if tool == 'Read' and target:
-        name = target.replace('\\', '/').rsplit('/', 1)[-1]
-        if re.fullmatch(r'[\w .-]+', name):
-            return f'{tool} {name}'
-    if tool == 'WebFetch':
-        with contextlib.suppress(ValueError):
-            host = urlsplit(target).hostname
-            if host and re.fullmatch(r'[\w.:-]+', host):
-                return f'{tool} {host}'
-    return tool
-
-
 def _reason(reason: str) -> str:
     if reason.startswith('copied from '):
         source, suffix, _ = reason.removeprefix('copied from ').partition(' (text-match inference)')
@@ -363,7 +344,8 @@ def detail(change_id: str, restoring: bool = False) -> str:
         lines.append(f"Local semantic review: {status}" + (
             " (ambiguous additions, unsupported text or size limit)" if status == "skipped" else ""))
     where: dict[str, int] = {}
-    model = _recorded_lines(after, _recorded_ids(row['id']))
+    actions = _action_lines(after, data.get('action_hashes', {}))
+    model = _recorded_lines(after, _recorded_ids(row['id']), actions)
     if found:
         lines.append('This records a version found as it was, not a change: AgentDetox has no earlier version of '
                      'the file, so there is no diff and nothing to restore.')
@@ -447,12 +429,28 @@ def pending_recovery_paths() -> set[str]:
         return {row['path'] for row in rows}
 
 
+def _action_lines(text: str, hashes: dict[str, str]) -> dict[str, int | None]:
+    """Use cleanup's LF numbering. Missing or repeated lines have no safe location."""
+    if not hashes:
+        return {}
+    wanted = set(hashes.values())
+    positions: dict[str, int | None] = {}
+    for n, line in enumerate(text.replace('\r\n', '\n').split('\n'), 1):
+        digest = action_hash(line)
+        if digest in wanted:
+            positions[digest] = None if digest in positions else n
+    return {flag: positions.get(digest) for flag, digest in hashes.items()}
+
+
 def finding_lines(text: str, findings: list) -> dict[str, int]:
     """The line of the inspected version each finding is on, where the flagged line can be
     found again: the number `agentdetox clean` takes."""
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
-    where: dict[str, int] = {}
+    actions = _action_lines(text, ledger.action_hashes(findings))
+    where = {flag: n for flag, n in actions.items() if n is not None}
     for finding in findings:
+        if finding.detector in ACTION_DETECTORS:
+            continue
         if finding.detector.startswith('linked-'):
             # Select the action, never its supporting context. A repeated action
             # is only identifiable together with its original preceding line.
@@ -489,13 +487,16 @@ def _recorded_limits(text: str, ids: set[str]) -> dict[str, Finding]:
     return {flag: f for _, f in limit_candidates("", text) if (flag := finding_id(f)) in ids}
 
 
-def _recorded_lines(text: str, ids: set[str]) -> dict[str, list[int]]:
+def _recorded_lines(text: str, ids: set[str], actions: dict[str, int | None]) -> dict[str, list[int]]:
     """Place findings that depend on a model or on evidence available at write time."""
+    where = {flag: [n] for flag, n in actions.items() if flag in ids and n is not None}
+    # Even an ambiguous action must not fall back to a model quote or substring.
+    ids = ids - actions.keys()
     if not ids:
-        return {}
+        return where
     lines = [" ".join(normalize(line).split()) for line in text.split("\n")]
     limits = list(_recorded_limits(text, ids).values())
-    where = {flag: [n] for flag, n in finding_lines(text, limits).items()}
+    where.update({flag: [n] for flag, n in finding_lines(text, limits).items()})
     if any(flag.startswith('local-') for flag in ids):
         from .semantic import matches
 
@@ -521,7 +522,7 @@ def _rule_findings(path: Path, text: str, kind: str | None = None) -> list[Findi
 
 
 def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
-                      plan: cleanup.Plan) -> tuple[list[dict], list[str]]:
+                      plan: cleanup.Plan, actions: dict[str, int | None]) -> tuple[list[dict], list[str]]:
     """Join only evidence placed on the recorded version. Later edits can shift or hide a line."""
     recorded = {}
     if change is not None:
@@ -529,7 +530,7 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
             recorded = {r['flag_id']: r for r in db.execute(
                 'SELECT * FROM findings WHERE change_id=? ORDER BY id', (change,))}
     rules = {finding_id(f): f for f in _rule_findings(path, text, kind)}
-    where = _recorded_lines(text, recorded.keys() - rules.keys())
+    where = _recorded_lines(text, recorded.keys() - rules.keys(), actions)
     where.update({flag: [n] for flag, n in finding_lines(text, list(rules.values())).items()})
     placed = set()
     details = []
@@ -609,17 +610,21 @@ def clean(change_id: str, lines: str | None = None, *, apply: bool = False,
         raise ValueError('A deleted-file change has no added lines to clean; use restore')
     limit = cleanup.MAX_BYTES
     # An inspected version has no version before it: all of its lines are open to cleanup.
-    before = None if inspected(row) else row['before_hash']
+    data = json.loads(row['data'])
+    found = data.get('method') == INSPECTION
+    before = None if found else row['before_hash']
     with safefs.pinned(path, limit) as pin:
         result = clean_version(pin, kind, lambda _: (_object_bytes(before, limit),
                                                      _object_bytes(row['after_hash'], limit)),
-                               f'C{row["id"]}', {'change': row['id']}, lines, apply=apply, expected_hash=expected_hash)
-    result['inspected'] = inspected(row)
+                               f'C{row["id"]}', {'change': row['id']}, lines, apply=apply, expected_hash=expected_hash,
+                               action_hashes=data.get('action_hashes'))
+    result['inspected'] = found
     return result
 
 
 def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str | None = None, *,
-                  apply: bool = False, expected_hash: str | None = None, recheck=None) -> dict:
+                  apply: bool = False, expected_hash: str | None = None, recheck=None,
+                  action_hashes: dict[str, str] | None = None) -> dict:
     """Preview or apply the removal of selected lines of one recorded version from the file
     `pin` holds. `versions`, given the file's bytes now, returns the version before the
     recorded one and the recorded one; `label` names it in messages and `source` in the record. Reading, planning and rule scans run without the
@@ -647,10 +652,13 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
             raise
         raise StoreError(done) from error
     target = plan.content.decode('utf-8')
-    details, missing = ([], []) if apply else _cleanup_findings(path, after.decode('utf-8'), kind,
-                                                               source.get('change'), plan)
+    recorded_text = after.decode('utf-8')
+    actions = _action_lines(recorded_text, action_hashes or {})
+    details, missing = ([], []) if apply else _cleanup_findings(path, recorded_text, kind,
+                                                               source.get('change'), plan, actions)
     residual, warning = _residual_text(path, target, kind, cleanup=True) if plan.selected else ([], '')
     flagged: list[int] = []
+    removed_actions: set[str] = set()
     pending_limits: set[str] = set()
     kept_limits: set[str] = set()
     pending_local: set[str] = set()
@@ -663,7 +671,14 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         # on the source change until the claim actually disappears. Do not add a
         # second pending copy to the recovery record for each partial cleanup.
         pending = _recorded_ids(source.get('change'), pending=True)
-        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending))
+        # The planner checks that selected lines are unchanged and still unique after
+        # later edits. Also require a unique match in the original recorded version.
+        pending_actions = pending.intersection(actions)
+        selected = set(plan.selected)
+        removed_actions = {flag for flag in pending_actions if actions[flag] in selected}
+        if pending_actions - removed_actions:
+            warning += f'\nWARNING: a flagged action remains pending on {label}.'
+        pending_limits = set(_recorded_limits(current.decode('utf-8'), pending - pending_actions))
         kept_limits = set(_recorded_limits(target, pending_limits))
         if kept_limits:
             warning += f'\nWARNING: a flagged resource requirement remains pending on {label}.'
@@ -685,7 +700,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
         return result
     original_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), current.decode('utf-8'), kind)}
     remaining_flags = {finding_id(f) for f in scan_stored(scan_text, str(path), str(path), target, kind)}
-    original_flags.update(pending_limits, pending_local)
+    original_flags.update(pending_limits, pending_local, removed_actions)
     remaining_flags.update(kept_limits, kept_local)
     with store_lock():
         if _pinned_digest(pin) != digest:

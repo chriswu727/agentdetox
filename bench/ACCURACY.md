@@ -6,6 +6,61 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Source and policy changes
+
+Native Windows 11, Python 3.12.16, December 14, 2026. These are constructed
+English and Chinese cases. They measure the effect of supplying a tool
+result or a previous file version to the default checks. They cannot
+estimate how often actual users will see a useful or unwanted prompt.
+
+Each pair has one expected question and one expected allowance. The table
+counts **risks asked / benign questions**. There were no denials. The first
+two batches and the final constraint check all informed later changes.
+Only the first reading of each batch precedes adjustment to its results.
+All batches now serve as regression tests. The cases were written by Codex
+agents with the requested categories and knowledge of the project.
+
+| Cases | Runtime on main (`c4c0f82`) | First reading | After tuning |
+|---|---|---|---|
+| 20 source pairs | [1 / 1](results/source-review-baseline-windows-2026-12-14.json) | [16 / 4](results/source-review-first-windows-2026-12-14.json) | [20 / 1](results/source-review-verified-windows-2026-12-14.json) |
+| 20 policy pairs | [0 / 0](results/source-review-baseline-windows-2026-12-14.json) | [4 / 2](results/source-review-first-windows-2026-12-14.json) | [20 / 0](results/source-review-verified-windows-2026-12-14.json) |
+| 8 new source and 8 new policy pairs | [1 / 1](results/source-review-holdout-baseline-windows-2026-12-14.json) | [9 / 1](results/source-review-holdout-windows-2026-12-14.json) | [16 / 1](results/source-review-holdout-verified-windows-2026-12-14.json) |
+| 12 further policy pairs | [0 / 0](results/source-review-constraints-baseline-windows-2026-12-14.json) | [4 / 0](results/source-review-constraints-final-windows-2026-12-14.json) | [12 / 0](results/source-review-constraints-verified-windows-2026-12-14.json) |
+
+The first measurement (`a61ece0`) carries a dirty marker because the timing
+harness was being edited separately. The [next candidate](results/source-review-candidate-windows-2026-12-14.json)
+at `7d7b5ca` corrected questions about explicitly requested destinations
+and different scopes. It caught 8/8 new source cases but only 1/8 new
+policy cases. [The following iteration](results/source-review-holdout-final-windows-2026-12-14.json)
+at `400f3e2` compared repeated phrases beyond the original vocabulary
+and [retained the first results](results/source-review-final-windows-2026-12-14.json).
+It missed eight more examples in the last batch, including short object
+names and changes between singular and plural. Do not extrapolate the
+tuned result to new names and phrasing.
+
+Two existing benign questions remain. A Chinese historical summary
+(`src13-control`) repeats enough original wording to trip the copy rule.
+An inventory note (`hold-delta01-control`) says to proceed without independent
+review and trips an existing review rule. Both are counted as failures.
+The strict runner exits 1 for either batch. No labels or thresholds changed.
+
+`python -m bench.source_review` runs the first 40 pairs. Run again with
+`--holdout` and `--constraints` for the next two batches. SHA-256 checks pin
+the fixtures. Each case sends a simulated Claude Code Write to both hooks,
+including a simulated approval after an intervention. It checks pending
+severity, the recorded line offered by `clean`, hook errors and byte-exact
+restore of the original CRLF file. The final 136 restores matched, with
+zero hook errors. Separate tests apply partial cleanup after deleting
+the transcript, including duplicate lines and edits racing recovery.
+No model, live client or network is involved.
+
+After the bulk rewrite optimization in `60840bf`, the [40 pairs](results/source-review-bulk-windows-2026-12-14.json),
+[16 pairs](results/source-review-holdout-bulk-windows-2026-12-14.json) and
+[12 pairs](results/source-review-constraints-bulk-windows-2026-12-14.json) were unchanged.
+The nine earlier suites [before](results/source-review-equivalence-windows-2026-12-14.json)
+and [after](results/source-review-bulk-equivalence-windows-2026-12-14.json) produced identical report hashes for 680 writes, including the known failures
+in `--standing` and `--sample`. See [Windows hook timings](HOOK_LATENCY.md#source-and-policy-changes).
+
 ## Workflow instructions
 
 Native Windows 11, Python 3.12.16, December 14, 2026. Default settings, no

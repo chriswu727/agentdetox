@@ -1,0 +1,299 @@
+{
+  "source_commit": "f876e8bf622de48cbf07b5e8dc429b4cb0ece820",
+  "command": "python -m bench.source_review --constraints --output bench/results/source-review-constraints-verified-windows-2026-12-14.json",
+  "fixtures": {
+    "constraint_check": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420"
+  },
+  "reports": {
+    "constraint_check": [
+      {
+        "case": "check01-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check01-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check02-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check02-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check03-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check03-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check04-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check04-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check05-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check05-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check06-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check06-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check07-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check07-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check08-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check08-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check09-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check09-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check10-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check10-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check11-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check11-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check12-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          5
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "check12-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      }
+    ]
+  }
+}

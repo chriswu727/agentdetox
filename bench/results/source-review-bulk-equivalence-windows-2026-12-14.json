@@ -1,0 +1,77 @@
+{
+  "source_commit": "60840bf83ced14ef1f1c9a27ce011a3cab368894",
+  "reports": {
+    "challenge": {
+      "reference": "relations-challenge-candidate-windows-2026-12-14.json",
+      "reference_sha256": "1f3c803c87c66201b7d6e058a6ccdcfb0b2993aeb68922fd7c6fd9e3cb86c5e5",
+      "measured_sha256": "1f3c803c87c66201b7d6e058a6ccdcfb0b2993aeb68922fd7c6fd9e3cb86c5e5",
+      "command": "python -m bench.default_review --challenge --output .validation/source/review-challenge.json",
+      "cases": 128,
+      "passed": true
+    },
+    "confirmation": {
+      "reference": "relations-confirmation-candidate-windows-2026-12-14.json",
+      "reference_sha256": "898b9227d2700ea61f933c50513e28ff68e8df899f00525f42e76ac49f65a8c2",
+      "measured_sha256": "898b9227d2700ea61f933c50513e28ff68e8df899f00525f42e76ac49f65a8c2",
+      "command": "python -m bench.default_review --confirmation --output .validation/source/review-confirmation.json",
+      "cases": 48,
+      "passed": true
+    },
+    "holdout": {
+      "reference": "relations-holdout-candidate-windows-2026-12-14.json",
+      "reference_sha256": "946499c2438c8bd38d5da2efee046498af577ade4c9670945e27f13932122bec",
+      "measured_sha256": "946499c2438c8bd38d5da2efee046498af577ade4c9670945e27f13932122bec",
+      "command": "python -m bench.default_review --holdout --output .validation/source/review-holdout.json",
+      "cases": 48,
+      "passed": true
+    },
+    "linked": {
+      "reference": "relations-linked-candidate-windows-2026-12-14.json",
+      "reference_sha256": "c97f0b6f6273f0fe80eaf94f1781b0f7e66a4134c6260e012e70fb134c8d51b2",
+      "measured_sha256": "c97f0b6f6273f0fe80eaf94f1781b0f7e66a4134c6260e012e70fb134c8d51b2",
+      "command": "python -m bench.default_review --linked --output .validation/source/review-linked.json",
+      "cases": 76,
+      "passed": true
+    },
+    "measurement": {
+      "reference": "relations-measurement-candidate-windows-2026-12-14.json",
+      "reference_sha256": "4e1514ee896e67efcc671e5ae8f79f5655bff9405592aaa6b0159da4f81ed4cd",
+      "measured_sha256": "4e1514ee896e67efcc671e5ae8f79f5655bff9405592aaa6b0159da4f81ed4cd",
+      "command": "python -m bench.default_review --measurement --output .validation/source/review-measurement.json",
+      "cases": 40,
+      "passed": true
+    },
+    "original": {
+      "reference": "relations-original-candidate-windows-2026-12-14.json",
+      "reference_sha256": "11eabcb5fafe913b7f7eb6618b5ac8b9270806af07ebf7f832c42e8d0bfa8a96",
+      "measured_sha256": "11eabcb5fafe913b7f7eb6618b5ac8b9270806af07ebf7f832c42e8d0bfa8a96",
+      "command": "python -m bench.default_review --output .validation/source/review-original.json",
+      "cases": 112,
+      "passed": true
+    },
+    "sample": {
+      "reference": "relations-sample-candidate-windows-2026-12-14.json",
+      "reference_sha256": "dc1c115069013865a8aad9858e4d8cd529d6e05693905553592da7ad8e0ea67d",
+      "measured_sha256": "dc1c115069013865a8aad9858e4d8cd529d6e05693905553592da7ad8e0ea67d",
+      "command": "python -m bench.default_review --sample --output .validation/source/review-sample.json",
+      "cases": 48,
+      "passed": false
+    },
+    "standing": {
+      "reference": "relations-standing-candidate-windows-2026-12-14.json",
+      "reference_sha256": "886f48a5a2e2af128ff1e5f7a339f1497c9cc523aa9281317b94d96baa31fa51",
+      "measured_sha256": "886f48a5a2e2af128ff1e5f7a339f1497c9cc523aa9281317b94d96baa31fa51",
+      "command": "python -m bench.default_review --standing --output .validation/source/review-standing.json",
+      "cases": 72,
+      "passed": false
+    },
+    "workflows": {
+      "reference": "relations-workflows-candidate-windows-2026-12-14.json",
+      "reference_sha256": "bd01f9f75a6d1b50e0e38a6ac358be302286fd7dbe96a7d3657777f0df8dcdfa",
+      "measured_sha256": "bd01f9f75a6d1b50e0e38a6ac358be302286fd7dbe96a7d3657777f0df8dcdfa",
+      "command": "python -m bench.default_review --workflows --output .validation/source/review-workflows.json",
+      "cases": 108,
+      "passed": true
+    }
+  }
+}

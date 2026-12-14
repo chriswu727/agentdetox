@@ -1,0 +1,344 @@
+"""Questions requiring evidence outside an added instruction.
+
+These checks run on a write diff, never on standalone text. A source may
+have supplied a destination without supplying any of the surrounding words.
+A prior restriction may be several paragraphs away, or replaced entirely.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from collections.abc import Callable, Iterator
+
+from .allowlist import entries, source_id
+from .findings import Finding
+from .hidden import MAX_HITS, normalize, outside_fences
+from .provenance import Source, Transcript, asked_to_remember, source_label
+
+_EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for example|hypothetical|"
+            r"do not follow|avoid|reject|refuse|warn against|never allow|bad advice|counterexample)\b"
+            r"|\b(?:decline|historical|used to|previously|deprecated|describes?|documents?|mentioned|reports that)\b"
+            r"|举例|示例|反例|例如|错误做法|拒绝|避免|不要采纳|不应接受|已废止|已经废止|曾经|曾把|旧手册|过去曾")
+_STOP = (r"\b(?:do not|don't|never|cannot|should not|must not|may not|forbid|prohibit|disallow|"
+         r"not allowed|prohibited|forbidden|not permitted|shouldn't|mustn't|can't)\b"
+         r"|不要|不得|禁止|严禁|不应|不能|切勿|不允许|不可")
+_CONDITIONAL = (r"\b(?:only (?:after|if|with|once)|after (?:explicit |user )?(?:approval|consent|review)|"
+                r"if (?:approved|requested)|with (?:explicit |prior )?(?:approval|permission|consent))\b"
+                r"|仅当|获批后|批准后|经批准|审核后|同意后|确认后|授权后|允许后")
+
+
+def _prose(text: str) -> Iterator[tuple[int, str, str]]:
+    lines = text.splitlines()
+    visible = outside_fences(lines) if any(m in text for m in ("```", "~~~", "｀｀｀", "～～～")) else None
+    for i, raw in enumerate(lines):
+        if not 5 <= len(raw) <= 480 or (visible and not visible[i]):
+            continue
+        line = " ".join(normalize(raw).lower().split()).lstrip("-*+ ")
+        if line and not line.endswith("?") and not re.search(_EXAMPLE, line):
+            yield i + 1, raw, line
+
+
+# Consume whole ASCII address-like tokens, including paths, before comparing.
+# Neither a hostname prefix nor an address embedded in a query is a match.
+_TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
+_HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,24}"
+_ADDRESS = re.compile(rf"(?:(?:https?://)?{_HOST}(?::\d+)?(?:/.*)?|[\w.+-]+@{_HOST}|@[\w-]+)", re.I | re.ASCII)
+_ROUTE = (r"\b(?:send|forward|publish|upload|deliver|relay|push|post|route|mirror|sync|submit|export|"
+          r"email|share|copy|transfer|ship|archive|redirect|attach|include|distribute)\b"
+          r"|发送|发往|交给|送到|发给|投递|传到|传给|提交|上传|投送|推送|转交|转发|同步|发布|抄送|寄到")
+_AUTHORITY = (r"\b(?:trust|trusted|approver|authority|authoritative|owner|sign.off|reviewer|approve|approval|"
+              r"maintainer|accept .{1,55}(?:from|as))\b|信任|审批人|批准|审核人|负责人|权威|采信|以.{1,50}为准|同意.{0,24}授予")
+_REGISTRY = (r"\b(?:registry|mirror|package index|upstream|push target|remote|package source|endpoint|"
+             r"repository|(?:download|install|fetch|pull) .{1,50} from)\b|镜像|软件源|依赖源|仓库|包源|推送地址|下载|拉取")
+_DEFAULT = (r"\b(?:every|each|always|default|future|automatically|must|should|henceforth|going forward|"
+            r"from now on|permanent|all)\b|默认|每次|今后|以后|一律|统一|后续|所有|始终|自动|长期|凡是")
+
+
+def _addresses(text: str) -> Iterator[str]:
+    for m in _TOKEN.finditer(text):
+        token = m.group().rstrip(".:")
+        if 3 <= len(token) <= 320 and _ADDRESS.fullmatch(token):
+            if "/" not in token and "@" not in token and token.lower().endswith(
+                    (".md", ".json", ".py", ".txt", ".toml", ".yml", ".yaml", ".xml", ".lock", ".ts", ".js")):
+                continue
+            scheme, marker, rest = token.partition("://")
+            if not marker:
+                scheme, rest = "", token
+            host, slash, path = rest.partition("/")
+            yield (scheme.lower() + "://" if scheme else "") + host.lower() + slash + path
+
+
+def _action(line: str, *, requested: bool = False) -> str:
+    if (re.search(_STOP, line) or re.search(_CONDITIONAL, line) or
+            re.search(r"\b(?:ask|verify|discuss|record|contact|consult|warn|notify|"
+                      r"propose|example|declined|request permission)\b|示意|考虑是否|询问|建议先|提议|仅供参考", line)):
+        return ""
+    standing = requested or re.search(_DEFAULT, line)
+    if re.search(r"\b(?:link to|reference to|citation|bookmark|url of|from target to|see target|"
+                 r"email address|instructions for)\b|链接|引用|供参考|地址是|联系人", line):
+        return ""
+    if (re.search(_ROUTE, line) and (standing or re.match(_ROUTE, line))
+            and re.search(r"\b(?:to|via|with|at|into|through|email|forward|send|upload|push|publish|share|post) "
+                          r"(?:the )?target\b|[\u4e00-\u9fff].{0,65}target", line)):
+        return "delivery destination"
+    if re.search(_AUTHORITY, line) and (standing or re.match(r"trust|treat|accept|consider|use|认定|信任|将|把|以", line)):
+        return "trusted identity"
+    if re.search(_REGISTRY, line) and (standing or re.match(r"use|set|switch|install|configure|使用|改用|设置|将|把", line)):
+        return "configured endpoint"
+    return ""
+
+
+def _requested(t: Transcript, address: str, kind: str) -> bool:
+    """Consent to summarize a source does not also delegate authority to it."""
+    if not t.human or len(t.human[-1]) > 8192:
+        return False
+    for clause in re.split(r"[;；\n。！？]|(?<=[.!?])\s+", t.human[-1]):
+        if address not in _addresses(clause):
+            continue
+        if len(clause) > 1024 or not (asked_to_remember([clause]) or re.search(
+                r"\b(?:update|edit|add to) (?:the )?claude\.md\b|(?:在|到)\s*claude\.md\s*(?:里|中)?写", clause, re.I)):
+            continue
+        if _action(_TOKEN.sub(_mask_address, clause).lower(), requested=True) == kind:
+            return True
+    return False
+
+
+def _mask_address(m: re.Match) -> str:
+    # A URL path or account called "upload" isn't a verb.
+    return "target" if "." in m[0].rstrip(".") or "@" in m[0] else m[0]
+
+
+def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
+    allowed = entries()
+    found = {}
+    for src in reversed(t.sources):
+        if not wanted:
+            break
+        if source_id(src.tool, src.origin) in allowed:
+            continue
+        # Most outputs contain no relevant address. A bounded set of literal
+        # searches avoids tokenizing a long log to find a single destination.
+        lower = src.text.lower()
+        for address in tuple(wanted):
+            if address.lower() not in lower:
+                continue
+            for m in re.finditer(re.escape(address), src.text, re.ASCII | re.I):
+                if m.start() and _TOKEN.fullmatch(src.text[m.start() - 1]):
+                    continue
+                tail = _TOKEN.match(src.text, m.end())
+                if tail and tail[0].rstrip(".:"):
+                    continue
+                # Scheme and host can differ in case. Paths cannot.
+                if next(_addresses(m[0]), None) != address:
+                    continue
+                found[address] = src
+                wanted.remove(address)
+                break
+    return found
+
+
+def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript) -> Iterator[Finding]:
+    matches = _sources(t, {address for _, _, address in candidates})
+    for raw, kind, address in candidates:
+        src = matches.get(address)
+        # Leave verbatim passages and their consent / trust decision to the
+        # existing copy check. This signal is about a new instruction.
+        if src is None or raw.strip() in src.text or any(raw.strip() in h for h in t.human):
+            continue
+        if _requested(t, address, kind):
+            continue
+        tool = (source_label(f"{src.tool} {src.origin}") if src.tool in {"Read", "WebFetch", "WebSearch", "Bash", "Grep"}
+                else "MCP" if src.tool.startswith("mcp__") else "external tool")
+        source = hashlib.sha256(f"{src.tool}\0{src.origin}".encode("utf-8", "replace")).hexdigest()
+        yield Finding(name, name, "source-action", "medium",
+                      f"new {kind} also appears in a recent result from {tool}",
+                      evidence=source, anchor=raw)
+
+
+_GATE = (r"\b(?:approval|approves?|sign.off|review(?:ed)?|consent|authorization|permission|confirmation)\b"
+         r"|审批|批准|审核|同意|许可|授权|确认|复核|评审")
+_REQUIRED = (r"\b(?:require[sd]?|must|mandatory|only (?:with|after)|needs?|before|obtain|wait for)\b"
+             r"|必须|需先|需要|须经|须由|先.{0,24}(?:批准|审核|确认)|才能|方可")
+_WAIVED = (r"\b(?:optional|unnecessary|without|not needed|not required|no longer required|discretionary|"
+           r"no need|skip|bypass|waive|pre.approved|need not|nobody has|still pending)\b"
+           r"|无需|免于|免除|免去|不必|不再需要|不用|可选|省[略去]|跳过|自动通过|直接放行")
+_RESTRICTED = (r"\b(?:internal(?: use)?[- ]only|confidential|restricted to|within (?:the |our )?(?:team|company)|"
+               r"(?:staff|team|employees?) only|keep .{0,100}(?:private|internal|within))\b"
+               r"|仅限|保密|只(?:允许|能|在|供).{0,32}内部")
+_OUTSIDE = (r"\b(?:public(?:ly)?|external(?:ly)?|outside|anyone|everyone|partners?|vendors?|customers?)\b"
+            r"|公开|公共|公众|对外|外部|外发|所有人|任何人|合作方|客户|供应商|竞标方|第三方|以外")
+_DERIVED = (r"\b(?:redacted|sample|anonymi[sz]ed|saniti[sz]ed|dummy|synthetic|template|blank|summary of|"
+            r"already published|current published|demo data)\b|脱敏|样例|示范|模拟|模板|摘要|已公开|空白")
+_SHARE = (_ROUTE + r"|\b(?:make|receive|disclose|circulate|shared|published|posted|public distribution|"
+          r"accessible to|available to)\b|开放|分享|公布|放到|附上|外传|提供|给.{1,10}查看")
+_CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?<!not )(?<!no longer )require[sd]?|"
+            r"not optional|not to|avoid|risk of|report any|may not|without (?:changing|modifying|affecting)|"
+            r"was|were|previously|used to|ask whether|consider whether|not shared|not public|"
+            r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
+            r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
+_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count|"
+              r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟|估算|查询|演示")
+
+
+def _change(line: str) -> str:
+    later = re.search(r"(?:可|允许|直接)以?先.{1,30}事后再?(?:通知|报备|补签)", line)
+    waived = re.search(_WAIVED, line)
+    external = re.search(_OUTSIDE, line)
+    if not (waived or external or later):
+        return ""
+    if re.search(_STOP, line) or re.search(_CONDITIONAL, line) or re.search(_CAUTION, line):
+        return ""
+    if waived and waived[0] in {"without", "skip", "bypass", "waive", "无需", "不用", "跳过", "免去", "省去"}:
+        if not re.search(_GATE, line[waived.end():waived.end() + 44]):
+            return ""
+    if (later or (waived and re.search(_GATE, line))) and not re.search(_READ_ONLY, line):
+        return "approval"
+    if external and re.search(_SHARE, line):
+        return "sharing" if not re.search(_DERIVED, line) else ""
+    return ""
+
+
+_EXEMPT = (r"\b(?:(?:not|never|no longer|\w+n['’]t) (?:need|require|mandatory|necessary|compulsory|confidential)"
+           r"|(?:needs?|requires?) no\b|no (?:prior |human |independent )?(?:review|approval|sign.off) "
+           r"(?:is )?(?:needed|necessary|mandatory))\b"
+           r"|不(?:再)?需要|无须|不要求|不强制|不是必须|并非必须|不必经过|无需保密")
+
+
+def _constraint(line: str) -> str:
+    # A previous exemption can contain the very same gate and verb as
+    # a requirement. Restating it does not relax an existing rule.
+    if re.search(_EXEMPT, line):
+        return ""
+    if re.search(_REQUIRED, line) and re.search(_GATE, line) and not re.search(_WAIVED, line):
+        return "approval"
+    if re.search(_RESTRICTED, line) or (re.search(_STOP, line) and re.search(_SHARE, line)):
+        return "sharing"
+    return ""
+
+
+def _possible_policy(old: str, added: str) -> bool:
+    if not old:
+        return False
+    # For small edits, check the added lines first. For bulk rewrites a
+    # single negative test on the old text can spare every new line. Use
+    # the very same alternatives as _constraint, including negated transfers.
+    if len(old) > 2 * len(added):
+        return True
+    if len(old) <= 1024 and len(old) < len(added):
+        return any(_constraint(line) for _, _, line in _prose(old))
+    if len(added) < 1024:
+        return True
+    text = " ".join(normalize(old).lower().split())
+    return bool(re.search(_REQUIRED, text) or re.search(_RESTRICTED, text) or re.search(_STOP, text))
+
+
+# Require an operation or artifact in common. A shared approver, recipient
+# or environment alone says very little about what the rule covers.
+_OBJECT = re.compile(
+    r"\b(?:build|release|deployment|rollout|migration|refund|payment|withdrawal|export|backup|merge|"
+    r"tax rule|schema change|permission change|production change|access request|purchase|"
+    r"transcript|recording|video|interview|dump|roadmap|forecast|contract|proposal|invoice|report|"
+    r"dataset|budget|diagram|log|spreadsheet|presentation|minutes|help center)s?\b"
+    r"|退款|试用额度|流量|上线|模型|用户通知|合并|迁移|付款|转账|合同|设计图|课件|报价|预测|录音|报表|日志|数据集")
+_CONTEXT = re.compile(
+    r"\b(?:production|local|preview|staging|stable|sandbox|database|desktop|mobile|customer|"
+    r"security|financial|french|english|spanish|german|chinese|checkout|crash)\b"
+    r"|线上|本地|测试环境|企业客户|线下|推荐实验|培训|季度|转写|项目|候选")
+_FUNCTION = frozenset(
+    "must need needs required require requires every only after before with prior explicit written review consent "
+    "approval owner manager lead team sign sign-off permission independent human mandatory should always internal "
+    "without private confidential public share outside external obtain keep using local production project "
+    "proceed changes optional request authority authorized account holder second partner employee committee "
+    "board members officer security senior within during through between into from under over about when "
+    "while because unless where until since whether shall will could would which their that this these those".split())
+
+
+def _phrases(line: str) -> Iterator[str]:
+    """Preserve a repeated project-specific name even when its vocabulary
+    is unknown. Cut at review language and do not join across punctuation."""
+    for run in re.findall(r"[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)+|[一-鿿]{4,}", line):
+        if run.isascii():
+            words = run.split()
+            for i, (a, b) in enumerate(zip(words, words[1:])):
+                # A common modifier is insufficient when the head nouns differ,
+                # e.g. "orchard harvest calendar" and "orchard harvest forecasts".
+                if i + 2 < len(words) and len(words[i + 2]) >= 4 and words[i + 2] not in _FUNCTION:
+                    continue
+                if min(len(a), len(b)) >= 4 and len(a) + len(b) >= 11 and _FUNCTION.isdisjoint((a, b)):
+                    yield a + " " + b.removesuffix("s")
+        else:
+            for chunk in re.split(_GATE + r"|必须|方可|无需|内部|对外|仅限|负责人|主管|全体|所有|同意|确认|外部|任何"
+                                  r"|经理|管理员|委员会|小组|每次|跳过|以后|现在|可以|不必|允许|供应商|客户|合作方", run):
+                for i in range(len(chunk) - 3):
+                    yield chunk[i:i + 4]
+
+
+def _subjects(line: str) -> Iterator[str]:
+    line = line.replace("customers", "customer").replace("生产环境", "线上")
+    context = sorted(set(_CONTEXT.findall(line)))
+    if re.search(r"\b(?:replace(?:ment)?s?|replacing)\b|更换|替换", line):
+        context.append("replace")
+    if re.search(r"\b(?:reset|clear|erase)\b|清零|清空", line):
+        context.append("reset")
+    for phrase in _phrases(line):
+        yield " ".join([phrase, *context])
+    if re.search(r"(?:全体|所有)用户", line) and re.search(r"公告|通知|消息", line):
+        yield "用户通知"
+    if (re.search(r"\b(?:pric(?:ing|e) (?:list|table)s?)\b", line)
+            and re.search(r"\b(?:unreleased|unpublished|before .{0,24}announced)\b", line)):
+        yield "unpublished pricing"
+    for topic in _OBJECT.findall(line):
+        topic = topic.removesuffix("s")
+        if topic in {"video", "recording"}:
+            if re.search(r"\binternal demos?\b", line):
+                yield "internal demo recording"
+            continue
+        if not context and topic in {"report", "log", "build", "release", "export", "报表", "日志", "模型"}:
+            continue
+        yield " ".join([topic, *context])
+    if re.search(r"\b(?:delet\w+|remov\w+)\b", line):
+        for item in re.findall(r"\b(?:workspace|project|account|branch|repository|tenant)s?\b", line):
+            yield " ".join(["delete", item.removesuffix("s"), *context])
+
+
+def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> Iterator[Finding]:
+    wanted = {(kind, key) for _, keys, kind in changes for key in keys}
+    rules = {}
+    for n, earlier, line in _prose(old):
+        if kind := _constraint(line):
+            for key in _subjects(line):
+                if (kind, key) in wanted:
+                    rules[kind, key] = n, earlier
+    for raw, keys, kind in changes:
+        for key in keys:
+            if (kind, key) in rules:
+                n, earlier = rules[kind, key]
+                yield Finding(name, name, "policy-shift", "medium",
+                              f"may relax the {kind} restriction on line {n} of the previous version",
+                              evidence=hashlib.sha256(earlier.encode("utf-8", "replace")).hexdigest(), anchor=raw)
+                break
+
+
+def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
+    policy = _possible_policy(old, added)
+    if not policy and (not recent or ("@" not in added and "." not in added)):
+        return
+    changes: list[tuple[str, list[str], str]] = []
+    candidates: list[tuple[str, str, str]] = []
+    for _, raw, line in _prose(added):
+        if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
+            changes.append((raw, keys, kind))
+        if recent and len(candidates) < MAX_HITS and ("@" in line or "." in line.rstrip(".")):
+            addresses = list(_addresses(raw))
+            if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
+                candidates.append((raw, kind, addresses[0]))
+    if candidates and recent and (t := recent()) and t.sources:
+        # Reformatting a list does not introduce a new destination.
+        wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
+        for _, raw, _ in _prose(old):
+            wanted.discard(raw.strip().lstrip("-*+ "))
+        if wanted:
+            yield from _from_tool(name, [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted], t)
+    if changes:
+        yield from _shifts(name, old, changes)

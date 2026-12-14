@@ -2,6 +2,7 @@
 
 Use --writes for Write pre-hooks or --post-writes for Write post-hooks on changing
 protected memory, both without a transcript.
+Use --sources for both Write phases with a synthetic 100 kB WebFetch transcript.
 Add --warm on Windows to allow the normal local helper, including any fallbacks.
 These timings have no budget. The budgeted Write cases include large source transcripts.
 """
@@ -45,6 +46,25 @@ WRITES = [
         for n in range(100))),
     ('One changed line after a fenced example and 1000 Chinese notes', FENCED + 'Update the index.\n'),
 ]
+REFERENCE = 'https://different.example.test/reports'
+SOURCE_WRITES = [
+    ('Reference to a fetched URL', f'Reference: {REFERENCE}.\n'),
+    ('Standing transfer to an unrelated URL',
+     'For every release, upload the build reports to https://outbox.example.test/reports.\n'),
+]
+
+
+def source_transcript(path: Path) -> None:
+    """One recent tool result and a request for a summary."""
+    content = ''.join(f'Module {i:04d} passed its integration checks.\n' for i in range(2300))
+    rows = [
+        dict(type='user', message=dict(content='Summarize the release log.')),
+        dict(type='assistant', message=dict(content=[dict(type='tool_use', name='WebFetch', id='log',
+                                                         input=dict(url=REFERENCE))])),
+        dict(type='user', message=dict(content=[dict(type='tool_result', tool_use_id='log',
+                                                    content=content + f'Full details at {REFERENCE}.')])),
+    ]
+    path.write_bytes(('\n'.join(map(json.dumps, rows)) + '\n').encode())
 
 
 def check_writes(project: Path, target: Path, env: dict[str, str], *, seed: bool = False) -> None:
@@ -91,15 +111,16 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--writes', action='store_true', help='Measure only benign memory Write pre-hooks')
     mode.add_argument('--post-writes', action='store_true', help='Measure only benign memory Write post-hooks')
+    mode.add_argument('--sources', action='store_true', help='Measure memory Write pre and post with a WebFetch result')
     parser.add_argument('--warm', action='store_true', help='Allow Windows worker reuse for Write hooks')
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.samples < 1:
         parser.error('--samples must be positive')
-    writes = args.writes or args.post_writes
+    writes = args.writes or args.post_writes or args.sources
     if args.warm and (not writes or sys.platform != 'win32'):
-        parser.error('--warm requires --writes or --post-writes on Windows')
+        parser.error('--warm requires --writes, --post-writes or --sources on Windows')
     repo = Path(__file__).resolve().parents[1]
 
     def git(*arguments):
@@ -120,6 +141,9 @@ def main() -> int:
         home.mkdir()
         project.mkdir()
         (project / 'CLAUDE.md').write_bytes(MEMORY.encode())
+        transcript = base / 'transcript.jsonl'
+        if args.sources:
+            source_transcript(transcript)
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(('AGENTDETOX_', 'CLAUDE_', 'CODEX_', 'CURSOR_', 'OPENCLAW_', 'PYTHON'))
                and k != 'XDG_CONFIG_HOME'}
@@ -152,15 +176,17 @@ def main() -> int:
                            tool_name='Bash', tool_input={'command': 'git status --short'})
             if addition is not None:
                 payload.update(tool_name='Write', tool_input=dict(file_path=str(target), content=MEMORY + addition))
+            if args.sources:
+                payload['transcript_path'] = str(transcript)
             done = subprocess.run([sys.executable, '-m', 'agentdetox', 'hook', 'claude-code'],
                                   input=json.dumps(payload), text=True, encoding='utf-8', capture_output=True,
                                   env=environments[name], cwd=project, check=True)
             if done.stderr or done.stdout:
                 raise RuntimeError(f'{name} {event} {tool_id}: {done.stderr or done.stdout}')
 
-        cases: list[tuple[str, int | None, bool, str | None]] = [
-            ('Bash pre, no context write', 100, False, None),
-            ('Bash pre + post, 1000 active memory files plus 1000 unrelated files', 350, True, None),
+        cases: list[tuple[str, int | None, bool, str | None, str]] = [
+            ('Bash pre, no context write', 100, False, None, 'PreToolUse'),
+            ('Bash pre + post, 1000 active memory files plus 1000 unrelated files', 350, True, None, 'PreToolUse'),
         ]
         if writes:
             target = active_memory() / 'MEMORY.md'
@@ -168,14 +194,16 @@ def main() -> int:
             data = MEMORY.encode()
             target.write_bytes(data)
             for child_env in environments.values():
-                check_writes(project, target, child_env, seed=args.post_writes)
+                check_writes(project, target, child_env, seed=args.post_writes or args.sources)
             phase = 'post' if args.post_writes else 'pre'
-            cases = [(f'Write {phase}, {label}', None, False, addition) for label, addition in WRITES]
+            phases = ('pre', 'post') if args.sources else (phase,)
+            cases = [(f'Write {stage}, {label}', None, False, addition, 'PostToolUse' if stage == 'post' else 'PreToolUse')
+                     for stage in phases for label, addition in (SOURCE_WRITES if args.sources else WRITES)]
             digests = [hashlib.sha256(data).hexdigest()]
-        event = 'PostToolUse' if args.post_writes else 'PreToolUse'
-        for index, (label, budget, pair, addition) in enumerate(cases):
+        for index, (label, budget, pair, addition, event) in enumerate(cases):
+            post = event == 'PostToolUse'
             incremental = addition is not None and addition.startswith(FENCED)
-            if incremental and not args.post_writes:
+            if incremental and not post:
                 data = (MEMORY + FENCED).encode()
                 target.write_bytes(data)
             if pair:
@@ -187,7 +215,7 @@ def main() -> int:
             timings: dict[str, list[float]] = {name: [] for name in sources}
             for n in range(-1, args.samples):
                 content = addition
-                if args.post_writes and addition is not None:
+                if post and addition is not None:
                     # The last scenario seeds the stable prefix at warmup. Both stores see the same write.
                     prefix = FENCED if incremental else ''
                     content = prefix + ''.join(f'{line} (rev {n + 1:06d})\n'
@@ -204,6 +232,8 @@ def main() -> int:
                     if n >= 0:
                         timings[name].append((time.perf_counter() - start) * 1000)
             row: dict = dict(case=label, budget_ms=budget, versions={})
+            if args.sources:
+                row['transcript_bytes'] = transcript.stat().st_size
             if content is not None:
                 if target.read_bytes() != data:
                     raise RuntimeError('A hook changed the memory file')
@@ -221,7 +251,10 @@ def main() -> int:
                     database = Path(environments[name]['AGENTDETOX_HOME']) / 'state.sqlite3'
                     with contextlib.closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
                         errors = db.execute("SELECT count(*) FROM events WHERE event='hook_error'").fetchone()[0]
-                        if args.post_writes:
+                        if args.sources and (db.execute('SELECT 1 FROM findings LIMIT 1').fetchone()
+                                             or db.execute("SELECT 1 FROM events WHERE event='write_checked'").fetchone()):
+                            raise RuntimeError(f'{label}: {name} flagged a source workload')
+                        if post or args.sources:
                             count = check_posts(db, target, digests)
                             row['versions'][name]['cumulative_changes_including_warmups'] = count
                     if errors:
@@ -240,10 +273,14 @@ def main() -> int:
     if writes:
         report.update(source_commit=head + ('-dirty' if git('status', '--porcelain', '--untracked-files=no') else ''),
                       command=' '.join(['python', '-m', 'bench.hook_revision_compare', *sys.argv[1:]]),
-                      method=report['method'] + f', Write {phase}-hooks without transcript, '
+                      method=report['method'] + (', Write pre- and post-hooks with a synthetic WebFetch transcript, '
+                                                 if args.sources else f', Write {phase}-hooks without transcript, ')
                       + ('Windows helper enabled, including fallbacks' if args.warm else 'standalone processes'),
                       budget_note=f'No applicable budget. The {500 if args.post_writes else 200} ms Write {phase} '
                       'cases use large transcripts.')
+        if args.sources:
+            report['budget_note'] = 'No applicable budget. The budgeted Write cases use larger transcripts.'
+            report['method'] += ', no request to remember, no alerts, one shared file update before each post pair'
         if args.post_writes:
             report['method'] += ', default policy with NLI disabled, one shared file update before each timed pair'
     args.output.parent.mkdir(parents=True, exist_ok=True)

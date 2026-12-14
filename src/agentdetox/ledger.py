@@ -26,6 +26,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 from . import storage
+from .findings import ACTION_DETECTORS, Finding, action_hash, finding_id
 from .integrity import object_text, store_dir, store_object
 
 # The method of a record that is not a change: a version found as it was (by `agentdetox
@@ -64,6 +65,7 @@ class Entry:
     review_state: str = "recorded"
     before_mode: int | None = None
     cleanup: dict = field(default_factory=dict)
+    action_hashes: dict[str, str] = field(default_factory=dict)
 
     def describe(self) -> str:
         if self.method == 'selective-removal':
@@ -87,6 +89,12 @@ def ledger_path() -> Path:
     return store_dir() / "ledger.jsonl"
 
 
+def action_hashes(findings: list[Finding]) -> dict[str, str]:
+    """Bind write-time findings to exact lines without retaining their text or source here."""
+    return {finding_id(f): action_hash(f.anchor) for f in findings
+            if f.detector in ACTION_DETECTORS and f.anchor.strip() and '\n' not in f.anchor}
+
+
 def record(path: Path | str, origin: str, before: str | None, after: bytes | None, findings=None, *,
            semantic: bool = False, **fields) -> Entry | None:
     """Append a change atomically; failures propagate to the fail-open hook boundary."""
@@ -94,12 +102,15 @@ def record(path: Path | str, origin: str, before: str | None, after: bytes | Non
         entry = Entry(time.strftime("%Y-%m-%dT%H:%M:%S"), str(path), origin, before,
                       store_object(after) if after is not None else None, **fields)
         entry.actor = entry.actor or {"you": "agent", "copied": "agent"}.get(origin, origin)
+        findings = list(findings or ())
+        entry.action_hashes = action_hashes(findings)
         data = asdict(entry)
+        if not entry.action_hashes:
+            data.pop('action_hashes')
         if semantic:
             data["semantic"] = {"status": "requested"}
         entry.id = storage.append_change(db, data)
         if findings:
-            from .findings import finding_id
             for finding in findings:
                 db.execute(_FINDING_UPSERT,
                            (entry.id, finding_id(finding), finding.severity, finding.message, 'pending'))

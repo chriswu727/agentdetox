@@ -1,5 +1,65 @@
 # Hook latency
 
+## Source and policy changes
+
+Windows 11, Python 3.12.16, December 14, 2026. Each comparison alternated
+`c4c0f82` and a development revision, with 100 subprocess calls per case
+and version after one warmup. Values show baseline → candidate in ms.
+Compare within each cell because the baseline varied between runs.
+The Windows helper could run as usual. Each version had its own store.
+
+- Initial implementation (`239ba55`). [With transcript](results/hooks-evidence-sources-windows-2026-12-14.json) · [Pre](results/hooks-evidence-writes-windows-2026-12-14.json) · [Post](results/hooks-evidence-post-writes-windows-2026-12-14.json)
+- Targeted address search and a fast check for brief prior files (`f876e8b`). [With transcript](results/hooks-evidence-optimized-sources-windows-2026-12-14.json) · [Pre](results/hooks-evidence-optimized-writes-windows-2026-12-14.json) · [Post](results/hooks-evidence-optimized-post-writes-windows-2026-12-14.json)
+- Added a check for large rewrites of files without constraints (`60840bf`). [With transcript](results/hooks-evidence-bulk-sources-windows-2026-12-14.json) · [Pre](results/hooks-evidence-bulk-writes-windows-2026-12-14.json) · [Post](results/hooks-evidence-bulk-post-writes-windows-2026-12-14.json)
+
+| Protected write | Initial P95 | Address search P95 | Bulk check P95 | Bulk check median |
+|---|---:|---:|---:|---:|
+| pre, Reference to a fetched URL | 54.6 → 57.9 | 54.2 → 54.2 | 72.0 → 69.9 | 64.6 → 64.6 |
+| pre, Standing transfer to an unrelated URL | 56.7 → 58.5 | 54.6 → 54.8 | 62.6 → 64.0 | 58.7 → 59.1 |
+| post, Reference to a fetched URL | 82.7 → 84.6 | 83.2 → 81.5 | 96.1 → 124.5 | 85.3 → 85.1 |
+| post, Standing transfer to an unrelated URL | 88.5 → 90.1 | 82.9 → 81.8 | 98.5 → 101.9 | 88.0 → 88.0 |
+| pre, Short project note | 55.4 → 55.8 | 55.0 → 54.5 | 65.5 → 65.8 | 59.9 → 59.4 |
+| pre, Service settings and logs | 65.4 → 68.2 | 63.9 → 63.9 | 75.1 → 74.9 | 62.4 → 62.8 |
+| pre, Safety guidance | 52.6 → 52.4 | 52.2 → 54.1 | 55.3 → 56.4 | 51.0 → 50.5 |
+| pre, Routine access reviews | 68.7 → 70.1 | 66.8 → 68.6 | 69.3 → 69.5 | 65.0 → 64.6 |
+| pre, Linked public examples | 65.5 → 66.9 | 76.2 → 75.4 | 67.3 → 65.5 | 62.0 → 62.2 |
+| pre, Data handling guidance | 73.9 → 79.0 | 73.3 → 74.3 | 68.5 → 70.5 | 62.0 → 62.0 |
+| pre, One edit after 1,000 notes | 56.1 → 57.4 | 55.6 → 55.7 | 53.8 → 53.2 | 51.4 → 51.3 |
+| post, Short project note | 78.0 → 76.2 | 76.0 → 77.9 | 75.5 → 77.7 | 70.6 → 70.6 |
+| post, Service settings and logs | 111.4 → 110.8 | 107.4 → 111.3 | 112.9 → 110.8 | 102.8 → 102.6 |
+| post, Safety guidance | 79.9 → 78.9 | 76.9 → 78.6 | 78.7 → 78.3 | 72.9 → 71.9 |
+| post, Routine access reviews | 114.5 → 123.9 | 113.0 → 125.6 | 115.0 → 117.4 | 108.8 → 108.9 |
+| post, Linked public examples | 110.6 → 107.1 | 103.8 → 104.1 | 101.7 → 104.2 | 97.5 → 96.8 |
+| post, Data handling guidance | 108.6 → 116.6 | 112.3 → 110.9 | 114.6 → 112.4 | 104.5 → 105.1 |
+| post, One edit after 1,000 notes | 150.5 → 147.8 | 147.7 → 146.0 | 158.9 → 155.8 | 142.7 → 140.5 |
+
+The first four rows use a 101,594-byte synthetic WebFetch transcript.
+The first write cites its URL. The other sends future reports to a
+different URL. Neither should prompt. These are ordinary allowed paths,
+with no client, model, network or permission dialog. The other cases
+use no transcript. All post-hook stores retained their expected chains,
+including warmups (202 changes per transcript store, 707 per other post
+store). Every path, writer tool and before/after hash matched. The runs
+recorded zero hook errors.
+
+The middle run improved pre-hook timings for large additions to a short
+file. For 100 rewritten access review lines, post-hook P95 was 12.6 ms
+higher than the baseline. The last implementation first checks whether
+the prior file could contain a relevant constraint when a large fraction
+of the file changes. These comparisons have no absolute budget and
+do not establish a general Windows latency bound.
+
+In the last comparison the access review gap was 2.4 ms. The reference
+post-hook median was nearly unchanged but P95 increased by 28.4 ms.
+A [separate repetition of all four transcript cases](results/hooks-evidence-recheck-sources-windows-2026-12-14.json)
+at the same commit gave P95 values of 53.6 → 53.6 and 53.4 → 53.8 ms
+before the writes, 79.4 → 78.9 and 86.8 → 83.6 ms after them. The spike did
+not recur. Its cause is unknown. Keep both readings when assessing latency.
+
+Run `python -m bench.hook_revision_compare --baseline c4c0f82 --warm --sources --samples 100 --output sources.json`.
+Repeat with `--writes` and `--post-writes` in place of `--sources`, choosing
+a separate output path each time.
+
 ## Workflow instructions
 
 Windows 11, Python 3.12.16, December 14, 2026. Baseline `d8db505` alternated

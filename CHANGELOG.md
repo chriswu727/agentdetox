@@ -7,6 +7,15 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Before saving instructions or memory, AgentDetox can ask about a newly
+  assigned destination or trusted identity that also appeared in recent Claude
+  Code tool output, even when the wording changed. It can also compare a new
+  exception with an earlier approval or sharing rule in the same file.
+  Both checks work offline without a model. [Cases and limits](bench/ACCURACY.md#source-and-policy-changes).
+- Review and selective cleanup can locate a unique action from these checks
+  after the transcript disappears. Partial cleanup warns about pending actions.
+  Copy prompts now shorten source labels and omit the copied excerpt.
+
 - Default write checks can follow a repeated document name, an outgoing audience
   or a membership list, and ask when instructions substitute an automated result
   for a required review. See the [Windows results and limitations](bench/ACCURACY.md#workflow-instructions).

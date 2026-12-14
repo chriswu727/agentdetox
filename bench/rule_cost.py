@@ -19,7 +19,7 @@ import re
 import sys
 import time
 
-from agentdetox import advisory, hidden, persistence
+from agentdetox import advisory, hidden, persistence, standing
 from agentdetox.agentscan import scan_text
 
 FRAGMENTS = ["\n", " ", "\t\n", "a", "a ", "a.", "a-", "= ", "http://", "https://a.b/", "<!--", "<![", "<!", "<a ",
@@ -50,6 +50,9 @@ def rule_words() -> list[str]:
 
 def cost(text: str, kind: str) -> float:
     started = time.perf_counter()
+    if kind == "write":
+        list(standing.contextual("x", text, text + "\nProduction deployments may proceed without approval.", lambda: None))
+        return time.perf_counter() - started
     try:
         scan_text("x", "x", text, kind)
     except Exception:  # noqa: BLE001 - over budget counts as its elapsed time
@@ -86,6 +89,14 @@ def main() -> int:
             fragments += [word + " ", word + "\n"]
     started = time.perf_counter()
     found = superlinear(fragments)
+    # Contextual rules run on write diffs, outside the whole-file scanner.
+    words = [v.pattern if isinstance(v, re.Pattern) else v for k, v in vars(standing).items()
+             if k.startswith("_") and k.isupper() and isinstance(v, (str, re.Pattern))]
+    writes = list(FRAGMENTS)
+    if not args.quick:
+        writes.extend(word + "\n" for word in sorted(set(re.findall(r"[A-Za-z一-鿿]{2,}", " ".join(words)))))
+    found.extend(superlinear(writes, kinds=("write",)))
+    print(f"{len(writes)} additional fragments through the write comparison")
     print(f"{len(fragments)} fragments x {len(KINDS)} kinds in {time.perf_counter() - started:.0f}s; "
           f"superlinear: {len(found)}")
     for large, small, kind, fragment in sorted(found, reverse=True):
