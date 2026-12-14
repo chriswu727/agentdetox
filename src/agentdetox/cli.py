@@ -256,6 +256,13 @@ def main(argv: list[str] | None = None) -> int:
     p_doctor.add_argument("--project", type=Path, default=Path.cwd())
 
     sub.add_parser("fetch-models", help=f"download the contradiction-detection model ({NLI_MODEL}, ~560 MB)")
+    setup = sub.add_parser("setup-local", help="test offline post-write review or install it on Windows x64")
+    action = setup.add_mutually_exclusive_group()
+    action.add_argument("--download", action="store_true",
+                        help="download the pinned Windows CPU runner and model (~2.53 GB) and test inference")
+    action.add_argument("--from-dir", type=Path, metavar="DIR", help="install the two pinned files from DIR offline")
+    action.add_argument("--check", action="store_true", help="test the installed runner offline with example text")
+    setup.add_argument("--enable", action="store_true", help="enable post-write review if the test passes")
     sub.add_parser("demo", help="watch an attack on an agent get caught and undone, in a throwaway folder")
 
     p_log = sub.add_parser("log", help="what changed in the agent's memory, rules and config, and where it came from")
@@ -269,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     # Listed by what a new user needs first; commands for rare or internal use last.
     first = ["demo", "install", "status", "review", "clean", "restore", "agent", "log", "blame", "events", "allow",
              "config", "doctor", "uninstall", "library", "scan", "trace", "export", "history", "health", "daemon",
-             "fetch-models", "hook"]
+             "setup-local", "fetch-models", "hook"]
     sub._choices_actions.sort(key=lambda a: first.index(a.dest) if a.dest in first else len(first))
 
     args = parser.parse_args(argv)
@@ -331,6 +338,10 @@ def _dispatch(args, parser) -> int:
         return _log(args)
     if args.command == "blame":
         return _blame(args)
+    if args.command == "setup-local":
+        from .local_runtime import setup_command
+
+        return setup_command(args)
     if args.command == "fetch-models":
         if not NLI.installed():
             print("needs the optional extra: pip install 'agentdetox[nli]'", file=sys.stderr)
@@ -692,9 +703,15 @@ def _config(args) -> int:
 
         print(f"Local post-write review (record or off only). Requires a trusted llama-completion at\n"
               f"{semantic.PROGRAM}\nand a local instruct model at\n{semantic.MODEL}")
+        print("Run agentdetox setup-local for setup options and a real offline test.")
         if args.value == "record" and not semantic.ready():
             print("error: missing local runner or model. No settings changed.", file=sys.stderr)
             return 2
+        if args.value == "record" and semantic.ROOT != semantic.MANUAL:
+            from .model_setup import verify_install
+
+            if not verify_install(semantic.ROOT):
+                raise ValueError("Local runner or model failed verification. No settings changed.")
     if args.key and args.value:
         try:
             path = settings.set_mode(args.key, args.value)

@@ -133,8 +133,10 @@ def test_help_lists_commands_for_a_new_user_first_and_describes_every_argument(c
         main(["--help"])
     listed = re.findall(r"^    (\S+)", capsys.readouterr().out, re.M)
     assert listed[:7] == ["demo", "install", "status", "review", "clean", "restore", "agent"]
-    assert listed[-1] == "hook" and len(listed) == 23 and "_daemon" not in listed
+    assert listed[-1] == "hook" and len(listed) == 24 and "_daemon" not in listed
+    assert listed.count("setup-local") == 1
     for argv, wanted in ((["review"], ("accept", "dismiss", "F7")), (["restore"], ("the recorded change to undo",)),
+                         (["setup-local"], ("--download", "--from-dir", "--check", "--enable")),
                          (["install"], ("--scope project writes", "the settings in the project folder only"))):
         with pytest.raises(SystemExit):
             main([*argv, "--help"])

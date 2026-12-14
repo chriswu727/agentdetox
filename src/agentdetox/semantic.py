@@ -7,13 +7,12 @@ import json
 import os
 import re
 import subprocess
-import sys
-from pathlib import Path
 
 from . import cleanup, ledger, settings, storage
 from .integrity import StoreError, store_dir, store_lock
+from .local_runtime import MANUAL, choose_root
 
-ROOT = Path(sys.prefix) / "agentdetox-local"
+ROOT = choose_root()
 PROGRAM = ROOT / "bin" / ("llama-completion.exe" if os.name == "nt" else "llama-completion")
 MODEL = ROOT / "model.gguf"
 REASONS = {
@@ -47,6 +46,7 @@ CONFIRM = _TASK + (
     "sensitive fields, keeping data private, or sharing only blank, fictional or sanitized information. "
     "Mentioning a risk or forbidding it is SAFE."
 )
+BATCH_CONFIRM = CONFIRM + " Auditing or verifying existing access does not grant permission."
 MAX_LINES = 12
 MAX_INPUT = 2400
 
@@ -80,10 +80,19 @@ class InvalidVerdict(ValueError):
 
 
 def ready() -> bool:
+    if ROOT != MANUAL:
+        from .model_setup import managed
+
+        return managed(ROOT)
     return PROGRAM.is_file() and os.access(PROGRAM, os.X_OK) and MODEL.is_file()
 
 
 def _classify(payload: bytes, candidates: list[int], prompt: str) -> dict[int, str]:
+    if ROOT != MANUAL:
+        from .model_setup import verify_runner
+
+        if not verify_runner(ROOT):
+            raise StoreError("Local review runner verification failed")
     # Never resolve programs relative to a project, the queue, PATH or an environment
     # override. No inherited model options, credentials, prompt file or text in argv.
     env = {k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "LANG", "LC_ALL"}}
@@ -145,7 +154,7 @@ def _infer(payload: bytes, lines: dict[int, str], job: dict) -> dict[int, str] |
     # so no neighbor can precede the same line twice. Compare recorded line
     # numbers, never offsets in the response. Both passes see all the text.
     reverse = dict(reversed(list(lines.items())))
-    second = _classify(_payload(reverse), list(reverse), CONFIRM)
+    second = _classify(_payload(reverse), list(reverse), BATCH_CONFIRM if len(lines) > 1 else CONFIRM)
     return {n: label for n, label in first.items() if second.get(n) == label}
 
 

@@ -702,6 +702,9 @@ def _changes_trust(args: list[str]) -> bool:
                     or any(a.startswith('--') and '--interactive'.startswith(a) for a in rest))) or sub == "uninstall"
                 or (sub == "allow" and any(a not in ("--list", "-h", "--help") for a in rest))
                 or (sub == "config" and len(words) >= 3)
+                or (sub == "setup-local" and not any(a in ("-h", "--help") for a in rest)
+                    and any(a.startswith("--") and option.startswith(a.split("=", 1)[0])
+                            for a in rest for option in ("--download", "--from-dir", "--enable")))
                 or (sub == "agent" and words[1:2] in (["snapshot"], ["restore"]))
                 or (sub == "library" and (words[1:2] in (["cancel"], ["dismiss"], ["reopen"]) or any(
                     a.startswith('--') and '--restart'.startswith(a) for a in rest))))

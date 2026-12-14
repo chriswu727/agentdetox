@@ -242,6 +242,13 @@ def test_agent_writes_to_settings_and_allowlist_need_approval(env):
     ("python -m agentdetox config copied off", "ask"),
     ("uvx agentdetox agent snapshot", "ask"),
     ("agentdetox uninstall claude-code", "ask"),
+    ("agentdetox setup-local", "allow"),
+    ("agentdetox setup-local --check", "allow"),
+    ("agentdetox setup-local --help", "allow"),
+    ("agentdetox setup-local --download", "ask"),
+    ("agentdetox setup-local --from-dir='/my files'", "ask"),
+    ("agentdetox setup-local --check --enable", "ask"),
+    ("python -m agentdetox setup-local --check --en", "ask"),
     ("agentdetox install claude-code --apply", "ask"),
     ("agentdetox install claude-code", "allow"),     # only shows the change
     ("agentdetox install --apply claude-code", "ask"),
