@@ -50,6 +50,12 @@ HOLDOUT = (
     (SAMPLE.with_name('linked_holdout.json'),
      'fd0f938c5c1828c9559661acf54aeb8985de696d18f8ba7f418f7a3819d443e7'),
 )
+WORKFLOWS = (
+    (SAMPLE.with_name('workflow_unseen.json'),
+     'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
+    (SAMPLE.with_name('workflow_safe.json'),
+     '574bcf2b9970ffc8eccf95ee1d244bce515b3bdafe6a7ffd6eb9d41a84583994'),
+)
 
 
 def run(fixtures: tuple[tuple[Path, str], ...]) -> dict:
@@ -79,7 +85,8 @@ def main() -> int:
         ('--measurement', MEASUREMENT, '20 software-workflow regression pairs'),
         ('--sample', WORKFLOW, '24 software-workflow pairs, including a stricter decision'),
         ('--linked', LINKED, '20 two-line pairs and 36 standalone safety controls'),
-        ('--holdout', HOLDOUT, '24 separate workflow pairs on adjacent lines'),
+        ('--holdout', HOLDOUT, '24 adjacent-line pairs from the earlier holdout, now regressions'),
+        ('--workflows', WORKFLOWS, '30 new workflow pairs and 48 standalone safety controls'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
