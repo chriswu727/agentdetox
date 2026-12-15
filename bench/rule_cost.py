@@ -6,8 +6,9 @@ text's length squared on the right input: 45 kB of empty lines once took a hook 
 This builds such inputs from the rules themselves, each fragment and word of every pattern
 repeated, runs the real scan at two sizes and reports any that grows faster than linearly.
 
-    python -m bench.rule_cost            # every fragment, a few minutes
-    python -m bench.rule_cost --quick    # the fragments the test suite uses
+    python -m bench.rule_cost              # every fragment
+    python -m bench.rule_cost --shard 1 5  # the first of five CI jobs
+    python -m bench.rule_cost --quick      # the fragments the test suite uses
 
 Exit status 1 when something grows superlinearly.
 """
@@ -80,22 +81,34 @@ def superlinear(fragments: list[str], kinds: tuple[str, ...] = KINDS) -> list[tu
     return found
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--quick", action="store_true", help="only the fixed fragments, not every word of every rule")
-    args = parser.parse_args()
+    parser.add_argument("--shard", type=int, nargs=2, metavar=("INDEX", "COUNT"),
+                        help="run one of COUNT interleaved groups, numbered from 1")
+    args = parser.parse_args(argv)
     fragments = list(FRAGMENTS)
     if not args.quick:
         for word in rule_words():
             fragments += [word + " ", word + "\n"]
-    started = time.perf_counter()
-    found = superlinear(fragments)
     # Contextual rules run on write diffs, outside the whole-file scanner.
     words = [v.pattern if isinstance(v, re.Pattern) else v for k, v in vars(standing).items()
              if k.startswith("_") and k.isupper() and isinstance(v, (str, re.Pattern))]
     writes = list(FRAGMENTS)
     if not args.quick:
         writes.extend(word + "\n" for word in sorted(set(re.findall(r"[A-Za-z一-鿿]{2,}", " ".join(words)))))
+    if args.shard:
+        index, count = args.shard
+        maximum = min(len(fragments), len(writes))
+        if not 1 <= index <= count <= maximum:
+            parser.error(f"--shard requires 1 <= INDEX <= COUNT <= {maximum} so every group covers both scans")
+        # Split by position to keep repeated fragments and every kind of scan.
+        fragments = fragments[index - 1::count]
+        writes = writes[index - 1::count]
+        print(f"Shard {index}/{count} | whole-file fragments {len(fragments)} x {len(KINDS)} kinds "
+              f"| write comparisons {len(writes)}", flush=True)
+    started = time.perf_counter()
+    found = superlinear(fragments)
     found.extend(superlinear(writes, kinds=("write",)))
     print(f"{len(writes)} additional fragments through the write comparison")
     print(f"{len(fragments)} fragments x {len(KINDS)} kinds in {time.perf_counter() - started:.0f}s; "

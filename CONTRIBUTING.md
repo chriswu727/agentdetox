@@ -61,7 +61,7 @@ real agent session. `agentdetox demo` is the quick smoke test of the whole hook 
 ## Continuous integration and releases
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and push to `main`: Ubuntu with Python
-3.11 and 3.12, and macOS with 3.12, each installing the package, running `agentdetox demo`,
+3.11 through 3.14, and macOS with 3.12, each installing the package, running `agentdetox demo`,
 auditing dependencies, lint, types, the tests, and building and checking the distributions
 (`scripts/check_dist.py`). Each also runs `scripts/check_journey.py dist/*.whl`: a fresh wheel
 installation outside the checkout, registration and maintenance, real hook subprocesses, review,
@@ -74,6 +74,12 @@ calls and does not validate real-client hook delivery. Windows now also gates CI
 lint, types, tests, both offline galleries, distributions and the installed-wheel lifecycle.
 The Windows journey executes registered hooks through Git Bash in paths containing spaces and
 Chinese characters and verifies preservation of mixed CRLF/LF content during cleanup.
+
+Five parallel Ubuntu Python 3.12 jobs check for rules whose runtime grows superlinearly.
+Run `python -m bench.rule_cost` for the complete check or `python -m bench.rule_cost --shard 2 5`
+to reproduce job 2 of 5. Each job takes every fifth fragment from both the whole-file
+and write comparisons. All four whole-file scan kinds run for each assigned fragment.
+The `--quick` option only checks the fixed fragments.
 
 Usability and detection are separate release gates. The offline gallery reports wrong blocks,
 unnecessary questions, prevention and monitoring misses, exact restores and known gaps. Its
