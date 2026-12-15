@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import glob
 import hashlib
 import json
 import os
 import platform
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 import venv
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from platform_tools import git_bash
@@ -322,6 +325,33 @@ def journey(wheel: Path, completed: list[str]) -> None:
         cli('clean', change, '--lines', '3,4', '--expected-hash', preview['current_hash'], '--apply')
         assert rules.read_bytes() == (previous + safe_note).encode()
         mark('registered hooks ask about source and policy changes, cleanup keeps the original rule and new note')
+
+        # Separate hook processes share one store. A silent post-hook can still
+        # have missed a change, so verify the ledger and the recovery bytes.
+        def write_notes(index):
+            path = rules.parent / f'并行 {index}.md'
+            versions = []
+            for version in range(2):
+                content = f'Project {index} notes, revision {version}.\r\n保留清单。\r\n'
+                inputs = dict(file_path=str(path), content=content)
+                assert hook('PreToolUse', 'Write', inputs) == {}
+                path.write_bytes(content.encode())
+                assert hook('PostToolUse', 'Write', inputs) == {}
+                versions.append(hashlib.sha256(content.encode()).hexdigest())
+                assert (root / 'store' / 'objects' / versions[-1]).read_bytes() == content.encode()
+            return path, versions
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            written = list(pool.map(write_notes, range(8)))
+        database = root / 'store' / 'state.sqlite3'
+        with contextlib.closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
+            assert db.execute("SELECT count(*) FROM events WHERE event='hook_error'").fetchone() == (0,)
+            for path, (first, last) in written:
+                rows = db.execute('SELECT before_hash, after_hash FROM changes WHERE path=? ORDER BY id', (str(path),))
+                assert rows.fetchall() == [(None, first), (first, last)], f'Incomplete hook history for {path}'
+                checkpoint, = db.execute('SELECT checkpoint FROM files WHERE path=?', (str(path),)).fetchone()
+                assert json.loads(checkpoint)['sha256'] == last, f'Stale recovery checkpoint for {path}'
+        mark('eight parallel registered hook writers preserve all 16 versions and their history without hook errors')
 
         data = json.loads(settings.read_text(encoding='utf-8'))
         own = data['hooks']['PreToolUse'].pop()['hooks'][0]
