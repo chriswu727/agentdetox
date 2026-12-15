@@ -34,9 +34,11 @@ in Windows Local AppData after uninstalling the tool. Results keep a status and
 line/category pairs with the original record.
 
 Copy prompts and review text shorten source labels to a tool, host or file name.
-For a rewritten instruction that shares a destination with recent tool output,
+For an instruction that shares a destination with recent tool output,
 or a change to a prior restriction, the ledger can store a SHA-256 fingerprint
-of the action line with the finding ID. This adds no transcript excerpt.
+of the action line with the finding ID. When line attribution is available,
+the ledger also lists the IDs of findings where the target matched tool output.
+This adds no transcript excerpt, target address or tool arguments.
 The diff, stored
 records and JSON output can still contain sensitive text. Inspect them before sharing.
 

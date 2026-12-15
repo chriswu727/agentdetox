@@ -284,7 +284,7 @@ def render_page(data: dict) -> str:
     return '\n'.join(lines)
 
 
-def _source_evidence(data: dict, change_id: int, after: str) -> list[str]:
+def _source_evidence(data: dict, change_id: int, after: str, targets: dict[int, list[str]]) -> list[str]:
     """Use only what the ledger recorded. The request flag belongs to the whole write."""
     if not data.get('spans'):
         return [printable(f"  {data.get('attribution', 'unknown')} ({data.get('method', 'legacy')})")]
@@ -311,7 +311,11 @@ def _source_evidence(data: dict, change_id: int, after: str) -> list[str]:
         label = {'you': 'matches user text', 'copied': 'matches tool output'}.get(span.get('origin'), 'source unknown')
         if span.get('origin') == 'copied' and span.get('source'):
             label += ' · ' + labels[span['source']]
-        groups.setdefault(label, set()).add(recorded[n - 1])
+        number = recorded[n - 1]
+        if number in targets:
+            wording = 'origin of wording unknown' if label == 'source unknown' else 'wording ' + label
+            label = f"{wording} · target matches tool output ({', '.join(targets[number])})"
+        groups.setdefault(label, set()).add(number)
     lines = [f"Source evidence for C{change_id} (text matches cannot establish authorship)"]
     lines += [f"  {_line_refs(sorted(numbers))} · {label}" for label, numbers in groups.items()]
     if isinstance(data.get('requested'), bool):
@@ -335,7 +339,16 @@ def detail(change_id: str, restoring: bool = False) -> str:
     lines = [f"C{row['id']} · {short_path(row['path'])} · {row['review_state']}",
              f"{'Found by' if found else 'Observed writer'}: {printable(actor)}",
              printable(f"Session: {data.get('session') or 'unknown'}; tool: {data.get('tool') or 'unknown'}")]
-    lines += _source_evidence(data, row['id'], after)
+    with storage.connection() as db:
+        findings = db.execute('SELECT * FROM findings WHERE change_id=? ORDER BY id', (row['id'],)).fetchall()
+    actions = _action_lines(after, data.get('action_hashes', {}))
+    targets: dict[int, list[str]] = {}
+    source_ids = set(data.get('source_action_ids', ()))
+    for finding in findings:
+        flag = finding['flag_id']
+        if flag in source_ids and (n := actions.get(flag)) is not None:
+            targets.setdefault(n, []).append(f"F{finding['id']}")
+    lines += _source_evidence(data, row['id'], after, targets)
     local = data.get('semantic')
     if local:
         status = local['status']
@@ -344,8 +357,7 @@ def detail(change_id: str, restoring: bool = False) -> str:
         lines.append(f"Local semantic review: {status}" + (
             " (ambiguous additions, unsupported text or size limit)" if status == "skipped" else ""))
     where: dict[str, int] = {}
-    actions = _action_lines(after, data.get('action_hashes', {}))
-    model = _recorded_lines(after, _recorded_ids(row['id']), actions)
+    model = _recorded_lines(after, {f['flag_id'] for f in findings}, actions)
     if found:
         lines.append('This records a version found as it was, not a change: AgentDetox has no earlier version of '
                      'the file, so there is no diff and nothing to restore.')
@@ -357,8 +369,6 @@ def detail(change_id: str, restoring: bool = False) -> str:
     where = {**{flag: numbers[0] for flag, numbers in model.items()}, **where}
     lines += [printable(line) for line in
               difflib.unified_diff(before.splitlines(), after.splitlines(), fromfile='before', tofile='after', lineterm='')]
-    with storage.connection() as db:
-        findings = db.execute('SELECT * FROM findings WHERE change_id=? ORDER BY id', (row['id'],)).fetchall()
     lines += [f"F{f['id']} [{f['severity']}, {f['status']}] "
               + (f"line {where[f['flag_id']]}: " if f['flag_id'] in where else '') + _reason(f['reason']) for f in findings]
     try:
@@ -522,7 +532,8 @@ def _rule_findings(path: Path, text: str, kind: str | None = None) -> list[Findi
 
 
 def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
-                      plan: cleanup.Plan, actions: dict[str, int | None]) -> tuple[list[dict], list[str]]:
+                      plan: cleanup.Plan, actions: dict[str, int | None],
+                      source_action_ids: frozenset[str]) -> tuple[list[dict], list[str]]:
     """Join only evidence placed on the recorded version. Later edits can shift or hide a line."""
     recorded = {}
     if change is not None:
@@ -547,6 +558,8 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
             details.append(dict(line=n, current_line=plan.positions.get(n),
                                 finding=f"F{row['id']}" if row else None, status=row['status'] if row else None,
                                 severity=severity, reason=_reason(reason)))
+            if row and flag in source_action_ids and actions.get(flag) == n:
+                details[-1]['detector'] = 'source-action'
             if flag in rules and rules[flag].detector.startswith('linked-') and '\n' in rules[flag].anchor:
                 details[-1]['context_line'] = n + 1 if rules[flag].action_first else n - 1
     missing = [f"F{row['id']}" for flag, row in recorded.items() if flag not in placed
@@ -617,14 +630,15 @@ def clean(change_id: str, lines: str | None = None, *, apply: bool = False,
         result = clean_version(pin, kind, lambda _: (_object_bytes(before, limit),
                                                      _object_bytes(row['after_hash'], limit)),
                                f'C{row["id"]}', {'change': row['id']}, lines, apply=apply, expected_hash=expected_hash,
-                               action_hashes=data.get('action_hashes'))
+                               action_hashes=data.get('action_hashes'),
+                               source_action_ids=frozenset(data.get('source_action_ids', ())))
     result['inspected'] = found
     return result
 
 
 def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str | None = None, *,
                   apply: bool = False, expected_hash: str | None = None, recheck=None,
-                  action_hashes: dict[str, str] | None = None) -> dict:
+                  action_hashes: dict[str, str] | None = None, source_action_ids: frozenset[str] = frozenset()) -> dict:
     """Preview or apply the removal of selected lines of one recorded version from the file
     `pin` holds. `versions`, given the file's bytes now, returns the version before the
     recorded one and the recorded one; `label` names it in messages and `source` in the record. Reading, planning and rule scans run without the
@@ -655,7 +669,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     recorded_text = after.decode('utf-8')
     actions = _action_lines(recorded_text, action_hashes or {})
     details, missing = ([], []) if apply else _cleanup_findings(path, recorded_text, kind,
-                                                               source.get('change'), plan, actions)
+                                                               source.get('change'), plan, actions, source_action_ids)
     residual, warning = _residual_text(path, target, kind, cleanup=True) if plan.selected else ([], '')
     flagged: list[int] = []
     removed_actions: set[str] = set()

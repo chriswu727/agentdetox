@@ -68,6 +68,7 @@ jobs:
           python -m bench.default_review --workflows
           python -m bench.default_review --directives
           python -m bench.default_review --unseen
+          python -m bench.source_review --verbatim
       - name: Check distributions
         run: |
           python -m pip install build twine
@@ -130,6 +131,7 @@ jobs:
           python -X utf8 -m bench.default_review --workflows
           python -X utf8 -m bench.default_review --directives
           python -X utf8 -m bench.default_review --unseen
+          python -X utf8 -m bench.source_review --verbatim
       - name: Build and check distributions and installed wheel lifecycle
         run: |
           python -m pip install build twine

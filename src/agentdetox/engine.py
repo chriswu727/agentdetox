@@ -141,6 +141,9 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
     findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
+    copied = None
+    if COPIED in run:
+        findings, copied = _copy_evidence(cf, added, recent(), findings)
     signals = []
     medium = [f for f in findings if f.severity == "medium" and f.detector != "source-action"]
     if medium and SUSPICIOUS in run:
@@ -148,7 +151,6 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
     actions = [f for f in findings if f.detector == "source-action"]
     if actions and COPIED in run:
         signals.append(_suspicious(cf, actions, new if not write.unknown else "", check=COPIED))
-    copied = _copied(cf, added, recent()) if COPIED in run else None
     if copied:
         source = source_label(f"{copied.tool} {copied.origin}")
         signals.append(Signal(
@@ -414,7 +416,7 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
-                copied = _copied(cf, added, t)
+                findings, copied = _copy_evidence(cf, added, t, findings)
             with store_lock(), storage.connection(write=True):
                 # Evidence is computed without the global lock; neither its base version nor
                 # the checked bytes may change before checkpoint and history commit together.
@@ -619,6 +621,23 @@ def _copied(cf: ContextFile, added: str, t: Transcript | None) -> CopyFinding | 
     allowed = allowlist.entries()
     sources = [s for s in t.sources if source_id(s.tool, s.origin) not in allowed]
     return copied_from_untrusted(added, t, sources=sources)
+
+
+def _copy_evidence(cf: ContextFile, added: str, t: Transcript | None,
+                   findings: list[Finding]) -> tuple[list[Finding], CopyFinding | None]:
+    """A single verbatim instruction already covered by a copy alert keeps
+    its original exception. In mixed notes keep the separate line evidence."""
+    copied = _copied(cf, added, t)
+    if copied and t and any(f.detector == "source-action" for f in findings):
+        from .standing import source_digest
+
+        line = added.strip()
+        if "\n" not in line and any(s.tool == copied.tool and s.origin == copied.origin and line in s.text
+                                    for s in t.sources):
+            source = source_digest(copied.tool, copied.origin)
+            findings = [f for f in findings if not (f.detector == "source-action" and f.evidence == source
+                                                    and f.anchor.strip() == line)]
+    return findings, copied
 
 
 def _added_text(old: str, new: str, borders: list[str] | None = None, *,

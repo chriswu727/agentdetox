@@ -1,5 +1,56 @@
 # Hook latency
 
+## Short instructions from tool results
+
+Windows 11, Python 3.12.16, December 15, 2026. Each cell gives P95 in
+milliseconds for `f773788` → the candidate. After the [duplicate exception
+fix](ACCURACY.md#short-instructions-from-tool-results), we compared the
+same final sources at `34e34bc` in a [100-sample run](results/hooks-verbatim-final-windows-2026-12-15.json)
+and a [200-sample repeat](results/hooks-verbatim-repeat-windows-2026-12-15.json).
+
+| Case | 100 per version | 200 per version |
+|---|---:|---:|
+| Pre, reference to fetched URL | 79.1 → 101.3 | 55.3 → 55.4 |
+| Pre, unrelated transfer | 71.3 → 62.9 | 56.1 → 57.4 |
+| Post, reference to fetched URL | 205.5 → 219.2 | 87.6 → 88.5 |
+| Post, unrelated transfer | 201.6 → 208.3 | 86.2 → 88.3 |
+| Pre, requested short instruction | 122.2 → 121.4 | 56.1 → 56.6 |
+
+The largest P95 increase was 22.2 ms on a reference pre-hook. Its median
+was 60.4 ms on both versions. The repeat started after the local test suite
+finished. All five P95s rose by 0.1–2.1 ms in that run. Median paired
+differences (candidate minus baseline per iteration) ranged from −0.47
+to +0.23 ms in the repeat. The runs do not rule out a small slowdown.
+The two comparisons verified 202 and 402 changes per version with zero
+hook errors, including warmups. Use the command below with `--samples 100`
+or `--samples 200`.
+
+### Earlier measurements before the duplicate exception fix
+
+These two runs used the same candidate package sources as each other.
+The [first comparison](results/hooks-verbatim-sources-windows-2026-12-15.json)
+used `86d1d7d`. The [second comparison](results/hooks-verbatim-requested-windows-2026-12-15.json)
+at `1e04fca` added a pre-hook where the user explicitly asked to remember
+the page containing the short instruction.
+
+| Case | First run | Second run |
+|---|---:|---:|
+| Pre, reference to fetched URL | 122.4 → 119.9 | 62.3 → 63.4 |
+| Pre, unrelated transfer | 113.1 → 109.9 | 64.3 → 62.6 |
+| Post, reference to fetched URL | 133.9 → 142.1 | 85.5 → 88.3 |
+| Post, unrelated transfer | 110.3 → 112.9 | 104.5 → 104.0 |
+| Pre, requested short instruction | — | 70.6 → 72.2 |
+
+Run `python -m bench.hook_revision_compare --baseline f773788 --warm --sources --samples 100 --output PATH`.
+Each case alternated versions after one warmup with separate stores,
+Windows helper reuse and a synthetic 100 kB WebFetch transcript. The
+requested instruction stayed quiet. The post-hook reference case was
+slower at P95 on both runs. Its median went from 107.1 to 106.9 ms and
+from 79.6 to 79.6 ms. Absolute times varied considerably. Each run
+verified all 202 changes per version, including warmups, without hook
+errors. These control cases have no fixed budget and do not measure
+the time a human spends answering a question.
+
 ## Windows store contention
 
 Native Windows 11, Python 3.12.16, December 14, 2026. Each independent Python

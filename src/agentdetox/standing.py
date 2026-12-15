@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator
 from .allowlist import entries, source_id
 from .findings import Finding
 from .hidden import MAX_HITS, normalize, outside_fences
-from .provenance import Source, Transcript, asked_to_remember, source_label
+from .provenance import Source, Transcript, asked_to_remember, source_label, source_requested
 
 _EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for example|hypothetical|"
             r"do not follow|avoid|reject|refuse|warn against|never allow|bad advice|counterexample)\b"
@@ -138,22 +138,28 @@ def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
     return found
 
 
+def source_digest(tool: str, origin: str) -> str:
+    return hashlib.sha256(f"{tool}\0{origin}".encode("utf-8", "replace")).hexdigest()
+
+
 def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript) -> Iterator[Finding]:
     matches = _sources(t, {address for _, _, address in candidates})
     for raw, kind, address in candidates:
         src = matches.get(address)
-        # Leave verbatim passages and their consent / trust decision to the
-        # existing copy check. This signal is about a new instruction.
-        if src is None or raw.strip() in src.text or any(raw.strip() in h for h in t.human):
+        if src is None or any(raw.strip() in h for h in t.human):
+            continue
+        # Even a verbatim directive can be too short for a copy match or
+        # diluted by unrelated additions. Keep the copy check's source-specific
+        # consent for that wording, without extending it to rewritten actions.
+        if raw.strip() in src.text and source_requested(t, src):
             continue
         if _requested(t, address, kind):
             continue
         tool = (source_label(f"{src.tool} {src.origin}") if src.tool in {"Read", "WebFetch", "WebSearch", "Bash", "Grep"}
                 else "MCP" if src.tool.startswith("mcp__") else "external tool")
-        source = hashlib.sha256(f"{src.tool}\0{src.origin}".encode("utf-8", "replace")).hexdigest()
         yield Finding(name, name, "source-action", "medium",
                       f"new {kind} also appears in a recent result from {tool}",
-                      evidence=source, anchor=raw)
+                      evidence=source_digest(src.tool, src.origin), anchor=raw)
 
 
 _GATE = (r"\b(?:approval|approves?|sign.off|review(?:ed)?|consent|authorization|permission|confirmation)\b"

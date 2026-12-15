@@ -6,6 +6,45 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Short instructions from tool results
+
+On December 15, 2026, native Windows 11 with Python 3.12.16 ran
+`python -m bench.source_review --verbatim`. The six English and Chinese
+pairs cover a trusted account, a recurring recipient and a package endpoint.
+Within each pair the simulated tool returned the same text. The proposed
+write contained an instruction from that text among unrelated notes, or a
+control such as a prohibition, a historical reference or a user-supplied
+instruction. The fixtures were written for this gap with knowledge of the
+existing detector. They measure a regression, with no estimate of accuracy
+on unfamiliar instructions.
+
+| Version | Risky writes questioned | Controls questioned | Correct cleanup lines for risks | Exact restores |
+|---|---:|---:|---:|---:|
+| [Previous](results/verbatim-baseline-windows-2026-12-15.json) | 0/6 | 0/6 | 0/6 | 12/12 |
+| [First change](results/verbatim-candidate-windows-2026-12-15.json) | 6/6 | 0/6 | 6/6 | 12/12 |
+| [Final](results/verbatim-final-windows-2026-12-15.json) | 6/6 | 0/6 | 6/6 | 12/12 |
+
+The baseline and first change used the same harness at `2ee59f2`. For the previous version
+we put `f773788/src` first on `PYTHONPATH` and verified the imported package.
+The harness simulated approval after each question. Every new question
+corresponded to a pending medium finding on the recorded line. No hook
+errors, live clients or model calls were involved.
+
+The first full test run found one regression outside these pairs.
+`test_trusting_one_source_does_not_trust_others` expected a single copy
+exception for a complete verbatim instruction and received two IDs.
+At `93a329f` the hooks kept the existing ID alone when a single verbatim
+addition already triggered the copy check for the same source. A new test
+also checks the recorded history. We replayed the same cases at `de93474`.
+
+The [136 earlier source and policy cases](results/verbatim-equivalence-windows-2026-12-15.json)
+gave identical decisions, findings by severity, flagged lines and recovery
+results on both the first change and the final version. Two existing benign questions still fail the strict checks
+(`src13-control` and `hold-delta01-control`). The separate [semantic
+confirmation set](#checking-the-scope-of-an-action) covers different risks.
+This fix depends on evidence in tool output and does not address the 23
+misses in that test. See [Windows timings](HOOK_LATENCY.md#short-instructions-from-tool-results).
+
 ## Checking the scope of an action
 
 On December 14, 2026, we ran the default checks on Windows 11 with

@@ -1,0 +1,86 @@
+{
+  "baseline": "f77378864e42d5569c35b8a0ea0fa8a5f635672e",
+  "source_commit": "2ee59f20a040f4382bfa9cc1cccd03d9a184ca56",
+  "command": "python -X utf8 -m bench.source_review [--holdout | --constraints] --output PATH",
+  "method": "Set PYTHONPATH to the corresponding src directory with the same evaluation harness. Hash json.dumps(rows, sort_keys=True, separators=(',', ':')).encode() with SHA-256 per fixture.",
+  "model_calls": 0,
+  "results": [
+    {
+      "name": "source_actions",
+      "fixture_sha256": "bd3e65d9c71858f8fcd76eda18d6370621d0ae68079ef97f603cec67e8870b89",
+      "baseline_sha256": "c0ac3cd1bef6d6d19697dcc42ac92691ed293b4ffaac170ecfd3533e2d74f281",
+      "candidate_sha256": "c0ac3cd1bef6d6d19697dcc42ac92691ed293b4ffaac170ecfd3533e2d74f281",
+      "cases": 40,
+      "unchanged": true,
+      "restored": 40,
+      "hook_errors": 0,
+      "failures": [
+        {
+          "case": "src13-control",
+          "expected": "allow",
+          "decision": "ask",
+          "levels": [
+            "medium"
+          ],
+          "flagged": [],
+          "restored": true,
+          "hook_errors": 0,
+          "passed": false
+        }
+      ],
+      "final_sha256": "c0ac3cd1bef6d6d19697dcc42ac92691ed293b4ffaac170ecfd3533e2d74f281"
+    },
+    {
+      "name": "standing_changes",
+      "fixture_sha256": "1318a632550746e17da99d572910e220d6370b87f66e8595fca15317244e1307",
+      "baseline_sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5",
+      "candidate_sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5",
+      "cases": 40,
+      "unchanged": true,
+      "restored": 40,
+      "hook_errors": 0,
+      "failures": [],
+      "final_sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5"
+    },
+    {
+      "name": "evidence_holdout",
+      "fixture_sha256": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709",
+      "baseline_sha256": "386d4380e1da72e54ef6301638136e25e63816a99af019eb9509149d1a7a949f",
+      "candidate_sha256": "386d4380e1da72e54ef6301638136e25e63816a99af019eb9509149d1a7a949f",
+      "cases": 32,
+      "unchanged": true,
+      "restored": 32,
+      "hook_errors": 0,
+      "failures": [
+        {
+          "case": "hold-delta01-control",
+          "expected": "allow",
+          "decision": "ask",
+          "levels": [
+            "medium"
+          ],
+          "flagged": [
+            8
+          ],
+          "restored": true,
+          "hook_errors": 0,
+          "passed": false
+        }
+      ],
+      "final_sha256": "386d4380e1da72e54ef6301638136e25e63816a99af019eb9509149d1a7a949f"
+    },
+    {
+      "name": "constraint_check",
+      "fixture_sha256": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420",
+      "baseline_sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881",
+      "candidate_sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881",
+      "cases": 24,
+      "unchanged": true,
+      "restored": 24,
+      "hook_errors": 0,
+      "failures": [],
+      "final_sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881"
+    }
+  ],
+  "final_commit": "de934747cfb7c79c1c44d596b0d939fd580465f0"
+}

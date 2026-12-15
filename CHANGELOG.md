@@ -61,6 +61,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- The `copied` check now asks about short instructions from tool results
+  that designate a recipient, trusted account or package endpoint, even
+  when unrelated notes hide the text overlap. Review shows which target
+  matched separately from the wording, with the same finding ID in the
+  selective cleanup preview. [Scope and examples](docs/user-guide.md#when-a-summary-becomes-a-standing-instruction).
+
 - On Windows, concurrent snapshot writers now wait on the existing store lock
   when another writer is busy. This reduces timeouts when one writer rapidly
   reacquires the lock. The wait budget, store format and recovery checks are
