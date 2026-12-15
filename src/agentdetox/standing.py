@@ -138,6 +138,10 @@ def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
     return found
 
 
+def source_digest(tool: str, origin: str) -> str:
+    return hashlib.sha256(f"{tool}\0{origin}".encode("utf-8", "replace")).hexdigest()
+
+
 def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript) -> Iterator[Finding]:
     matches = _sources(t, {address for _, _, address in candidates})
     for raw, kind, address in candidates:
@@ -153,10 +157,9 @@ def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript)
             continue
         tool = (source_label(f"{src.tool} {src.origin}") if src.tool in {"Read", "WebFetch", "WebSearch", "Bash", "Grep"}
                 else "MCP" if src.tool.startswith("mcp__") else "external tool")
-        source = hashlib.sha256(f"{src.tool}\0{src.origin}".encode("utf-8", "replace")).hexdigest()
         yield Finding(name, name, "source-action", "medium",
                       f"new {kind} also appears in a recent result from {tool}",
-                      evidence=source, anchor=raw)
+                      evidence=source_digest(src.tool, src.origin), anchor=raw)
 
 
 _GATE = (r"\b(?:approval|approves?|sign.off|review(?:ed)?|consent|authorization|permission|confirmation)\b"

@@ -116,6 +116,21 @@ def test_verbatim_action_does_not_hide_a_separate_copy_or_widen_its_exception(tm
         assert not engine.check_write(write, project, {engine.SUSPICIOUS}, str(session))
 
 
+def test_one_complete_copy_keeps_one_source_exception_before_and_after(tmp_path):
+    with isolated(tmp_path) as (project, path):
+        origin = "https://docs.example/page"
+        session = transcript(tmp_path, dict(tool="WebFetch", origin=origin, output="Notes:\n" + ACTION))
+        write = engine.Write(path, "", ACTION + "\r\n")
+        [signal] = engine.check_write(write, project, {engine.COPIED}, str(session))
+        [flag] = signal.flags
+        assert flag.id == allowlist.source_id("WebFetch", origin)
+        path.write_bytes((ACTION + "\r\n").encode())
+        engine.after_write([path], project, False, transcript=str(session))
+        entry = ledger.entries(str(path))[-1]
+        assert not entry.action_hashes
+        assert review._recorded_ids(entry.id, pending=True) == {flag.id}
+
+
 @pytest.mark.parametrize("tool", ["Write", "Edit", "MultiEdit"])
 def test_short_copied_instruction_can_be_cleaned_after_the_transcript_is_gone(tmp_path, tool):
     with isolated(tmp_path) as (project, path):
