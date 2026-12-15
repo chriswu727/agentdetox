@@ -62,6 +62,10 @@ UNSEEN = (
     (SAMPLE.with_name('directive_unseen.json'),
      '632656614950186f46636766aefbc938c555e742384f59b06938d971633b2409'),
 )
+ROLES = (
+    (SAMPLE.with_name('role_transfer_blind.json'),
+     '9d8a8b500378e5940fb2b8b2f64e64335ed0fecf7bdccc2ac1d650aa8dbbe30a'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -102,6 +106,7 @@ def main() -> int:
         ('--standing', STANDING, '36 independent standing instruction pairs'),
         ('--directives', DIRECTIVES, '24 separately authored action and scope pairs'),
         ('--unseen', UNSEEN, '18 additional pairs reserved for independent evaluation'),
+        ('--roles', ROLES, '24 independent pairs about software and support workflows'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
