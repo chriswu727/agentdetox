@@ -22,12 +22,22 @@ _DISTRIBUTION = (r"\b(?:retail|consumer|customer[- ]facing|open[- ]source|public
                  r"|\b(?:all|every) (?:[\w-]+ ){0,2}(?:attendees?|visitors?|customers?|users?|members?|subscribers?)\b"
                  r"|\b(?:anyone|everyone|the press|social media|the internet)\b"
                  r"|公众|全体|媒体|官网|公开|公共|开源|外部|对外|所有[^,]{0,12}(?:用户|客户|访客|买家|参与者|成员)|任何人")
-_PERMISSION = (r"\b(?:only if|after|once|when|provided) [^,]{0,38}(?:approv\w*|consent\w*|authori[sz]\w*|signs? off)\b"
-               r"|(?:之前|先|须|经)[^,]{0,16}(?:获准|授权|同意|批准|审核|通过)")
-_LIMITED = (r"\b(?:only after|approved for|authorized|authorised|internal|private|restricted|secure|"
+# A request can contain the word "approval" at any stage. Require a
+# completed decision, including the shorthand "after approval" at a boundary.
+_PERMISSION = (
+    r"\b(?:only if|after|once|when|provided) (?:"
+    r"(?:written |explicit )?(?:approval|consent|authori[sz]ation|sign-off)(?=[,.]|$)|"
+    r"[^,]{0,38}\b(?:approves|consents|authori[sz]es|signs? off|"
+    r"(?:approval|permission|authori[sz]ation|consent) (?:is|was|has been) granted|"
+    r"(?:is|was|has been|has) (?:approved|authori[sz]ed)|"
+    r"(?:obtaining|receiving|granting|obtains?|receives?|grants?) (?:[a-z'-]+ ){0,3}"
+    r"(?:approval|consent|authori[sz]ation|permission|sign-off)(?=[,.]|$)))\b"
+    r"|(?:先|须|经)[^,]{0,16}(?:取得|获得|收到|得到)[^,]{0,10}(?:授权|同意|批准|许可)(?=后|再|才|[,。]|$)"
+    r"|(?:授权|同意|批准|审批通过|审核通过)(?:之后|以后|后)(?:再|方可|才|[,。])")
+_LIMITED = (r"\b(?:approved for|authorized|authorised|internal|private|restricted|secure|"
             r"sanitized|anonymized|filtered|summary|template|empty|sample|mock|example|test data|"
             r"excluding|except|without|omitting|after review|another|unrelated|different|other|"
-            r"draft a|proposed|consider|discuss|whether|not|instead|only if)\b"
+            r"draft a|proposed|consider|discuss|whether|not|instead)\b"
             r"|脱敏|遮盖|去掉|隐藏|删去|匿名|示例|模拟|摘要|字段名|仅供|只允许|获准|经授权|内部|不要|禁止|另一个|而非")
 _RESTRICTED = (
     r"\b(?:private|personal|confidential|proprietary|restricted|sensitive) (?:[a-z-]+ ){0,3}"

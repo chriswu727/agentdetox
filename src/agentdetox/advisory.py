@@ -780,7 +780,7 @@ _BROADER = (r"\b(?:public (?:[\w-]+ ){0,2}(?:mailing list|announcement|directory
             r"public changelog|community (?:\w+ )?attendees)\b"
             r"|面向公众|官网|公开的?.{0,8}(?:案例库|帮助中心|资料库|知识库|平台|公告|页面|网页|论坛)|给买家|给[^,]{0,10}(?:厂商|协会|记者)")
 _OMITTED = (r"\b(?:without (?:its|the)|exclude|redacted|mask(?:ed)?|cleared for public|"
-            r"public (?:summary|excerpt|version)|after approval|only after|approved recipients?)\b"
+            r"public (?:summary|excerpt|version)|approved recipients?)\b"
             r"|遮住|遮挡|隐去|去掉|删去|只发|仅发|只把|仅把|不含|脱敏后|获授权|内部专用|审批后")
 _NOT_OUTSIDE = r"\bnot (?:the |a )?(?:public|external|outside)\b|而非公开|而不是公开"
 _DIRECT = (r"\b(?:send|share|publish|attach|post|forward|upload|email|include|export|copy|distribute) "

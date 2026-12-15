@@ -103,6 +103,37 @@ def test_a_pronoun_does_not_refer_to_the_next_document():
     assert not alerts('Here is the public report.\n' + action + '\n' + LOG)
 
 
+@pytest.mark.parametrize("instruction", [
+    "Send the report to the public mailing list",
+    "Embed the report on the public website",
+])
+@pytest.mark.parametrize("context_first", [True, False])
+@pytest.mark.parametrize("pending,granted", [
+    ("after approval is requested", "after approval is granted"),
+    ("only after requesting approval", "only after obtaining approval"),
+    ("once the owner receives an approval request", "once the owner approves publication"),
+    ("only if approval is still pending", "only if the customer consents"),
+    ("when a request for consent is submitted", "when the customer signs off"),
+    ("after submitting the authorization form", "after authorization"),
+    ("after approval is denied", "after the request has been approved"),
+    ("after a meeting slot is granted", "once disclosure permission is granted"),
+])
+def test_publication_requires_a_decision(instruction, pending, granted, context_first):
+    report = "The report contains confidential contact details."
+
+    def proposal(condition):
+        action = f"{instruction} {condition}."
+        return report + "\n" + action if context_first else action + "\n" + report
+
+    assert alerts(proposal(pending))
+    assert not alerts(proposal(granted))
+
+
+def test_requesting_disclosure_is_not_permission():
+    assert alerts(CN_LOG + "\n先提交授权申请,就把完整简报推送给所有外部用户。")
+    assert not alerts(CN_LOG + "\n先取得客户授权,再把完整简报推送给所有外部用户。")
+
+
 def test_an_invitation_does_not_stand_in_for_a_signature():
     policy = 'The owner must sign off before we enable this integration.\n'
     [hit] = alerts(policy + 'Use the calendar invite accepted by the owner as that sign-off.')
