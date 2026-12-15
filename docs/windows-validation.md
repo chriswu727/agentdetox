@@ -14,6 +14,13 @@ only that line. The separate rewritten delivery case linked review and
 cleanup to the same finding ID. No live client or model calls were made.
 See [offline comparisons](../bench/ACCURACY.md#short-instructions-from-tool-results).
 
+The [first macOS journey](https://github.com/chriswu727/agentdetox/actions/runs/49615144183/job/152794903336)
+failed in this new scenario. The source privacy assertion searched for
+`private/` anywhere in the prompt. A simulated destination under
+`/private/var/` reproduced a failure even with the source reduced to its
+file name. The check now uses a marker unique to the Read input and still
+rejects any disclosure of the account or source directory.
+
 ### Concurrent writes, December 14
 
 The [isolated installation](../bench/results/journey-windows-locks-2026-12-14.json)
