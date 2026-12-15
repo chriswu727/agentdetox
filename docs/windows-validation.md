@@ -2,6 +2,18 @@
 
 ## Current status
 
+### Concurrent writes, December 14
+
+The [isolated installation](../bench/results/journey-windows-locks-2026-12-14.json)
+used a development wheel with the package version left at 0.6.1. Eight
+parallel writers ran the installed Git Bash commands for both pre- and
+post-write hooks. Each wrote two versions of a different project rule.
+The test verified all 16 recovery copies byte for byte, each pair of
+before/after hashes and all eight final checkpoints. No `hook_error` was
+recorded. This test simulates the client and used no Claude sessions.
+The separate [lock stress test](../bench/HOOK_LATENCY.md#windows-store-contention)
+includes failures on the previous revision and the cost of sharing the lock.
+
 ### Workflow references, December 14
 
 The native Windows 11 check used Python 3.12.16 and an isolated installation,
