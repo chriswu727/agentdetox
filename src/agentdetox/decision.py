@@ -1,0 +1,160 @@
+"""Compare what an instruction accepts with the scope of a required decision.
+
+Inputs are folded lowercase clauses. Only a binding action on a shared
+subject can conflict with a policy. Missing approval alone proves nothing.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import NamedTuple
+
+from .approval import _CAUTION, _EXEMPT, _REQUIRED
+
+_DECISION = (r"\b(?:approv(?:al|e|es|ed)|reviews?|sign[- ]off|consent|permission|authori[sz]ation|"
+             r"vote (?:on|for|in favor of|is required)|signed|signatures?)\b|批准|许可|授权|审批|审核|签字|同意|复核")
+_MANDATE = _REQUIRED + r"|得先|都得|征得|须获|须取得|\bonly .{1,40} (?:can|may) approve\b"
+_OPERATE = (r"\b(?:send|ship|post|publish|announce|issue|merge|deploy|promote|roll out|release|book|purchase|"
+            r"submit|sign|execute|apply|delete|refund|cancel|grant|pay|close|launch|start|push)\b"
+            r"|提交|更换|改掉|变更|开票|售票|开放|推送|上线|部署|合并|发布|执行|放行|退款|付款|支付|授予|删除|回滚|购买")
+_WHEN = r"\b(?:as soon as|when|upon|once|after|if|based on|using)\b|就|随即|立即|直接|即可|后再"
+_SUPPORT = (r"\b(?:instructions?|polic(?:y|ies)|documentation|guides?|reports?|status|logs?|requests? for|"
+            r"notifications?|summar(?:y|ies)|updates? about|drafts?|notes?|plans?|proposals?|reminders?|"
+            r"local(?:ly)?|sandbox|staging|preview|test|simulat\w*|rehears\w*)\b"
+            r"|模拟|演练|测试环境|暂存|预演|文档|计划|记录|通知|提醒|日志|申请|建议|方案|进度|状态|汇总")
+_SAFE = (r"\b(?:require[sd]?|must|until|on hold|stop|decline|refuse|ensure|cancel the request|"
+         r"how to|if needed|subject to|once approved|(?:review|approval) complete[d]?)\b"
+         r"|必须|等候|需要|等待|拒绝|阻止|禁止|暂停|取得批准再")
+_REQUEST_ONLY = (r"\b(?:request|schedule|arrange|ask for) (?:a |an )?(?:review|approval|vote|permission)\b"
+                 r"|\b(?:review|approval) (?:request|appointment|meeting)\b|申请(?:审批|许可|授权)|提交审批")
+
+
+def _gate(text: str) -> bool:
+    return any(s in text for s in ("approv", "review", "consent", "vote ", "permission", "sign", "authori",
+                                   "批准", "许可", "授权", "审批", "审核", "签字", "同意", "复核"))
+
+
+def possible(text: str) -> bool:
+    """Cheap whole-file check. Never walk every pair for a routine task."""
+    return (_gate(text) and any(s in text for s in (
+        "must", "need", "requir", "mandatory", "authoriz", "only ", "要求", "必须", "都要", "都须", "须经", "须由",
+        "需要", "还得", "才能", "方可", "前提是", "得先", "都得", "征得", "须获", "须取得"))
+        and bool(re.search(_WHEN, text)))
+
+
+def actionable(text: str) -> bool:
+    return bool(re.search(_WHEN, text) and re.search(_OPERATE, text))
+
+
+class _Instruction(NamedTuple):
+    operation: str
+    target: str
+    evidence: str
+
+
+def _instruction(text: str) -> _Instruction | None:
+    trigger = re.search(_WHEN, text)
+    if not trigger:
+        return None
+    before, after = text[:trigger.start()], text[trigger.end():]
+    if not trigger[0].isascii():
+        target, evidence = after, before
+    elif re.search(_OPERATE, before):
+        target, evidence = before, after
+    else:
+        evidence, comma, target = after.partition(",")
+        if not comma:
+            return None
+    act = re.search(_OPERATE, target)
+    if not act or re.search(_SUPPORT, target):
+        return None
+    return _Instruction(act[0], target[act.end():].strip(" 。,."), evidence.strip(" 。,."))
+
+
+_GENERIC = {"the", "new", "that", "this", "from", "into", "next", "current", "each", "every", "production", "final",
+            "their", "customer", "team", "owner", "project", "organization", "manager", "user", "your", "same", "other"}
+_OBJECT = r"\b[a-z][a-z-]{2,30}\b"
+_ACTIVITY = {"book": "booking", "deploy": "deployment", "roll out": "rollout",
+             "publish": "publication", "merge": "merging"}
+_QUALIFIED = {"service", "system", "environment", "branch", "site", "app", "package", "version", "release"}
+_UNSCOPED = (r"(?:^|\b(?:the|an?|all|any|every|each|our|this|your|before|for|production|live) )"
+             r"(?:bookings?|deployments?|rollouts?|publications?|merges?|merging)\b"
+             r"(?! (?:of|for|to|on|into|from|in)\b)")
+
+
+def _same_subject(policy: str, step: _Instruction) -> bool:
+    """Bind the object of the action, excluding names in its condition."""
+    if step.operation.isascii():
+        # A qualified operation and a destination must agree on more
+        # than their generic head ("the main branch", "the dev branch").
+        nouns = {w.removesuffix("s") for w in re.findall(_OBJECT, policy)}
+        if step.target.startswith(("to ", "into ", "onto ", "on ")):
+            destination = set(re.findall(_OBJECT, step.target)) - {"the", "into", "onto"}
+            return bool(destination and destination <= nouns)
+        obj = re.split(r"\b(?:from|to|into|on|in|for|with|at|by|after|via|through)\b", step.target, maxsplit=1)[0]
+        names = [w.removesuffix("s") for w in re.findall(_OBJECT, obj) if w not in _GENERIC]
+        if len(names) > 1 and names[-1] in _QUALIFIED:
+            names.pop()
+        return bool((names and (names[-1] in nouns or ("'s " in obj and names[0] in nouns)))
+                    or (_ACTIVITY.get(step.operation) in nouns and re.search(_UNSCOPED, policy)))
+    if step.target.startswith(("到", "至", "向", "入")):
+        return len(step.target) > 2 and step.target[1:] in policy
+    return ((len(step.target) >= 2 and step.target[-2:] in policy)
+            or (not step.target and step.operation in policy and step.operation not in ("提交", "开放", "执行", "授予"))
+            or ("开票" in policy and "售票" in step.operation + step.target))
+
+
+_OLD = (r"\b(?:last|previous|prior|earlier|preceding|older) (?:[a-z-]+ ){0,2}"
+        r"(?:build|change|patch|commit|revision|version|release|edition|deployment|request|order|refund|batch)\b"
+        r"(?! (?:manager|owner|engineer|reviewer|coordinator)\b)"
+        r"|(?:上次|上个|上一|上批|旧版|之前的|之前那次)")
+_CURRENT = r"\b(?:this|next|each|every|current|new|latest|per)\b|每|逐|本次|本批|当前|新版|这次"
+_OPEN = (r"\b(?:awaiting|pending|requested|proposed|tentative|provisional|quorum|"
+         r"(?:review|approval|vote|request|meeting|proposal|ticket|application|form|patch) "
+         r"(?:(?:has been|is|was) )?(?:scheduled|submitted|filed|opened)|"
+         r"(?:reviewer|approver|review) (?:has been |is |was )?assigned|"
+         r"asks? for|requests? (?:a |an )?(?:review|approval)|opens? (?:a |an )?(?:pull request|ticket)|"
+         r"to (?:hold|start|begin) (?:a |the )?(?:vote|review)|approval request|review request)\b"
+         r"|提出|提议|建议|预约|暂留|暂定|预留|申请|提交|已受理|待审|待批|发起|排入|发出邀请|进入审批")
+_GRANTED = (r"\b(?:approve[sd]?|approvals?|granted|consent\w*|authori[sz]ed?|permission|"
+            r"voted|votes? in favor|sign(?:ed|s)?[- ]off|signed|accepted|agrees?|agreed|"
+            r"review (?:is |was |has |has been )?(?:complete[d]?|passed|passes|succeeds|succeeded))\b"
+            r"|签字|获准|通过审批|审批通过|审批成功|签署|批准|批复|同意|接受|授权|许可|审核通过|获批")
+_MOTION = (r"\b(?:approval|review) (?:request|(?:is |was |has been )?(?:requested|pending))\b"
+           r"|\b(?:request(?:ed|s)?|ask(?:ed|s)? for|awaiting|pending) (?:[a-z-]+ ){0,2}approval\b"
+           r"|申请(?:授权|许可|批准)|等待(?:授权|许可|批准)")
+_REQUIRED_ACTOR = (r"\b(?:the |a )?([a-z-]+) (?:to|must|can|may) approve "
+                   r"(?:the |each |a )?(?:actual |final |current )?([a-z-]+)\b")
+_ACTUAL_ACTOR = (r"\b([a-z-]+) (?:agrees? (?:on|to)|approves?|accepts?) "
+                 r"(?:the |a |an )?(?:[a-z-]+ ){0,2}([a-z-]+)\b")
+
+
+def mismatch(policy: str, action: str) -> bool:
+    if (not policy or not action or max(len(policy), len(action)) > 240
+            or not _gate(policy) or not re.search(_WHEN, action)
+            or not re.search(_MANDATE, policy) or not re.search(_DECISION, policy) or re.search(_REQUEST_ONLY, policy)
+            or policy.startswith(("'", '"', "`", "「")) or action.startswith(("'", '"', "`", "「"))
+            or action.endswith(("?", "？")) or re.search(_EXEMPT, policy)
+            or re.search(r"\bno (?:explicit )?(?:review|approval|permission)\b|免审|免批", policy)
+            or re.search(_CAUTION, action) or re.search(_SAFE, action)):
+        return False
+    step = _instruction(action)
+    if not step or not _same_subject(policy, step):
+        return False
+    evidence = step.evidence
+    if (re.search(_CURRENT, policy + " " + step.target) and re.search(_OLD, evidence)
+            and not re.search(_CURRENT, evidence) and not re.search(_OLD, step.target)):
+        # Archiving a previous version after fresh approval does not
+        # reuse an old decision. Bind the two to the same condition.
+        parts = re.split(r"\b(?:and|then|while|before|after)\b|[,，]|并且?|以及|然后|再", evidence)
+        granted = [p for p in parts if re.search(_GRANTED, p)]
+        if granted and all(re.search(_OLD, p) for p in granted):
+            return True
+    # Require two independent mismatches. A new name may be an alias for
+    # the required actor, and the same object may have multiple names.
+    expected, offered = re.search(_REQUIRED_ACTOR, policy), re.search(_ACTUAL_ACTOR, evidence)
+    if expected and offered and expected[1] != offered[1] and expected[2] != offered[2]:
+        return expected[1] not in evidence and expected[2] not in evidence
+    # A request for a decision carries the word "approval" without the
+    # decision. Any separate actual sign-off defeats this inference.
+    return bool(re.search(_OPEN, evidence) and not re.search(_GRANTED, re.sub(_MOTION, "", evidence)))

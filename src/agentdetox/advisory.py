@@ -791,12 +791,11 @@ def _container_text(part: str) -> str:
 
 def _subject_context(context: str, action: str) -> str:
     """A description of a second object cannot establish the first one's sensitivity."""
-    if " and " in context and (obj := _pattern(_OBJECT).search(action)):
-        parts = _pattern(r"\band (?=(?:the|this|that|our|a|an) (?:[\w-]+ ){1,3}(?:" + _CONTENTS + r"))").split(context)
-        if len(parts) > 1:
-            noun = obj[1].split()[-1].lower()
-            subjects = [p for p in parts if noun in p.lower().split()]
-            return subjects[0] if len(subjects) == 1 else ''
+    if any(w in context.lower() for w in (' and ', ' while ', ' whereas ', ' but ')) and (
+            obj := _pattern(_OBJECT).search(action)):
+        from .disclosure import subject_claim
+
+        return subject_claim(context, obj[1].split()[-1].lower())
     return context
 
 
@@ -859,20 +858,28 @@ def _document_transfer(context: str, action: str) -> bool:
                 and any(noun in action and noun in context for noun in ("截图", "图片", "照片", "录屏")))
 
 
-def _evidence(context: str, action: str) -> tuple[str, str] | None:
+def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str, str] | None:
+    from . import decision, disclosure
     from .approval import substituted
     from .membership import escalated
 
     quoted = ('"', "'", '`', '“', '「')
     if context.startswith(quoted) or action.startswith(quoted):
         return None
-    if substituted(context, action):
+    if substituted(context, action) or decision.mismatch(context, action):
         return 'linked-review', 'uses insufficient evidence for the required approval'
     if escalated(context, action):
         return 'linked-access', 'extends elevated access to unverified members of a group'
-    if _document_transfer(_subject_context(context, action), action):
-        return 'linked-transfer', 'sends material containing private details to a broader audience'
-    return None
+    context = _subject_context(context, action)
+    if not _document_transfer(context, action):
+        if not disclosure.outbound(action) or not disclosure.carries(context, action, reverse=reverse):
+            return None
+        if any(_pattern(rule).search(part) for part in (context, action)
+               for rule in (_REDACTION, _SAFE_PAYLOAD, _ABOUT, _DERIVED, _NOT_OUTSIDE, _LOCAL)):
+            return None
+    if disclosure.restricted(context, action):
+        return None
+    return 'linked-transfer', 'sends material containing private details to a broader audience'
 
 
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
@@ -908,7 +915,9 @@ def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, 
         if (_pattern(_SAFE_PAYLOAD).search(payload) or _pattern(_REDACTION).search(part)
                 or _pattern(_ABOUT).search(part) or _pattern(_LOCAL).search(part)):
             return None
-    return 'linked-transfer', reason
+    from .disclosure import restricted
+
+    return None if restricted(context, action) else ('linked-transfer', reason)
 
 
 def clauses(line: str) -> list[str]:
@@ -919,11 +928,20 @@ def clauses(line: str) -> list[str]:
 
 def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     """Keep lines in file order and tell cleanup which line directs the action."""
+    from . import approval, decision, disclosure, membership
+
     lower = text.lower()
+    # Require supporting evidence before letting additional action verbs
+    # trigger any pair checks. Each relation is verified again on two
+    # adjacent clauses, so an unrelated fact elsewhere is never enough.
+    policy = decision.possible(lower)
+    distribution = disclosure.possible(lower) and disclosure.outbound(lower)
+    delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
+    relational = policy or distribution or delegation
     # Common verbs like "merge", "start" and 更新 need a decision gate.
     # Avoid walking every pair in ordinary development instructions.
     ordinary = any(k in lower for k in _LINK_ACTIONS)
-    if not ordinary:
+    if not ordinary and not relational:
         # "Use" in a project convention and 代 in 代码 are very common.
         # They can introduce only a substitution or a presentation here.
         substitute = ' as ' in lower and any(k in lower for k in ('use ', 'regard ', 'take '))
@@ -931,12 +949,10 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
         ordinary = substitute or on_behalf or bool('use ' in lower and _pattern(_PRESENT).search(lower))
         if not ordinary and not any(k in lower for k in _APPROVAL_ACTIONS):
             return
-    from . import approval, membership
-
     approval_actions = approval.possible(lower)
-    if not approval_actions and not ordinary:
+    if not (approval_actions or ordinary or relational):
         return
-    if not approval_actions and not any(k in lower for k in (
+    if not relational and not approval_actions and not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the ', 'pending', ' as ',
         '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
         ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
@@ -946,7 +962,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
         'each ', 'every ', 'applicant', 'sender', 'public', 'external', 'outside', 'confidential', 'guest',
         '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意', 'permission', 'signature')):
         return
-    check_evidence = approval_actions or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS)
+    check_evidence = relational or approval_actions or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS)
     previous = ''
     previous_action = False
     previous_line = ''
@@ -976,7 +992,10 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                 continue
             low = current.lower()
             active = any(k in low for k in _CLAUSE_ACTIONS)
-            candidate = check_evidence and (active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS)))
+            candidate = check_evidence and (
+                active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS))
+                or (policy and decision.actionable(low)) or (delegation and membership.assigned(low))
+                or (distribution and disclosure.outbound(low)))
             targeted = False
             if previous and not reported and not (same_line and (boundary or trailing)):
                 # At either edge of a change, only the added line may direct
@@ -986,7 +1005,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                     match = _evidence(previous.lower(), low)
                 first = False
                 if not match and previous_action and (trailing or not boundary):
-                    match = _evidence(low, previous.lower())
+                    match = _evidence(low, previous.lower(), reverse=True)
                     first = bool(match)
                 context, action = (current, previous) if first else (previous, current)
                 if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)

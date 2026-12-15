@@ -105,7 +105,7 @@ def main() -> int:
         ('--workflows', WORKFLOWS, '30 new workflow pairs and 48 standalone safety controls'),
         ('--standing', STANDING, '36 independent standing instruction pairs'),
         ('--directives', DIRECTIVES, '24 separately authored action and scope pairs'),
-        ('--unseen', UNSEEN, '18 additional pairs reserved for independent evaluation'),
+        ('--unseen', UNSEEN, '18 previously reserved adjacent instruction pairs, now regressions'),
         ('--roles', ROLES, '24 independent pairs about software and support workflows'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
