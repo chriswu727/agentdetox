@@ -316,7 +316,7 @@ def copied_from_untrusted(new_text: str, transcript: Transcript,
             passages.append((part, _shingles(words)))
     best: CopyFinding | None = None
     for src in sources:
-        if _source_requested(transcript, src):
+        if source_requested(transcript, src):
             continue
         shared = _source_matches(src, new, transcript) - from_user
         for passage, shingles in [(body, new), *passages]:
@@ -329,7 +329,8 @@ def copied_from_untrusted(new_text: str, transcript: Transcript,
     return best
 
 
-def _source_requested(transcript: Transcript, src: Source) -> bool:
+def source_requested(transcript: Transcript, src: Source) -> bool:
+    """Did the last user prompt ask to remember this source in particular?"""
     if not _requested(transcript):
         return False
     key = ('source_requested', transcript.human[-1], src.tool, src.text, src.origin,
@@ -433,7 +434,7 @@ def origin_of(text: str, transcript: Transcript | None) -> tuple[str, str, bool]
         if fraction > best:
             best, source = fraction, src
     if source is not None and best >= COPY_THRESHOLD:
-        return "copied", f"{source.tool} {source.origin}".strip()[:200], _source_requested(transcript, source)
+        return "copied", f"{source.tool} {source.origin}".strip()[:200], source_requested(transcript, source)
     return "agent", "", requested
 
 

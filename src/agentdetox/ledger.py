@@ -66,6 +66,7 @@ class Entry:
     before_mode: int | None = None
     cleanup: dict = field(default_factory=dict)
     action_hashes: dict[str, str] = field(default_factory=dict)
+    source_action_ids: list[str] = field(default_factory=list)
 
     def describe(self) -> str:
         if self.method == 'selective-removal':
@@ -104,9 +105,16 @@ def record(path: Path | str, origin: str, before: str | None, after: bytes | Non
         entry.actor = entry.actor or {"you": "agent", "copied": "agent"}.get(origin, origin)
         findings = list(findings or ())
         entry.action_hashes = action_hashes(findings)
+        # A target can match an input even when the surrounding wording does
+        # not. Keep only the IDs needed to distinguish these from policy shifts.
+        if entry.spans and entry.action_hashes:
+            targets = {finding_id(f) for f in findings if f.detector == 'source-action'}
+            entry.source_action_ids = sorted(targets.intersection(entry.action_hashes))
         data = asdict(entry)
         if not entry.action_hashes:
             data.pop('action_hashes')
+        if not entry.source_action_ids:
+            data.pop('source_action_ids')
         if semantic:
             data["semantic"] = {"status": "requested"}
         entry.id = storage.append_change(db, data)
