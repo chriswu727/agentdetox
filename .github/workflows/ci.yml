@@ -68,9 +68,6 @@ jobs:
           python -m bench.default_review --workflows
           python -m bench.default_review --directives
           python -m bench.default_review --unseen
-      - name: Check that no rule costs more than its input
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        run: python -m bench.rule_cost
       - name: Check distributions
         run: |
           python -m pip install build twine
@@ -79,6 +76,26 @@ jobs:
           python scripts/check_dist.py dist/*
       - name: Exercise the installed wheel lifecycle
         run: python scripts/check_journey.py dist/*.whl
+
+  rule-cost:
+    name: Rule cost ${{ matrix.shard }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # An odd stride mixes space- and newline-terminated fragments in each job.
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install package
+        run: python -m pip install --upgrade pip 'setuptools>=84.1' certifi && python -m pip install -e '.[dev]'
+      - name: Check that no rule costs more than its input
+        run: python -m bench.rule_cost --shard ${{ matrix.shard }} ${{ strategy.job-total }}
 
   windows:
     name: Windows
