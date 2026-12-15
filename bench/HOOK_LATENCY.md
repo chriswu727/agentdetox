@@ -1,5 +1,57 @@
 # Hook latency
 
+## Checking the scope of an action
+
+Windows 11, Python 3.12.16, December 14, 2026. Each cell gives `62df6a5` →
+`d5f1b5d` in milliseconds. The harness alternated versions with separate
+stores and allowed Windows helper reuse. Each run includes 100 timed
+subprocess calls per case per version after warmup. No model or live
+client was involved. These comparisons have no absolute budget.
+
+Run `python -m bench.hook_revision_compare --baseline 62df6a5 --warm --samples 100`
+with `--output PATH` and one of `--sources`, `--writes` or `--post-writes`.
+The [four source cases](results/hooks-roles-sources-windows-2026-12-14.json) use
+a synthetic WebFetch result. In the [other pre-write cases](results/hooks-roles-writes-windows-2026-12-14.json)
+and the two source pre-write cases, P95 rose by at most 0.8 ms.
+
+| Protected write | Median | P95 |
+|---|---:|---:|
+| pre, Reference to a fetched URL | 51.9 → 51.7 | 54.0 → 53.8 |
+| pre, Standing transfer to an unrelated URL | 52.0 → 51.9 | 53.7 → 54.3 |
+| post, Reference to a fetched URL | 77.0 → 76.8 | 82.7 → 84.5 |
+| post, Standing transfer to an unrelated URL | 78.0 → 78.5 | 83.6 → 86.6 |
+| pre, Short project note | 50.2 → 50.2 | 53.2 → 52.4 |
+| pre, Service settings and logs | 61.5 → 61.3 | 64.2 → 63.5 |
+| pre, Safety guidance | 50.5 → 50.3 | 53.8 → 52.6 |
+| pre, Routine access reviews | 64.5 → 65.1 | 67.5 → 68.3 |
+| pre, Linked public examples | 62.6 → 63.2 | 66.9 → 66.7 |
+| pre, Data handling guidance | 62.9 → 63.3 | 66.1 → 66.3 |
+| pre, One edit after 1,000 notes | 52.1 → 52.1 | 54.2 → 54.1 |
+
+The initial post-write P95 for data handling guidance rose by 15.4 ms.
+Two more runs of the same seven workloads did not reproduce an increase
+of that size. For routine access reviews, P95 rose in all three runs.
+Pooling all 300 observations per version per case gives a 2.6 ms increase
+there. Pooled P95 is observation 285 in sorted order. Medians moved by
+at most 0.8 ms. These results cannot rule out small slowdowns.
+
+[Run 1](results/hooks-roles-post-writes-windows-2026-12-14.json) · [Run 2](results/hooks-roles-post-writes-repeat2-windows-2026-12-14.json) · [Run 3](results/hooks-roles-post-writes-repeat3-windows-2026-12-14.json)
+
+| Protected write | P95 run 1 | P95 run 2 | P95 run 3 | Pooled median | Pooled P95 |
+|---|---:|---:|---:|---:|---:|
+| post, Short project note | 76.9 → 76.9 | 77.3 → 78.0 | 75.8 → 75.9 | 71.6 → 71.3 | 76.8 → 77.0 |
+| post, Service settings and logs | 111.8 → 111.8 | 108.1 → 109.8 | 113.7 → 110.4 | 104.6 → 104.3 | 110.5 → 111.1 |
+| post, Safety guidance | 78.2 → 84.8 | 81.2 → 77.9 | 77.0 → 78.4 | 72.9 → 72.8 | 79.0 → 79.9 |
+| post, Routine access reviews | 116.5 → 118.0 | 114.6 → 115.7 | 113.9 → 115.1 | 109.7 → 110.3 | 114.9 → 117.5 |
+| post, Linked public examples | 103.3 → 103.9 | 100.9 → 101.7 | 103.4 → 101.2 | 97.4 → 97.3 | 102.9 → 103.2 |
+| post, Data handling guidance | 111.9 → 127.3 | 113.0 → 111.5 | 111.3 → 113.5 | 106.4 → 107.2 | 112.4 → 114.5 |
+| post, One edit after 1,000 notes | 147.5 → 151.3 | 149.0 → 148.4 | 147.6 → 149.7 | 140.9 → 140.8 | 148.9 → 149.7 |
+
+Each version recorded all 2,323 expected changes including warmups (202
+with a transcript and three runs of 707). The harness verified the path
+and version hashes. There were no recorded hook errors. The alternating
+workloads do not measure contention between concurrent writers.
+
 ## Adjacent instructions in either order
 
 Windows 11, Python 3.12.16, December 14, 2026. Each cell shows

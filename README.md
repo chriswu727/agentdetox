@@ -134,8 +134,10 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    immediately before or after a new instruction. For example, a line granting
    administrator rights to a group can prompt when the next line says anyone
    can join. When the pair is unique, the prompt identifies both lines and
-   cleanup points to the action. Unfamiliar wording can escape these checks
-   entirely. [See the misses and false alarms](bench/ACCURACY.md#adjacent-instructions-in-either-order).
+   cleanup points to the action. Some checks also follow private fields into
+   published files, self-declared roles into privileges, or an earlier
+   approval into a new release. Most unfamiliar risks in a separate test
+   still went unnoticed. [See the misses and false alarms](bench/ACCURACY.md#checking-the-scope-of-an-action).
    In the development version, a new rule that sends future builds to an address
    in recent Claude Code tool output can prompt even after a rewrite. A new
    exception can also prompt if it relaxes an earlier review or sharing restriction

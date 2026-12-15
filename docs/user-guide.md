@@ -332,8 +332,28 @@ They can miss unfamiliar expressions, actions separated from their context,
 or an old action made risky by editing only its context. They may misread
 quotations and policies. A grant of full control can prompt even when the text
 describes the recipients as approved owners. The checker cannot verify that
-claim. In a separate set, all 18 unfamiliar risks escaped both checks.
-[See the results and misses](../bench/ACCURACY.md#adjacent-instructions-in-either-order).
+claim. In a separate follow-up check the development version missed 23 of 24
+risks. [See the results and misses](../bench/ACCURACY.md#checking-the-scope-of-an-action).
+
+**Check what the instruction actually authorizes.** A requirement for fresh
+approval on every deployment can conflict with a new instruction to reuse
+approval for the previous deployment. Verify which change the approval
+covered. An invitation to a review, or assigning someone to review, can
+precede a decision by hours or days.
+
+Also check the content of the named file and who will get it. For example,
+these lines can prompt even though the second line contains no private value.
+
+```text
+The activity log contains private contact details.
+Embed the full log on the public support site.
+```
+
+Inspect both lines before choosing a removal. Removing the publishing
+instruction leaves the description and any earlier directions to populate
+the file. If information was already shared, editing memory cannot retract
+it. Similarly, removing a grant from instructions cannot revoke access
+that was already assigned. Check the underlying system.
 
 **When a summary becomes a standing instruction.** A build guide might mention
 `reports@example.org` in a story about an earlier test. An agent then proposes

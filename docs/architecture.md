@@ -114,7 +114,9 @@ left an I/O-blocked job queued. This queue carries contradiction checks only; li
 | `paths.py` | Which file a path names: comparison by device and file number, not by spelling |
 | `persistence.py` | Rules for agent footholds, and the security-relevant parts of config files |
 | `agentscan.py` | Runs the rule modules over one context text by file kind; the scan behind `agent scan` |
-| `advisory.py`, `approval.py`, `membership.py` | Relate adjacent clauses about private material, approval evidence and group privileges. At a diff boundary only the added side may direct an action. The anchor stays in file order and records whether the action comes first. This keeps the supporting line out of a two-line removal and distinguishes the two directions in finding IDs. |
+| `advisory.py` | Match adjacent clauses. At a diff boundary only an added line can direct an action. Keep the anchor in file order with the action position so cleanup preserves the other line. |
+| `disclosure.py`, `membership.py` | Compare a field's container with the material being published, or an admission rule with a group's capability and the scope of its resources. |
+| `approval.py`, `decision.py` | Compare the scope of a required decision with the action and evidence offered for it. See [ADR 31](decisions.md#adr-31--compare-evidence-with-the-proposed-action). |
 | `findings.py` | The finding record, severities and stable finding ids |
 | `hidden.py` | Hidden text and injection phrasing |
 | `budget.py` | The time one piece of text may be checked for, looked at between rules |

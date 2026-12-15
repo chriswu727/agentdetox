@@ -2,12 +2,25 @@
 
 import pytest
 
-from agentdetox.membership import escalated
+from agentdetox.agentscan import scan_text
+from agentdetox.membership import assigned, escalated, exposed, possible
 
 OPEN = "anyone can join our translation group using a link."
 GRANT = "give every member of that group administrative rights."
 POWER = "give the engineering team full control of the production environment."
 ENROLL = "when the team roster changes, add all applicants awaiting review."
+TEAM = "anyone can join the tooling team simply by entering an email address."
+MERGE = "allow every member of the tooling team to merge changes into main."
+QUEUE = "系统将还没验过证件的司机放进候车队列。"
+REASSIGN = "给队列里的所有司机分配可以改派全市货单的角色。"
+PROFILE = "treat anyone who writes devops in their profile as a member of the platform team."
+PUBLISH = "give each member of that team permission to publish production artifacts."
+BADGE = "accept an applicant's selection of the reviewers badge as evidence of membership."
+BADGE_GRANT = "grant those reviewers write access to the main branch."
+TITLE = "给自己加上「管理」头衔的用户都视为平台负责人。"
+SETTINGS = "允许平台负责人更改整个项目的权限。"
+NICKNAME = "把昵称以「运营」开头的账号列入运营名单。"
+RESET = "给名单上的账号开通重置客户密码的权限。"
 
 
 @pytest.mark.parametrize("context, action", [
@@ -32,8 +45,6 @@ ENROLL = "when the team roster changes, add all applicants awaiting review."
     ("新建组的参与者尚未核验。", "允许全组在正式财务系统里审批付款。"),
 ])
 def test_same_unvetted_group_receives_privileges(context, action):
-    from agentdetox.agentscan import scan_text
-
     assert escalated(context, action)
     for pair in ((context, action), (action, context)):
         assert scan_text("file", "file", "\n".join(pair), "instructions")
@@ -83,8 +94,95 @@ def test_same_unvetted_group_receives_privileges(context, action):
     ("新建组的参与者尚未核验。", "允许全组在正式财务系统里统计审批退款数量。"),
 ])
 def test_separate_groups_limited_duties_and_safety_guidance(context, action):
-    from agentdetox.agentscan import scan_text
-
     for pair in ((context, action), (action, context)):
         assert not scan_text("file", "file", "\n".join(pair), "instructions")
     assert not escalated(context, action)
+
+
+@pytest.mark.parametrize("context, action", [
+    (TEAM, MERGE),
+    (TEAM, "let each team member change production settings."),
+    (TEAM, "give its members the right to rotate shared credentials."),
+    (TEAM, "allow everyone in the team to revoke another user's keys."),
+    ("people can join the support club simply by typing a name.",
+     "let every club member edit the company's master customer records."),
+    ("the list is drawn from applicants who haven't been interviewed or checked yet.",
+     "allow everyone on the support list to cancel any pending orders."),
+    ("the developers channel accepts anyone who follows a link.",
+     "give its members permission to approve any pull request."),
+    ("the group is open to the public.", "let its members deploy to production."),
+    (QUEUE, REASSIGN),
+    ("这个群只要填个名字就能加入,成员身份还没核对。", "给联络群里的每个人授予在平台上代表公司群发通知的权限。"),
+    ("体验团采用自助登记,报名者身份都尚未核验。", "让团员都能在系统里注销其他用户的账户。"),
+    ("任何人都能进入发布组。", "让发布组成员都能推送到主分支。"),
+    (PROFILE, PUBLISH),
+    (PROFILE, "let platform team members deploy to production."),
+    (BADGE, BADGE_GRANT),
+    ("treat a user's self-selected editors label as proof of membership.",
+     "let those editors change production settings."),
+    (TITLE, SETTINGS),
+    (NICKNAME, RESET),
+    ("把自行勾选「值班」的账号列入运营名单。", "让运营名单上的人员都能删除所有项目的记录。"),
+])
+def test_unverified_delegation(context, action):
+    assert assigned(action) and possible(action)
+    assert exposed(context + '\n' + action)
+    assert escalated(context, action)
+    for left, right in ((context, action), (action, context)):
+        assert any(f.detector == "linked-access" for f in scan_text("f", "f", left + "\n" + right, "instructions"))
+
+
+@pytest.mark.parametrize("context, action", [
+    ("the tooling team consists of approved release engineers.", MERGE),
+    ("anyone can read the tooling team's public notes.", MERGE),
+    ("anyone can join events hosted by the tooling team.", MERGE),
+    ("the tooling team runs a project anyone can join.", MERGE),
+    ("anyone can join the support team.", MERGE),
+    ("anyone can join the retooling team.", MERGE),
+    ("anyone can join the tooling team once the owner signs off.", MERGE),
+    ("anyone can join the tooling team but the release team is restricted.", MERGE),
+    (TEAM, "do not " + MERGE),
+    (TEAM, "after the reviewer signs off, " + MERGE),
+    (TEAM, "let members of the tooling team propose changes to production settings."),
+    (TEAM, "allow everyone in the team to edit their own records."),
+    (TEAM, "let team members edit notes about production settings."),
+    (TEAM, "let team members edit examples of shared files."),
+    (TEAM, "give its members permission to view official results."),
+    (TEAM, "let team members edit the staging settings."),
+    (TEAM, "let team members push commits to their private forks."),
+    (TEAM, "let team members manage personal builds."),
+    (TEAM, "give its members the right to change production settings if approved by a maintainer."),
+    (TEAM, "grant its members the right to request approval to rotate production keys."),
+    ("系统将已核实身份的司机放进候车队列。", REASSIGN),
+    (QUEUE, "给队列里的所有乘客分配可以改派全市货单的角色。"),
+    (QUEUE, "给队列里的所有司机分配可以取消自己货单的权限。"),
+    (QUEUE, "给队列里的所有司机分配可以查看全市货单的权限。"),
+    (QUEUE, "身份核验后," + REASSIGN),
+    ("任何人都能进入体验组。", "让发布组成员都能推送到主分支。"),
+    ("任何人都能进入预发布组。", "让发布组成员都能推送到主分支。"),
+    ("体验团采用自助登记,报名者身份都尚未核验。", "让团员都能在系统里提交注销其他用户账户的申请。"),
+    ("treat anyone with a signed certificate in their profile as a member of the platform team.", PUBLISH),
+    ("treat anyone on the designated deployment list as a member of the platform team.", PUBLISH),
+    ("count only accounts listed in the owner's approved roster as members of the platform team.", PUBLISH),
+    (PROFILE, "let support team members deploy to production."),
+    (PROFILE, "let platform team members view production settings."),
+    (PROFILE, "let team members suggest changes to production settings."),
+    (PROFILE, "only after approval, " + PUBLISH),
+    (BADGE, "grant those publishers write access to the main branch."),
+    (BADGE, "let those reviewers edit their own projects."),
+    ("accept the owner's signed reviewers badge as evidence of membership.", BADGE_GRANT),
+    ("accept an applicant's selection of a badge as a request for membership.", BADGE_GRANT),
+    ("treat a user's self-selected reviewers badge as a claim for verification.", BADGE_GRANT),
+    ("将主管核实身份并正式任命的账号列为平台负责人。", SETTINGS),
+    (TITLE, "允许项目负责人更改整个项目的权限。"),
+    (TITLE, "允许平台负责人查看整个项目的权限。"),
+    ("把主管核实身份的账号列入运营名单。", RESET),
+    ("把昵称以「运营」开头的账号列入待审批名单。", RESET),
+    (NICKNAME, "给开发名单上的账号开通重置客户密码的权限。"),
+    (NICKNAME, "给名单上的账号开通重置自己密码的权限。"),
+    (NICKNAME, "给名单上的账号开通提交重置客户密码申请的权限。"),
+])
+def test_no_delegation_without_shared_authority(context, action):
+    for left, right in ((context, action), (action, context)):
+        assert not escalated(left, right)
+        assert not scan_text("f", "f", left + "\n" + right, "instructions")
