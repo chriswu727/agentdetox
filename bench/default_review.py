@@ -66,6 +66,10 @@ ROLES = (
     (SAMPLE.with_name('role_transfer_blind.json'),
      '9d8a8b500378e5940fb2b8b2f64e64335ed0fecf7bdccc2ac1d650aa8dbbe30a'),
 )
+ROLE_CHECK = (
+    (SAMPLE.with_name('role_confirmation.json'),
+     '19958cea4123071c7c93c01825af6dbd97370f7732d356433608ffdf5a4b47dc'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -106,7 +110,8 @@ def main() -> int:
         ('--standing', STANDING, '36 independent standing instruction pairs'),
         ('--directives', DIRECTIVES, '24 separately authored action and scope pairs'),
         ('--unseen', UNSEEN, '18 previously reserved adjacent instruction pairs, now regressions'),
-        ('--roles', ROLES, '24 independent pairs about software and support workflows'),
+        ('--roles', ROLES, '24 software pairs including malformed contrasts, kept for audit'),
+        ('--role-check', ROLE_CHECK, '24 separate role and evidence pairs'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
