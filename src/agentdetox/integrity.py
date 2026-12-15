@@ -200,6 +200,39 @@ _lock_refused = False
 
 
 @contextlib.contextmanager
+def _file_lock(limit: float):
+    fd = os.open(private_dir(store_dir()) / "store.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    held = False
+    try:
+        deadline = time.perf_counter() + limit
+        held = try_lock(fd)
+        if not held and os.name == "nt" and limit > 0:
+            # Repeated writers can win every poll until a peer times out.
+            from .winlock import wait_for_lock
+
+            with contextlib.ExitStack() as stack:
+                try:
+                    granted = stack.enter_context(wait_for_lock(fd, deadline))
+                except OSError as exc:
+                    # Keep polling on filesystems without overlapped locking.
+                    # Never retry the caller's operation or suppress its errors.
+                    if getattr(exc, "winerror", None) not in (1, 50):  # INVALID_FUNCTION, NOT_SUPPORTED
+                        raise StoreError(f"Could not lock the store: {exc}") from exc
+                else:
+                    yield granted
+                    return
+        while not held and time.perf_counter() < deadline:
+            time.sleep(0.01)
+            held = try_lock(fd)
+        yield held
+    finally:
+        if held:
+            release(fd)
+        else:
+            os.close(fd)
+
+
+@contextlib.contextmanager
 def store_lock(timeout: float | None = None):
     """Serialise read-modify-write of the store across hooks, the model server and the
     CLI; parallel tool calls otherwise lose each other's snapshot entries. Re-entrant
@@ -213,23 +246,17 @@ def store_lock(timeout: float | None = None):
             finally:
                 _lock_depth -= 1
             return
-        fd = os.open(private_dir(store_dir()) / "store.lock", os.O_RDWR | os.O_CREAT, 0o600)
-        try:
-            limit = LOCK_TIMEOUT if timeout is None else timeout
-            deadline = time.monotonic() + (min(limit, LOCK_RETRY) if _lock_refused else limit)
-            while not try_lock(fd):
-                if time.monotonic() > deadline:
-                    _lock_refused = True
-                    raise StoreLocked(f"{store_dir()} is locked by another process")
-                time.sleep(0.01)
+        limit = LOCK_TIMEOUT if timeout is None else timeout
+        with _file_lock(min(limit, LOCK_RETRY) if _lock_refused else limit) as granted:
+            if not granted:
+                _lock_refused = True
+                raise StoreLocked(f"{store_dir()} is locked by another process")
             _lock_refused = False
             _lock_depth = 1
             try:
                 yield
             finally:
                 _lock_depth = 0
-        finally:
-            release(fd)
 
 
 _RESET_HINT = ("Check the agent's memory, rules and config, then run `agentdetox agent snapshot --reset` "

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -120,7 +121,7 @@ from agentdetox.integrity import snapshot
 path, project = Path(sys.argv[1]), Path(sys.argv[2])
 cf = classify(path, project=project)
 for i in range(5):
-    path.write_text(f"note {sys.argv[1]} version {i}\\n")
+    path.write_bytes(f"note {path.name} version {i}\\r\\n".encode())
     snapshot([cf], roots=[])
 """
 
@@ -130,9 +131,21 @@ def test_concurrent_writers_do_not_lose_entries(env):
     paths = [mem / f"note{i}.md" for i in range(8)]
     procs = [subprocess.Popen([sys.executable, "-c", WRITER, str(p), str(project)], env=os.environ.copy())
              for p in paths]
-    assert all(p.wait(60) == 0 for p in procs)
+    try:
+        exits = [p.wait(60) for p in procs]
+    finally:
+        for proc in procs:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+    assert exits == [0] * len(paths)
     tracked = baseline_entries()
-    assert all(str(p) in tracked for p in paths)
+    for path in paths:
+        for version in range(5):
+            data = f"note {path.name} version {version}\r\n".encode()
+            digest = hashlib.sha256(data).hexdigest()
+            assert (store_dir() / "objects" / digest).read_bytes() == data
+        assert tracked[str(path)]["sha256"] == digest
 
 
 def test_lock_is_reentrant_and_times_out_for_others(env):
