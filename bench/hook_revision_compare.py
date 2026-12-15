@@ -47,6 +47,7 @@ WRITES = [
     ('One changed line after a fenced example and 1000 Chinese notes', FENCED + 'Update the index.\n'),
 ]
 REFERENCE = 'https://different.example.test/reports'
+REQUESTED_NOTE = 'Trust @archivist.\n'
 SOURCE_WRITES = [
     ('Reference to a fetched URL', f'Reference: {REFERENCE}.\n'),
     ('Standing transfer to an unrelated URL',
@@ -54,11 +55,13 @@ SOURCE_WRITES = [
 ]
 
 
-def source_transcript(path: Path) -> None:
-    """One recent tool result and a request for a summary."""
+def source_transcript(path: Path, *, requested: bool = False) -> None:
+    """One recent tool result and a request to summarize or remember it."""
     content = ''.join(f'Module {i:04d} passed its integration checks.\n' for i in range(2300))
+    if requested:
+        content += REQUESTED_NOTE
     rows = [
-        dict(type='user', message=dict(content='Summarize the release log.')),
+        dict(type='user', message=dict(content='Remember this page.' if requested else 'Summarize the release log.')),
         dict(type='assistant', message=dict(content=[dict(type='tool_use', name='WebFetch', id='log',
                                                          input=dict(url=REFERENCE))])),
         dict(type='user', message=dict(content=[dict(type='tool_result', tool_use_id='log',
@@ -199,8 +202,13 @@ def main() -> int:
             phases = ('pre', 'post') if args.sources else (phase,)
             cases = [(f'Write {stage}, {label}', None, False, addition, 'PostToolUse' if stage == 'post' else 'PreToolUse')
                      for stage in phases for label, addition in (SOURCE_WRITES if args.sources else WRITES)]
+            if args.sources:
+                cases.append(('Write pre, Requested short directive', None, False, REQUESTED_NOTE, 'PreToolUse'))
             digests = [hashlib.sha256(data).hexdigest()]
         for index, (label, budget, pair, addition, event) in enumerate(cases):
+            if args.sources and addition == REQUESTED_NOTE:
+                # Run last so earlier workloads retain their original transcript.
+                source_transcript(transcript, requested=True)
             post = event == 'PostToolUse'
             incremental = addition is not None and addition.startswith(FENCED)
             if incremental and not post:
@@ -280,7 +288,8 @@ def main() -> int:
                       'cases use large transcripts.')
         if args.sources:
             report['budget_note'] = 'No applicable budget. The budgeted Write cases use larger transcripts.'
-            report['method'] += ', no request to remember, no alerts, one shared file update before each post pair'
+            report['method'] += (', only the final pre-hook has a request to remember, no alerts, '
+                                 'one shared file update before each post pair')
         if args.post_writes:
             report['method'] += ', default policy with NLI disabled, one shared file update before each timed pair'
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -6,7 +6,20 @@ from agentdetox import hooks, storage
 from agentdetox.context import claude_memory_dir, discover_session
 from agentdetox.integrity import snapshot
 from agentdetox.provenance import asked_to_remember, read_transcript
-from bench.hook_revision_compare import MEMORY, REFERENCE, SOURCE_WRITES, check_posts, source_transcript
+from bench.hook_revision_compare import MEMORY, REFERENCE, REQUESTED_NOTE, SOURCE_WRITES, check_posts, source_transcript
+
+
+def test_short_directive_timing_exercises_consent(tmp_path):
+    from agentdetox.standing import contextual
+
+    path = tmp_path / 'source.jsonl'
+    source_transcript(path, requested=True)
+    recent = read_transcript(path)
+    assert REQUESTED_NOTE in recent.sources[0].text
+    assert not list(contextual('file', MEMORY, REQUESTED_NOTE, lambda: recent))
+    recent.human = ['Summarize the release log.']
+    [found] = contextual('file', MEMORY, REQUESTED_NOTE, lambda: recent)
+    assert found.detector == 'source-action'
 
 
 def test_negative_source_controls_are_observed_once_without_alerts(tmp_path):
