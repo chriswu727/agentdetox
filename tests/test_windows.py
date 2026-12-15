@@ -265,6 +265,112 @@ def test_hook_reads_the_event_as_utf8_whatever_the_locale(monkeypatch):
     assert seen == [event]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="native Windows byte-range lock")
+@pytest.mark.parametrize("late", [False, True], ids=["granted", "grant-during-cancel"])
+def test_queued_lock_shares_the_legacy_byte_and_releases_it(monkeypatch, late):
+    from agentdetox import integrity, winlock
+
+    monkeypatch.setattr(integrity, "_lock_refused", False)
+    path = integrity.private_dir(store_dir()) / "store.lock"
+    legacy = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    assert compat.try_lock(legacy)
+    finish = winlock._finish
+
+    def handoff(handle, op, ms):
+        nonlocal legacy
+        if legacy is not None:
+            # Release only once the request is pending. Simulate a timeout
+            # racing a real grant, so CancelIoEx has nothing left to cancel.
+            compat.release(legacy)
+            legacy = None
+            assert finish(handle, op, ms)
+            return not late
+        return finish(handle, op, ms)
+
+    monkeypatch.setattr(winlock, "_finish", handoff)
+    try:
+        if late:
+            with pytest.raises(integrity.StoreLocked), store_lock():
+                pytest.fail("entered after a timeout")
+        else:
+            with pytest.raises(ValueError, match="writer failed"), store_lock(), store_lock():
+                assert legacy is None
+                probe = os.open(path, os.O_RDWR)
+                try:
+                    assert not compat.try_lock(probe)
+                finally:
+                    os.close(probe)
+                raise ValueError("writer failed")
+        assert legacy is None
+        with store_lock(timeout=0):
+            pass
+        path.unlink()  # all handles, including the overlapped one, must be closed
+    finally:
+        if legacy is not None:
+            compat.release(legacy)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="native Windows byte-range lock")
+def test_interrupt_immediately_after_lock_submission_drains_request(monkeypatch):
+    from agentdetox import integrity, winlock
+
+    path = integrity.private_dir(store_dir()) / "store.lock"
+    held = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    assert compat.try_lock(held)
+    submit = winlock.kernel.LockFileEx
+    finish = winlock._finish
+    drained = []
+
+    def interrupt(*args):
+        assert not submit(*args)
+        raise KeyboardInterrupt
+
+    def observe(handle, op, ms):
+        try:
+            return finish(handle, op, ms)
+        except OSError as exc:
+            drained.append(exc.winerror)
+            raise
+
+    monkeypatch.setattr(winlock.kernel, "LockFileEx", interrupt)
+    monkeypatch.setattr(winlock, "_finish", observe)
+    try:
+        with pytest.raises(KeyboardInterrupt), store_lock():
+            pytest.fail("entered while another writer held the lock")
+        assert drained == [winlock.win.ERROR_OPERATION_ABORTED]
+    finally:
+        compat.release(held)
+    with store_lock(timeout=0):
+        pass
+    path.unlink()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="native Windows byte-range lock")
+@pytest.mark.parametrize("code", [50, 5])
+def test_only_unsupported_locking_falls_back_to_polling(monkeypatch, code):
+    from agentdetox import integrity, winlock
+
+    monkeypatch.setattr(integrity, "_lock_refused", False)
+    path = integrity.private_dir(store_dir()) / "store.lock"
+    held = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    assert compat.try_lock(held)
+
+    def fail(*args):
+        raise winlock.c.WinError(code)
+
+    monkeypatch.setattr(winlock.kernel, "ReOpenFile", fail)
+    try:
+        with pytest.raises(integrity.StoreError) as error, store_lock(timeout=0.05):
+            pytest.fail("entered without the lock")
+        if code == 50:
+            assert isinstance(error.value, integrity.StoreLocked)
+        else:
+            assert error.value.__cause__.winerror == code
+    finally:
+        compat.release(held)
+    path.unlink()
+
+
 # The next two only bite on real Windows, where a descriptor opened without O_BINARY
 # rewrites line endings.
 

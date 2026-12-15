@@ -109,6 +109,8 @@ agentdetox status
 On Windows, install Git for Windows. Shell-write analysis understands Git Bash syntax.
 PowerShell and cmd.exe syntax are outside its scope. Claude Code hooks can reuse a local Python
 process for up to 60 seconds between calls. Set `AGENTDETOX_WARM=0` to disable reuse.
+Concurrent writers can now [wait for the same store lock](bench/HOOK_LATENCY.md#windows-store-contention)
+without repeatedly racing for it. A prolonged wait still raises a store error.
 [Windows validation](docs/windows-validation.md)
 
 `doctor` reports missing, outdated or duplicate hooks. The first session scans existing context

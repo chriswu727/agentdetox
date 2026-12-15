@@ -127,6 +127,7 @@ left an I/O-blocked job queued. This queue carries contradiction checks only; li
 | `daemon.py` | The model server (Unix socket), or a job queue where there is none (Windows) |
 | `background.py` | Durable job files, attempts, retention and background health |
 | `integrity.py` | Snapshot store: baseline, content-addressed copies, verify, restore, quarantine, locking |
+| `winlock.py` | [Contended store locks on Windows](decisions.md#adr-32-queue-contended-windows-store-locks) |
 | `safefs.py` | File access through an opened folder, so a swapped parent cannot redirect recovery, cleanup or library reads |
 | `library.py` | Inspection of a chosen folder of memory files: durable runs, inventory, review, exact-version cleanup and dismissal |
 | `storage.py` | SQLite schema, transactional legacy migration, indexed metadata and references |

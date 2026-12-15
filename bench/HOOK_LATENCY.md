@@ -1,5 +1,58 @@
 # Hook latency
 
+## Windows store contention
+
+Native Windows 11, Python 3.12.16, December 14, 2026. Each independent Python
+process took five snapshots of its own memory file. All writers started from
+one barrier with a shared temporary store. The table gives the range across
+three paired runs per workload, alternating which version ran first.
+The final comparison uses `8e0f712` and `caf87e4`. [All measurements](results/store-contention-windows-2026-12-14.json)
+include the pilot, the initial implementation, failures and the final pairs
+in execution order. An earlier [CI failure](https://github.com/chriswu727/agentdetox/actions/runs/49441965095/job/152193401574)
+and its [successful retry](https://github.com/chriswu727/agentdetox/actions/runs/49441965095/job/152224968203)
+motivated this test. The CI log did not identify what consumed the wait budget.
+
+| Writers | Added hold | Version | First wait P50 (ms) | All waits P50 (ms) | All waits P95 (ms) | Longest wait (ms) | Snapshots completed |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| 8 | none | Poll | 207–282 | 0.2 | 354–445 | 556–694 | 120/120 |
+| 8 | none | Queue | 78–81 | 132–137 | 141–172 | 150–172 | 120/120 |
+| 32 | none | Poll | 667–1,203 | 0.2–0.3 | 1,876–2,138 | 2,982–3,002 | 480/480 |
+| 32 | none | Queue | 324–498 | 597–658 | 637–825 | 652–886 | 480/480 |
+| 32 | 70 ms | Poll | 2,822–3,817 | 0.3–185 | 8,057–8,289 | 10,013–10,015 | 443/480 |
+| 32 | 70 ms | Queue | 1,412–1,465 | 2,807–2,829 | 2,823–2,889 | 2,824–2,918 | 480/480 |
+
+The old loop often let one process finish several writes before another got
+its first turn. Queueing improved the first wait and the tail, at the cost
+of a longer median across repeated acquisitions. With 32 writers and no
+added hold, total time was 3.24–3.37 s before and 3.12–3.71 s after.
+These are lock waits and batch times. They do not predict single-hook latency.
+
+The 70 ms sleep inside each lock models a slow holder. Eight baseline
+writers timed out in the final three runs and stopped at the first error,
+leaving 37 planned snapshots unfinished. Each attempted wait, including
+timeouts, counts toward the percentiles. Every completed version matched
+its bytes. The final candidate had all expected checkpoint hashes and
+all databases passed SQLite integrity checks. This synthetic stress case
+cannot establish how frequently timeouts occur on users' machines.
+
+To reproduce, run the same harness with `PYTHONPATH` set to each checkout's
+`src` directory. Use `--writers 8` or `--writers 32` and add `--hold-ms 70`
+for the slow-holder case.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m bench.store_contention --writers 32 --writes 5 --output waits.json
+```
+
+### Single-writer post-hooks
+
+The [alternating post-write comparison](results/hooks-locks-post-writes-windows-2026-12-14.json)
+ran `python -m bench.hook_revision_compare --baseline 8e0f712 --warm --post-writes --samples 100`
+with `--output PATH` on the same machine. All seven cases recorded all 707
+changes per version including warmups, with no hook errors. Median changes
+ranged from −2.4 to +0.6 ms, P95 changes from −4.4 to +4.2 ms. Five of
+seven P95s increased. These runs have no absolute latency budget. They used
+hook subprocesses with helper reuse enabled and no live client or model.
+
 ## Checking the scope of an action
 
 Windows 11, Python 3.12.16, December 14, 2026. Each cell gives `62df6a5` →

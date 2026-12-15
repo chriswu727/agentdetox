@@ -451,3 +451,23 @@ permission directory. No new record of the extracted fields is stored.
 This choice improves known examples. The [follow-up comparison](../bench/ACCURACY.md#checking-the-scope-of-an-action)
 showed no additional detections on the separately frozen set. Keep those
 misses visible when deciding whether to expand this approach.
+
+## ADR 32 — Queue contended Windows store locks
+
+When a writer takes several snapshots in succession, it can release and take
+the lock again while other processes sleep between polls. A waiter can time
+out even when individual transactions finish quickly. Keep the nonblocking
+first attempt. Only a contended Windows store opens an asynchronous handle
+with [ReOpenFile](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-reopenfile)
+and requests byte zero with [LockFileEx](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-lockfileex).
+This keeps mutual exclusion with older hooks and avoids a second lock namespace.
+An unsupported operation falls back to the original polling loop with the
+same deadline. Other acquisition errors are reported as store failures.
+
+The normal acquisition budget remains ten seconds. Once a wait times out,
+the next attempt has at most 250 ms until one succeeds. On timeout or
+interruption, request [cancellation](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-cancelioex),
+wait for completion and release any late grant before closing the handle.
+Cleanup can take time beyond the wait budget. No strict ordering or
+end-to-end deadline is guaranteed. POSIX locks and nonblocking worker
+elections are unchanged. See the [Windows measurements](../bench/HOOK_LATENCY.md#windows-store-contention).

@@ -61,6 +61,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- On Windows, concurrent snapshot writers now wait on the existing store lock
+  when another writer is busy. This reduces timeouts when one writer rapidly
+  reacquires the lock. The wait budget, store format and recovery checks are
+  unchanged. [Contention measurements](bench/HOOK_LATENCY.md#windows-store-contention).
+
 - Linked warnings follow the Markdown fences in the proposed file even if
   the opening marker predates the edit. Repeated grants keep separate findings
   when only one refers to the preceding membership description. Reports of

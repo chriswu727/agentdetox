@@ -108,6 +108,8 @@ agentdetox status
 
 Windows 上请安装 Git for Windows。Shell 写入分析支持 Git Bash 语法，暂不支持 PowerShell 或 cmd.exe。
 Claude Code 钩子可复用一个本地 Python 进程，空闲 60 秒后退出。设置 `AGENTDETOX_WARM=0` 可关闭复用。
+多个进程同时写入时，可[排队等待同一把存储锁](bench/HOOK_LATENCY.md#windows-store-contention)，
+减少反复争抢造成的超时。等待超时仍会报告存储错误。
 [Windows 验证记录（英文）](docs/windows-validation.md)
 
 `doctor` 会报告缺失、过时或重复的钩子。首次会话先扫描已有上下文，再记录恢复检查点。

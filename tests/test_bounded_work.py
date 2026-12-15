@@ -111,7 +111,6 @@ def test_added_lines(old, new, lines):
     assert [s["line"] for s in attribute_lines(old, new, None)] == lines
 
 
-@pytest.mark.skipif(os.name != "posix", reason="holds the lock through a second descriptor")
 def test_a_second_wait_for_a_held_lock_is_short(monkeypatch):
     monkeypatch.setattr(integrity, "LOCK_TIMEOUT", 0.6)
     monkeypatch.setattr(integrity, "LOCK_RETRY", 0.05)
@@ -120,11 +119,11 @@ def test_a_second_wait_for_a_held_lock_is_short(monkeypatch):
     assert integrity.try_lock(held)
 
     def wait():
-        started = time.monotonic()
+        started = time.perf_counter()
         with pytest.raises(integrity.StoreLocked):
             with integrity.store_lock():
                 pass
-        return time.monotonic() - started
+        return time.perf_counter() - started
 
     try:
         assert wait() >= 0.6
