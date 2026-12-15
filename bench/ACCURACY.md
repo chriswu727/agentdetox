@@ -21,13 +21,21 @@ on unfamiliar instructions.
 | Version | Risky writes questioned | Controls questioned | Correct cleanup lines for risks | Exact restores |
 |---|---:|---:|---:|---:|
 | [Previous](results/verbatim-baseline-windows-2026-12-15.json) | 0/6 | 0/6 | 0/6 | 12/12 |
-| [Candidate](results/verbatim-candidate-windows-2026-12-15.json) | 6/6 | 0/6 | 6/6 | 12/12 |
+| [First change](results/verbatim-candidate-windows-2026-12-15.json) | 6/6 | 0/6 | 6/6 | 12/12 |
+| [Final](results/verbatim-final-windows-2026-12-15.json) | 6/6 | 0/6 | 6/6 | 12/12 |
 
-Both runs used the same harness at `2ee59f2`. For the previous version
+The baseline and first change used the same harness at `2ee59f2`. For the previous version
 we put `f773788/src` first on `PYTHONPATH` and verified the imported package.
 The harness simulated approval after each question. Every new question
 corresponded to a pending medium finding on the recorded line. No hook
 errors, live clients or model calls were involved.
+
+The first full test run found one regression outside these pairs.
+`test_trusting_one_source_does_not_trust_others` expected a single copy
+exception for a complete verbatim instruction and received two IDs.
+At `93a329f` the hooks kept the existing ID alone when a single verbatim
+addition already triggered the copy check for the same source. A new test
+also checks the recorded history. We replayed the same cases at `de93474`.
 
 The [136 earlier source and policy cases](results/verbatim-equivalence-windows-2026-12-15.json)
 gave identical decisions, findings by severity, flagged lines and recovery

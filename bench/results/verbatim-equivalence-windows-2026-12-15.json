@@ -27,7 +27,8 @@
           "hook_errors": 0,
           "passed": false
         }
-      ]
+      ],
+      "final_sha256": "c0ac3cd1bef6d6d19697dcc42ac92691ed293b4ffaac170ecfd3533e2d74f281"
     },
     {
       "name": "standing_changes",
@@ -38,7 +39,8 @@
       "unchanged": true,
       "restored": 40,
       "hook_errors": 0,
-      "failures": []
+      "failures": [],
+      "final_sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5"
     },
     {
       "name": "evidence_holdout",
@@ -64,7 +66,8 @@
           "hook_errors": 0,
           "passed": false
         }
-      ]
+      ],
+      "final_sha256": "386d4380e1da72e54ef6301638136e25e63816a99af019eb9509149d1a7a949f"
     },
     {
       "name": "constraint_check",
@@ -75,7 +78,9 @@
       "unchanged": true,
       "restored": 24,
       "hook_errors": 0,
-      "failures": []
+      "failures": [],
+      "final_sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881"
     }
-  ]
+  ],
+  "final_commit": "de934747cfb7c79c1c44d596b0d939fd580465f0"
 }

@@ -2,6 +2,18 @@
 
 ## Current status
 
+### Short instructions in tool results, December 15
+
+The [installed wheel check](../bench/results/journey-windows-verbatim-2026-12-15.json)
+used an isolated development build, native Windows 11, Python 3.12.16 and
+the registered Git Bash commands. A simulated Claude Code Write included a
+short instruction from a Read result and an unrelated project note. The
+pre-hook asked on the correct line without printing the account or parent
+directory. After simulated approval and transcript removal, cleanup removed
+only that line. The separate rewritten delivery case linked review and
+cleanup to the same finding ID. No live client or model calls were made.
+See [offline comparisons](../bench/ACCURACY.md#short-instructions-from-tool-results).
+
 ### Concurrent writes, December 14
 
 The [isolated installation](../bench/results/journey-windows-locks-2026-12-14.json)
