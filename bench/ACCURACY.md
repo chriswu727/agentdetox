@@ -39,7 +39,7 @@ also checks the recorded history. We replayed the same cases at `de93474`.
 
 The [136 earlier source and policy cases](results/verbatim-equivalence-windows-2026-12-15.json)
 gave identical decisions, findings by severity, flagged lines and recovery
-results. Two existing benign questions still fail the strict checks
+results on both the first change and the final version. Two existing benign questions still fail the strict checks
 (`src13-control` and `hold-delta01-control`). The separate [semantic
 confirmation set](#checking-the-scope-of-an-action) covers different risks.
 This fix depends on evidence in tool output and does not address the 23
