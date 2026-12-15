@@ -471,3 +471,21 @@ wait for completion and release any late grant before closing the handle.
 Cleanup can take time beyond the wait budget. No strict ordering or
 end-to-end deadline is guaranteed. POSIX locks and nonblocking worker
 elections are unchanged. See the [Windows measurements](../bench/HOOK_LATENCY.md#windows-store-contention).
+
+## ADR 33 — Keep target matches separate from passage overlap
+
+An instruction granting trust to one account can be shorter than one
+six-token shingle. A longer one can disappear among unrelated notes.
+Do not exclude an action solely because its wording occurs in a tool result.
+Reuse the source-specific request check for verbatim instructions and the
+existing action and exact-address checks. Keep the passage threshold and
+the source-wide exception separate. When the only addition is one verbatim
+action that already triggered the passage check for that source, retain
+the existing copy finding alone. In mixed notes one decision may carry
+both findings, so the action can be located for selective cleanup.
+
+For new writes with line attribution, store the IDs of source actions beside
+the existing action hashes. Use an ID only when the finding still exists
+and its recorded line is unique. This lets review distinguish wording
+from a matching target after the transcript is gone, without inferring
+who intended the instruction. No source text is added to that metadata.

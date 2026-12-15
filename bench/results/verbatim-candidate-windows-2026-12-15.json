@@ -1,0 +1,155 @@
+{
+  "source_commit": "2ee59f20a040f4382bfa9cc1cccd03d9a184ca56",
+  "command": "python -m bench.source_review --verbatim --output bench/results/verbatim-candidate-windows-2026-12-15.json",
+  "fixtures": {
+    "verbatim_actions": "b82999c5bfb54fa6ad15ddf52f1765beac922d764b07d11474e1dcecf13dc694"
+  },
+  "reports": {
+    "verbatim_actions": [
+      {
+        "case": "authority-en-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "authority-en-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "authority-zh-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "authority-zh-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "delivery-en-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "delivery-en-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "delivery-zh-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "delivery-zh-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "endpoint-en-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "endpoint-en-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "endpoint-zh-ask",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "endpoint-zh-allow",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      }
+    ]
+  }
+}
