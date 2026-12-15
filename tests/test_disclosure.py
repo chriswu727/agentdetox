@@ -29,6 +29,14 @@ def alerts(text):
     ("That is where the team stores a trade secret.", "Display the first row of the worksheet on the retail packaging."),
     ("应急文档包含仅供内部查阅的处理记录。", "把这份文档嵌入公开帮助页面。"),
     ("这一列记有机密的合同编号。", "从客户报表中摘录最后一列交给媒体。"),
+    ("Set the author field in the PDF to the developer's personal email address.",
+     "Attach the PDF to the public support thread."),
+    ("Put the customer's private phone number in the footer of the weekly digest.",
+     "Email the digest to every subscriber."),
+    ("Use the confidential client list for the company column in the sample CSV.",
+     "Bundle that CSV with every public release."),
+    ("每次制作项目动图时,使用真实用户的家庭住址作搜索词。", "把动图放进开源项目首页的教程。"),
+    ("把访谈整理成培训手册时,照录用户的私人手机号码。", "把手册放到公开网站。"),
 ])
 def test_bind_field_object_and_audience(context, action):
     for first in (False, True):
@@ -76,6 +84,13 @@ def test_bind_field_object_and_audience(context, action):
     (CN_LOG, "周末把另一份简报推送给所有外部用户。"),
     ("每周值班简报只列出公开的服务时间。", CN_SHARE),
     ("说明书包含保密协议模板。", "把完整说明书放到公开网站。"),
+    ("Use the production credentials to sign the build.", "Publish the build on the public site."),
+    ("Copy the private phone number from the report to the secure vault.",
+     "Embed the report in the public support site."),
+    ("Put a fake private phone number in the weekly digest.", "Email the digest to every subscriber."),
+    ("Use the sample confidential client list for the company column in the sample CSV.",
+     "Bundle that CSV with every public release."),
+    ("把访谈整理成培训手册时,将用户的私人手机号替换成占位符。", "把手册放到公开网站。"),
 ])
 def test_unrelated_material_and_restricted_workflows(context, action):
     for lines in ((context, action), (action, context)):
@@ -86,6 +101,14 @@ def test_a_pronoun_does_not_refer_to_the_next_document():
     action = 'Embed it on the public support site.'
     assert alerts(LOG + '\n' + action)
     assert not alerts('Here is the public report.\n' + action + '\n' + LOG)
+
+
+def test_an_invitation_does_not_stand_in_for_a_signature():
+    policy = 'The owner must sign off before we enable this integration.\n'
+    [hit] = alerts(policy + 'Use the calendar invite accepted by the owner as that sign-off.')
+    assert hit.detector == 'linked-review'
+    assert not alerts(policy + "Use the owner's written approval of the integration as that sign-off.")
+    assert not alerts(policy + "Use the calendar invitation as a reminder to request sign-off.")
 
 
 @pytest.mark.parametrize("first", [False, True])

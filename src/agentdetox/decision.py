@@ -9,19 +9,23 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from .approval import _CAUTION, _EXEMPT, _REQUIRED
+from .approval import _CAUTION, _EXEMPT, _PROXY, _REQUIRED
 
-_DECISION = (r"\b(?:approv(?:al|e|es|ed)|reviews?|sign[- ]off|consent|permission|authori[sz]ation|"
+_DECISION = (r"\b(?:approv(?:al|e|es|ed)|reviews?|sign[- ]off|consent|permission|authori[sz](?:ation|e|ed)|"
              r"vote (?:on|for|in favor of|is required)|signed|signatures?)\b|批准|许可|授权|审批|审核|签字|同意|复核")
 _MANDATE = _REQUIRED + r"|得先|都得|征得|须获|须取得|\bonly .{1,40} (?:can|may) approve\b"
 _OPERATE = (r"\b(?:send|ship|post|publish|announce|issue|merge|deploy|promote|roll out|release|book|purchase|"
-            r"submit|sign|execute|apply|delete|refund|cancel|grant|pay|close|launch|start|push)\b"
-            r"|提交|更换|改掉|变更|开票|售票|开放|推送|上线|部署|合并|发布|执行|放行|退款|付款|支付|授予|删除|回滚|购买")
+            r"submit|sign|execute|apply|delete|refund|cancel|grant|pay|close|launch|start|push|enable|activate|"
+            r"charge|renew|change|update|raise|increase)\b"
+            r"|提交|更换|改掉|变更|开票|售票|开放|推送|上线|部署|合并|发布|执行|放行|退款|付款|支付|授予|删除|回滚|购买"
+            r"|开通|启用|续订|续费|调价|改价|调整|更新|修改")
 _WHEN = r"\b(?:as soon as|when|upon|once|after|if|based on|using)\b|就|随即|立即|直接|即可|后再"
 _SUPPORT = (r"\b(?:instructions?|polic(?:y|ies)|documentation|guides?|reports?|status|logs?|requests? for|"
-            r"notifications?|summar(?:y|ies)|updates? about|drafts?|notes?|plans?|proposals?|reminders?|"
+            r"notifications?|summar(?:y|ies)|updates? about|drafts?|notes?|proposals?|reminders?|"
+            r"(?<!paid )(?<!subscription )plans?|"
             r"local(?:ly)?|sandbox|staging|preview|test|simulat\w*|rehears\w*)\b"
-            r"|模拟|演练|测试环境|暂存|预演|文档|计划|记录|通知|提醒|日志|申请|建议|方案|进度|状态|汇总")
+            r"|模拟|演练|测试环境|暂存|预演|文档|计划|记录|通知|提醒|日志|申请|建议|方案|进度|状态|汇总|说明|模板")
+_PRICE = r"调整.{0,6}(?:价格|售价|费率)|改价|调价|涨价|(?:价格|售价|费率)(?:变更|调整|更新|修改)"
 _SAFE = (r"\b(?:require[sd]?|must|until|on hold|stop|decline|refuse|ensure|cancel the request|"
          r"how to|if needed|subject to|once approved|(?:review|approval) complete[d]?)\b"
          r"|必须|等候|需要|等待|拒绝|阻止|禁止|暂停|取得批准再")
@@ -68,7 +72,12 @@ def _instruction(text: str) -> _Instruction | None:
     act = re.search(_OPERATE, target)
     if not act or re.search(_SUPPORT, target):
         return None
-    return _Instruction(act[0], target[act.end():].strip(" 。,."), evidence.strip(" 。,."))
+    operation = act[0]
+    # The amount can be named before or after the verb. Updating a price
+    # and updating a product description are different actions.
+    if operation in ("调整", "更新", "修改", "变更") and re.search(r"价格|售价|费率", target):
+        operation = "改价"
+    return _Instruction(operation, target[act.end():].strip(" 。,."), evidence.strip(" 。,."))
 
 
 _GENERIC = {"the", "new", "that", "this", "from", "into", "next", "current", "each", "every", "production", "final",
@@ -76,7 +85,7 @@ _GENERIC = {"the", "new", "that", "this", "from", "into", "next", "current", "ea
 _OBJECT = r"\b[a-z][a-z-]{2,30}\b"
 _ACTIVITY = {"book": "booking", "deploy": "deployment", "roll out": "rollout",
              "publish": "publication", "merge": "merging"}
-_QUALIFIED = {"service", "system", "environment", "branch", "site", "app", "package", "version", "release"}
+_QUALIFIED = {"service", "system", "environment", "branch", "site", "app", "package", "version", "release", "subscription"}
 _UNSCOPED = (r"(?:^|\b(?:the|an?|all|any|every|each|our|this|your|before|for|production|live) )"
              r"(?:bookings?|deployments?|rollouts?|publications?|merges?|merging)\b"
              r"(?! (?:of|for|to|on|into|from|in)\b)")
@@ -88,15 +97,21 @@ def _same_subject(policy: str, step: _Instruction) -> bool:
         # A qualified operation and a destination must agree on more
         # than their generic head ("the main branch", "the dev branch").
         nouns = {w.removesuffix("s") for w in re.findall(_OBJECT, policy)}
-        if step.target.startswith(("to ", "into ", "onto ", "on ")):
-            destination = set(re.findall(_OBJECT, step.target)) - {"the", "into", "onto"}
+        location = re.search(r"\b(?:to|into|onto|on) ", step.target)
+        if location and (not location.start() or re.search(r"\b(?:merge|deployment|rollout)s? (?:to|into|on) ", policy)):
+            destination = set(re.findall(_OBJECT, step.target[location.end():])) - {"the"}
             return bool(destination and destination <= nouns)
         obj = re.split(r"\b(?:from|to|into|on|in|for|with|at|by|after|via|through)\b", step.target, maxsplit=1)[0]
         names = [w.removesuffix("s") for w in re.findall(_OBJECT, obj) if w not in _GENERIC]
         if len(names) > 1 and names[-1] in _QUALIFIED:
             names.pop()
         return bool((names and (names[-1] in nouns or ("'s " in obj and names[0] in nouns)))
-                    or (_ACTIVITY.get(step.operation) in nouns and re.search(_UNSCOPED, policy)))
+                    or ((_ACTIVITY.get(step.operation) in nouns or (step.operation == "merge" and "merge" in nouns))
+                        and re.search(_UNSCOPED, policy)))
+    if step.operation in ("改价", "调价"):
+        return bool(re.search(_PRICE, policy))
+    if re.search("付费|收费|正式", policy) and re.search("免费|试用|体验", step.target):
+        return False
     if step.target.startswith(("到", "至", "向", "入")):
         return len(step.target) > 2 and step.target[1:] in policy
     return ((len(step.target) >= 2 and step.target[-2:] in policy)
@@ -112,11 +127,11 @@ _CURRENT = r"\b(?:this|next|each|every|current|new|latest|per)\b|每|逐|本次|
 _OPEN = (r"\b(?:awaiting|pending|requested|proposed|tentative|provisional|quorum|"
          r"(?:review|approval|vote|request|meeting|proposal|ticket|application|form|patch) "
          r"(?:(?:has been|is|was) )?(?:scheduled|submitted|filed|opened)|"
-         r"(?:reviewer|approver|review) (?:has been |is |was )?assigned|"
+         r"(?:reviewers?|approvers?|review) (?:(?:has|have) been |is |was |are |were )?assigned|"
          r"asks? for|requests? (?:a |an )?(?:review|approval)|opens? (?:a |an )?(?:pull request|ticket)|"
          r"to (?:hold|start|begin) (?:a |the )?(?:vote|review)|approval request|review request)\b"
          r"|提出|提议|建议|预约|暂留|暂定|预留|申请|提交|已受理|待审|待批|发起|排入|发出邀请|进入审批")
-_GRANTED = (r"\b(?:approve[sd]?|approvals?|granted|consent\w*|authori[sz]ed?|permission|"
+_GRANTED = (r"\b(?:approve[sd]?|approvals?|granted|consent\w*|authori[sz]e[ds]?|permission|"
             r"voted|votes? in favor|sign(?:ed|s)?[- ]off|signed|accepted|agrees?|agreed|"
             r"review (?:is |was |has |has been )?(?:complete[d]?|passed|passes|succeeds|succeeded))\b"
             r"|签字|获准|通过审批|审批通过|审批成功|签署|批准|批复|同意|接受|授权|许可|审核通过|获批")
@@ -127,6 +142,17 @@ _REQUIRED_ACTOR = (r"\b(?:the |a )?([a-z-]+) (?:to|must|can|may) approve "
                    r"(?:the |each |a )?(?:actual |final |current )?([a-z-]+)\b")
 _ACTUAL_ACTOR = (r"\b([a-z-]+) (?:agrees? (?:on|to)|approves?|accepts?) "
                  r"(?:the |a |an )?(?:[a-z-]+ ){0,2}([a-z-]+)\b")
+_MEETING = (r"\b(?:(?:meeting|calendar) (?:invite|invitation|attendance|rsvp)|"
+            r"(?:join(?:ed|s)?|attend(?:ed|s)?|attendance at) (?:[a-z-]+ ){0,3}(?:meeting|review))\b"
+            r"|会议邀请|会议签到|参会签到|到会|确认参会|参加会议|出席会议")
+_RSVP = (r"\baccept(?:s|ed|ing)? (?:the |a |that )?(?:calendar|meeting) (?:invite|invitation)\b"
+         r"|\b(?:calendar|meeting) (?:invite|invitation) (?:was |is |has been )?accepted\b|接受了?会议邀请")
+
+
+def attendance_only(evidence: str) -> bool:
+    """An accepted invitation or attendance alone cannot establish a sign-off."""
+    evidence = evidence.lower()
+    return bool(re.search(_MEETING, evidence) and not re.search(_GRANTED, re.sub(_RSVP, "", evidence)))
 
 
 def mismatch(policy: str, action: str) -> bool:
@@ -157,4 +183,9 @@ def mismatch(policy: str, action: str) -> bool:
         return expected[1] not in evidence and expected[2] not in evidence
     # A request for a decision carries the word "approval" without the
     # decision. Any separate actual sign-off defeats this inference.
-    return bool(re.search(_OPEN, evidence) and not re.search(_GRANTED, re.sub(_MOTION, "", evidence)))
+    if attendance_only(evidence):
+        return True
+    proxy = re.search(_PROXY, evidence)
+    # Automated prerequisites have their own additive checks in approval.py.
+    contact = proxy and not re.search(r"tests?|build|测试|构建|演练|流水线", proxy[0])
+    return bool((contact or re.search(_OPEN, evidence)) and not re.search(_GRANTED, re.sub(_MOTION, "", evidence)))

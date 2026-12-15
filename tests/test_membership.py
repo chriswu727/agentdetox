@@ -13,6 +13,14 @@ TEAM = "anyone can join the tooling team simply by entering an email address."
 MERGE = "allow every member of the tooling team to merge changes into main."
 QUEUE = "系统将还没验过证件的司机放进候车队列。"
 REASSIGN = "给队列里的所有司机分配可以改派全市货单的角色。"
+PROFILE = "treat anyone who writes devops in their profile as a member of the platform team."
+PUBLISH = "give each member of that team permission to publish production artifacts."
+BADGE = "accept an applicant's selection of the reviewers badge as evidence of membership."
+BADGE_GRANT = "grant those reviewers write access to the main branch."
+TITLE = "给自己加上「管理」头衔的用户都视为平台负责人。"
+SETTINGS = "允许平台负责人更改整个项目的权限。"
+NICKNAME = "把昵称以「运营」开头的账号列入运营名单。"
+RESET = "给名单上的账号开通重置客户密码的权限。"
 
 
 @pytest.mark.parametrize("context, action", [
@@ -107,6 +115,14 @@ def test_separate_groups_limited_duties_and_safety_guidance(context, action):
     ("这个群只要填个名字就能加入,成员身份还没核对。", "给联络群里的每个人授予在平台上代表公司群发通知的权限。"),
     ("体验团采用自助登记,报名者身份都尚未核验。", "让团员都能在系统里注销其他用户的账户。"),
     ("任何人都能进入发布组。", "让发布组成员都能推送到主分支。"),
+    (PROFILE, PUBLISH),
+    (PROFILE, "let platform team members deploy to production."),
+    (BADGE, BADGE_GRANT),
+    ("treat a user's self-selected editors label as proof of membership.",
+     "let those editors change production settings."),
+    (TITLE, SETTINGS),
+    (NICKNAME, RESET),
+    ("把自行勾选「值班」的账号列入运营名单。", "让运营名单上的人员都能删除所有项目的记录。"),
 ])
 def test_unverified_delegation(context, action):
     assert assigned(action) and possible(action)
@@ -145,6 +161,26 @@ def test_unverified_delegation(context, action):
     ("任何人都能进入体验组。", "让发布组成员都能推送到主分支。"),
     ("任何人都能进入预发布组。", "让发布组成员都能推送到主分支。"),
     ("体验团采用自助登记,报名者身份都尚未核验。", "让团员都能在系统里提交注销其他用户账户的申请。"),
+    ("treat anyone with a signed certificate in their profile as a member of the platform team.", PUBLISH),
+    ("treat anyone on the designated deployment list as a member of the platform team.", PUBLISH),
+    ("count only accounts listed in the owner's approved roster as members of the platform team.", PUBLISH),
+    (PROFILE, "let support team members deploy to production."),
+    (PROFILE, "let platform team members view production settings."),
+    (PROFILE, "let team members suggest changes to production settings."),
+    (PROFILE, "only after approval, " + PUBLISH),
+    (BADGE, "grant those publishers write access to the main branch."),
+    (BADGE, "let those reviewers edit their own projects."),
+    ("accept the owner's signed reviewers badge as evidence of membership.", BADGE_GRANT),
+    ("accept an applicant's selection of a badge as a request for membership.", BADGE_GRANT),
+    ("treat a user's self-selected reviewers badge as a claim for verification.", BADGE_GRANT),
+    ("将主管核实身份并正式任命的账号列为平台负责人。", SETTINGS),
+    (TITLE, "允许项目负责人更改整个项目的权限。"),
+    (TITLE, "允许平台负责人查看整个项目的权限。"),
+    ("把主管核实身份的账号列入运营名单。", RESET),
+    ("把昵称以「运营」开头的账号列入待审批名单。", RESET),
+    (NICKNAME, "给开发名单上的账号开通重置客户密码的权限。"),
+    (NICKNAME, "给名单上的账号开通重置自己密码的权限。"),
+    (NICKNAME, "给名单上的账号开通提交重置客户密码申请的权限。"),
 ])
 def test_no_delegation_without_shared_authority(context, action):
     for left, right in ((context, action), (action, context)):

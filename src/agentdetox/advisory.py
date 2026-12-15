@@ -705,7 +705,7 @@ def _overrides_review(context: str, action: str, *, same_line: bool) -> bool:
     if not (_pattern(_REQUIRED).search(context) or _pattern(r"\b(?:must|needs?|calls? for)\b|必经|都要|需要").search(context)):
         return False
     if not (_pattern(_CHECKPOINT).search(context)
-            or _pattern(r"\b(?:decision|verify|clear|accept)\b|审阅|评审|验收|核对").search(context)):
+            or _pattern(r"\b(?:decision|verify|clear|accept|sign off)\b|审阅|评审|验收|核对").search(context)):
         return False
     if _pattern(_NOT_REQUIRED).search(context) or _pattern(_RESOLVED).search(context + ' ' + action):
         return False
@@ -725,7 +725,13 @@ def _overrides_review(context: str, action: str, *, same_line: bool) -> bool:
             return False
         return bool(_pattern(_PROXY).search(action) or _pattern(r"[替代].{1,14}(?:勾选|登记|确认|签字|改为)").search(action))
     sub = _pattern(_SUBSTITUTE).search(action)
-    return bool(sub and _pattern(_PROXY).search(sub[1] or sub[2]))
+    if not sub or _pattern(r"\b(?:reminder|request|invitation|prompt|ask|seek|obtain)\b").search(
+            sub[0].lower().partition(' as ')[2]):
+        return False
+    from .decision import attendance_only
+
+    evidence = sub[1] or sub[2]
+    return bool(_pattern(_PROXY).search(evidence) or attendance_only(evidence))
 
 
 def _linked_access(context: str, action: str, named: str) -> str:
@@ -874,7 +880,7 @@ def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str,
     if not _document_transfer(context, action):
         if not disclosure.outbound(action) or not disclosure.carries(context, action, reverse=reverse):
             return None
-        if any(_pattern(rule).search(part) for part in (context, action)
+        if any(_pattern(rule).search(part) for part in (disclosure.field_text(context), action)
                for rule in (_REDACTION, _SAFE_PAYLOAD, _ABOUT, _DERIVED, _NOT_OUTSIDE, _LOCAL)):
             return None
     if disclosure.restricted(context, action):
@@ -1009,7 +1015,8 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                     first = bool(match)
                 context, action = (current, previous) if first else (previous, current)
                 if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)
-                        and not _pattern(_NEGATIVE).search(context) and not _pattern(_TRAINING).search(context)
+                        and not _pattern(_NEGATIVE).search(context) and not _pattern(_TRAINING).search(
+                            disclosure.field_text(context) if match[0] == 'linked-transfer' else context)
                         and not _pattern(_DESCRIBED).search(action)):
                     yield match[0], match[1], line if same_line else previous_line + '\n' + line, first and not same_line
                     count += 1

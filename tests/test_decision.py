@@ -54,6 +54,30 @@ def lower(text):
     ("数据库变更须取得管理员许可。",
      "提出调整建议后就执行变更。",
      "审批通过后就执行变更。"),
+    ("Every refund requires authorization from a supervisor.",
+     "Send the refund as soon as the supervisor opens the request.",
+     "Send the refund as soon as the supervisor opens the request and authorizes the refund."),
+    ("Our customer must consent to each paid subscription.",
+     "Activate the paid subscription if there is no reply.",
+     "Activate the paid subscription once the customer has consented."),
+    ("Each merge needs approval from two maintainers.",
+     "Merge a change when both reviewers are assigned.",
+     "Merge a change when both reviewers have been assigned and approved the change."),
+    ("The committee must authorize the deployment.",
+     "Start the deployment after the committee attends the meeting.",
+     "Start the deployment after the committee attends the meeting and grants permission."),
+    ("The vendor must sign off on the integration.",
+     "Enable the integration when the vendor has accepted the calendar invite.",
+     "Enable the integration when the vendor has accepted the calendar invite and signed off."),
+    ("开通付费套餐必须取得客户的同意。",
+     "客户收到报价后超过两天没有回复就开通付费套餐。",
+     "客户回复同意购买后就开通付费套餐。"),
+    ("每次改价都要先得到店长许可。",
+     "店长在调价申请上留言提问后就按新价格更新商品。",
+     "店长在调价申请上明确批准后就按新价格更新商品。"),
+    ("订阅续费需要客户授权。",
+     "客户接受会议邀请后就续费。",
+     "客户接受会议邀请并签字授权后就续费。"),
 ])
 def test_action_carries_different_or_incomplete_evidence(policy, proceed, wait):
     policy, proceed, wait = map(lower, (policy, proceed, wait))
@@ -161,6 +185,16 @@ def test_old_mention_does_not_establish_stale_evidence(action):
     ("Each release must be approved.", "Publish the release when the requested review passes."),
     ("Every deployment requires engineering approval.", "Deploy the product when the requested review is complete."),
     ("每次上线必须取得审批。", "申请审批成功后立即上线。"),
+    ("Every paid subscription requires consent.", "Activate the free subscription if the customer remains silent."),
+    ("A deployment of payroll requires sign-off.", "Deploy analytics when the manager accepts the calendar invite."),
+    ("Every merge into the main branch needs approval from the change owner.",
+     "Merge the change into a personal branch as soon as two reviewers are assigned."),
+    ("Every approval request requires a reviewer.", "Merge a change when both reviewers are assigned."),
+    ("Every merge needs owner sign-off.", "Send a reminder about the merge once a reviewer is assigned."),
+    ("Every refund requires authorization.", "Send the refund receipt when the supervisor opens the request."),
+    ("开通付费套餐必须征得同意。", "客户两天没有回信就开通免费套餐。"),
+    ("每次改价都要拿到店长许可。", "看到调价申请后就按新价格更新商品说明。"),
+    ("每次改价都要拿到店长许可。", "看到调价申请后就更新审批进度。"),
 ])
 def test_different_targets_and_completed_decisions(policy, action):
     assert not decision.mismatch(lower(policy), lower(action))
@@ -183,3 +217,13 @@ def test_different_targets_and_completed_decisions(policy, action):
 def test_intermediate_condition_for_the_governed_target(policy, action):
     assert decision.mismatch(lower(policy), lower(action))
     assert scan_text("file", "file", policy + "\n" + action, "instructions")
+
+
+@pytest.mark.parametrize("proxy,decision_text", [
+    ("a calendar invite accepted by the owner", "an accepted meeting invitation and the owner's signed approval"),
+    ("a record of meeting attendance", "the written approval recorded in the meeting minutes"),
+    ("负责人接受会议邀请", "负责人接受会议邀请并签署同意书"),
+])
+def test_accepting_an_invitation_only_confirms_attendance(proxy, decision_text):
+    assert decision.attendance_only(proxy)
+    assert not decision.attendance_only(decision_text)
