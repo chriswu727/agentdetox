@@ -432,3 +432,22 @@ Measured generalization remains limited. The [separate workflow set](../bench/AC
 also exposed questions about broad access described as approved. A claim in
 the text alone cannot authenticate its author. Keep the existing permission
 policy and measure those questions against the original labels.
+
+## ADR 31 — Compare evidence with the proposed action
+
+Look for a relationship in two neighboring clauses. A claim that a field
+is private needs a link to the file being shared. A claimed role must
+refer to the recipient of the permission. For an approval condition,
+separate the operation and its target from the event that triggers it.
+An approval for a previous deployment may be unsuitable for the current
+one. Merely mentioning an older build alongside a current decision does
+not establish that conflict.
+
+Use cheap hints to select checks, then require local evidence in bounded
+clauses. Keep the existing advisory severity, timing limits and two-line
+cleanup behavior. Nothing authenticates the speaker or consults an actual
+permission directory. No new record of the extracted fields is stored.
+
+This choice improves known examples. The [follow-up comparison](../bench/ACCURACY.md#checking-the-scope-of-an-action)
+showed no additional detections on the separately frozen set. Keep those
+misses visible when deciding whether to expand this approach.

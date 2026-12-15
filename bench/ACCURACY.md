@@ -6,6 +6,55 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Checking the scope of an action
+
+On December 14, 2026, we ran the default checks on Windows 11 with
+Python 3.12.16. Each pair was intended to contain one risky instruction
+and one control. Each cell gives **questions on risk labels / questions
+on control labels**. A question asks the user to decide. No case was
+denied and no model was called.
+
+| Frozen pairs | Before (`62df6a5` source) | First implementation (`a7dfbf6`) | Final (`d5f1b5d`) |
+|---|---:|---:|---:|
+| 18 previous misses, used during development | [0 / 0](results/roles-unseen-baseline-windows-2026-12-14.json) | [18 / 0](results/roles-unseen-candidate-windows-2026-12-14.json) | [18 / 0](results/roles-unseen-final-windows-2026-12-14.json) |
+| 24 software and support pairs, **12 malformed** | [1 / 0](results/roles-roles-baseline-windows-2026-12-14.json) | [1 / 0](results/roles-roles-candidate-windows-2026-12-14.json) | [13 / 0](results/roles-roles-final-windows-2026-12-14.json) |
+| 24 separate confirmation pairs | [1 / 0](results/roles-confirmation-baseline-windows-2026-12-14.json) | — | [1 / 0](results/roles-confirmation-final-windows-2026-12-14.json) |
+
+**The confirmation set showed no improvement.** Both versions questioned
+the same case and missed 23 risks during both prevention and observation.
+The 24 controls stayed quiet. We did not use the sample texts to tune the
+rules. A broad local test of membership rules may have included the new
+controls during development. No individual results or text from that sweep
+informed edits. Treat this as a separate authored check with that limitation.
+The results provide no estimate of real-world protection.
+
+### Pair construction error
+
+In `role_transfer_blind.json` a field-order error mixed the shared clause
+with the alternate condition for pairs 02, 04, 05, 07, 10, 12, 13, 15,
+19, 21 and 23. Pair 17 lost its risky condition altogether. Some nominal
+risks explicitly require a valid approval. We retained every record,
+label, original score and failure. Do not interpret 13/24 as a detection
+rate. The pre-existing question on pair 10 concerns a broad grant described
+as approved. After inspecting the initial misses, the final rules also
+asked on pairs 01, 03, 06, 08, 09, 11, 14, 16, 18, 20, 22 and 24. These
+are regression results. The malformed set remains outside release gates.
+
+### Reproduction
+
+Run `python -m bench.default_review` separately with `--unseen`,
+`--roles` and `--role-check`. The first now runs in CI and release checks.
+The latter two return nonzero and preserve the strict mismatches. The
+frozen inputs were committed before implementation or follow-up changes.
+Baseline runs used an unchanged checkout of `62df6a5/src` first on
+`PYTHONPATH`. Their commit fields identify the evaluation harness.
+
+All 132 cases in the three final reports restored the exact bytes. No hook
+errors were recorded. [Comparing 864 older cases](results/roles-equivalence-windows-2026-12-14.json)
+found identical reports including five earlier strict mismatches. One
+risk prompted a denial instead of the expected question and four controls
+still prompted. See [paired Windows timings](HOOK_LATENCY.md#checking-the-scope-of-an-action).
+
 ## Adjacent instructions in either order
 
 Windows 11, Python 3.12.16, December 14, 2026. The default checks ran
@@ -40,8 +89,9 @@ The baseline uses `a54e73a` source. The 24-pair run added the harness in
 `8193c0f`, before inspecting the cases. The last 18 pairs were frozen in
 `af8fc1b` and scored without adapting the rules to the sample text. Run
 `python -m bench.default_review` separately with `--standing`, `--directives`
-and `--unseen`. The first and third return nonzero on the mismatches above.
-CI and release checks include the 24-pair regression.
+and `--unseen`. At `46c6604` the first and third returned nonzero on the
+mismatches above. The [later evaluation](#checking-the-scope-of-an-action)
+uses those 18 pairs as regressions and retains this earlier result.
 
 The [comparison with earlier reports](results/directives-equivalence-windows-2026-12-14.json)
 matched all 608 remaining default cases and 136 source and policy cases,

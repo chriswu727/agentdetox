@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- The default write check can now ask when a private field goes into a file
+  intended for distribution, self-reported membership confers privileges,
+  or a pending or stale decision is used to proceed. It checks short adjacent
+  instructions in English and Chinese without a model. [Measured limits](bench/ACCURACY.md#checking-the-scope-of-an-action).
+
 - Default checks can use either neighboring line to ask about sending private
   material, granting broad access to an open group or treating weak evidence
   as approval. Selective cleanup points to the new action even when the
