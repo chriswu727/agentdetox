@@ -1,5 +1,36 @@
 # Hook latency
 
+## Named recipients
+
+On December 16, 2026 we alternated `adcbde6` and `3d97372` on native
+Windows 11, Python 3.12.16. Each version ran 100 timed samples and a
+warmup per case with the Windows helper enabled, separate stores and
+a synthetic WebFetch transcript of about 100 kB. The cases measure
+ordinary writes that should stay quiet. They do not time an approval
+dialog or a live Claude Code session.
+
+| Case | Previous P95 (ms) | Candidate P95 (ms) | Median paired change (ms) |
+|---|---:|---:|---:|
+| Pre, reference to fetched URL | 71.3 | 73.2 | −0.53 |
+| Pre, unrelated transfer | 69.1 | 71.9 | +1.49 |
+| Pre, name absent from result | 77.0 | 74.6 | +1.55 |
+| Post, reference to fetched URL | 110.2 | 105.4 | +1.25 |
+| Post, unrelated transfer | 94.2 | 94.4 | +1.52 |
+| Post, name absent from result | 87.3 | 89.3 | +0.34 |
+| Pre, requested short instruction | 55.5 | 55.8 | +0.08 |
+
+Six of seven median paired differences were positive. The largest P95
+increase was 2.8 ms. This run is consistent with a small cost. Neither
+version produced a finding or hook error. Each recorded all 303 expected
+post-write changes including warmups. These inputs have no latency budget.
+The [samples and command](results/hooks-aliases-windows-2026-12-16.json)
+cover a missing name, leaving the cost of processing matching definitions
+in large contact lists unmeasured.
+
+```powershell
+.\.venv\Scripts\python.exe -m bench.hook_revision_compare --baseline adcbde6 --warm --sources --samples 100 --output local.json
+```
+
 ## Short instructions from tool results
 
 Windows 11, Python 3.12.16, December 15, 2026. Each cell gives P95 in

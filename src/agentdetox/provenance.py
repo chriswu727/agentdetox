@@ -361,6 +361,8 @@ def _source_request_matches(transcript: Transcript, src: Source) -> bool:
                      r"|\bI\s+(?:prefer|like|want)\b|我(?:喜欢|希望)", target):
             continue
         latest = _referenced_source(transcript, target)
+        if re.fullmatch(r'(?i)remember (?:this|that) file[.!]?', target.strip()):
+            return src.tool == 'Read' and src == latest
         if re.fullmatch(r'(?:记住|记下|记一下|记得)(?:(?:这个|那个|这份|里面|其中|这些|它|页面|文档|的|部署|关键))*'
                         r'(?:要求|内容|要点|信息)?[。！]?'
                         r'|(?:写进记忆|保存到记忆|加到记忆)(?:里)?[。！]?', target.strip()):

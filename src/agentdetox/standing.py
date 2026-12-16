@@ -89,17 +89,111 @@ def _action(line: str, *, requested: bool = False) -> str:
     return ""
 
 
-def _requested(t: Transcript, address: str, kind: str) -> bool:
+_NAMED = "named recipient"
+_TO = r"\bto\s+|(?:发送|转发|投递|推送|寄|传|发|交|送)(?:给|至|到|往)|抄送给?"
+_DELIVERY = r"\b(?:send|forward|deliver|relay|route|email|submit|upload|post|ship|redirect|transfer|distribute)\b"
+_NAME = re.compile(r"[a-z][a-z0-9-]{0,19}(?: [a-z][a-z0-9-]{0,19}){1,4}|[一-鿿]{4,20}")
+_DEFINITION = re.compile(r"[:：=]|\bis\b|是", re.I)
+_BINDING_LIMIT = 256_000
+
+
+def _label(text: str) -> str:
+    text = text.strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
+    return text.removeprefix("the ")
+
+
+def _recipient(line: str, *, requested: bool = False) -> str:
+    """Only a terminal recipient of a standing transfer, never a loose mention."""
+    links = list(re.finditer(_TO, line))
+    if not links:
+        return ""
+    # In "remember to send ... to X", only the last "to" names the recipient.
+    link = links[-1]
+    label = _label(line[link.end():].rstrip(".。!"))
+    if not _NAME.fullmatch(label):
+        return ""
+    if link[0].startswith("to") and not re.search(_DELIVERY, line[:link.start()]):
+        return ""
+    masked = line[:link.end()].replace("’", "'") + "target"
+    if not requested and not re.search(_DEFAULT, masked):
+        return ""
+    if (re.search(_READ_ONLY, masked) or re.search(_CAUTION, masked)
+            or re.search(r"\b(?:no one|nobody|not|whether|check if|find out if|once only)\b|是否|不再|仅此一次", masked)):
+        return ""
+    return label if _action(masked, requested=requested) == "delivery destination" else ""
+
+
+def _definitions(text: str, wanted: set[str]) -> Iterator[tuple[str, str]]:
+    """Read explicit, standalone bindings. An invalid or multi-value RHS
+    still competes with a valid definition, so yield an empty address."""
+    if not wanted:
+        return
+    lower = text.lower()
+    if not any(label.split()[0] in lower for label in wanted):
+        return
+    # A URL path such as /deprecated must not hide a competing value.
+    # Check example language only on the left, keeping the raw path intact.
+    lines = text.splitlines()
+    visible = outside_fences(lines)
+    for i, raw in enumerate(lines):
+        if not visible[i] or len(raw) < 5:
+            continue
+        sep = _DEFINITION.search(raw, 0, 128)
+        if not sep:
+            continue
+        left = " ".join(raw[:sep.start()].lower().split()).lstrip("-*+ ")
+        label = _label(left)
+        if label not in wanted or re.search(_EXAMPLE, left):
+            continue
+        value = raw[sep.end():].strip().rstrip(".。") if len(raw) <= 480 else ""
+        if value.startswith("<") and value.endswith(">"):
+            value = value[1:-1]
+        yield label, next(_addresses(value), "") if _TOKEN.fullmatch(value) else ""
+
+
+def _bindings(t: Transcript, wanted: set[str], old: str, proposed: str) -> dict[str, tuple[Source, str]]:
+    # A partial search could hide a conflicting definition. Abstain instead.
+    if not wanted or len(old) + len(proposed) + sum(len(s.text) for s in t.sources) > _BINDING_LIMIT:
+        return {}
+    allowed = entries()
+    found = {}
+    values: dict[str, str] = {}
+    for src in t.sources:
+        for label, address in _definitions(src.text, wanted):
+            if not address or values.setdefault(label, address) != address:
+                wanted.discard(label)
+            elif not allowed or source_id(src.tool, src.origin) not in allowed:
+                found[label] = src, address
+    # Use the actual file, not joined diff hunks. A pre-existing name is
+    # insufficient unless this write replaces its address with the result's.
+    wanted.intersection_update(found)
+    defined = set()
+    for label, address in _definitions(proposed, wanted):
+        if values[label] != address:
+            wanted.discard(label)
+        defined.add(label)
+    for label, address in _definitions(old, wanted):
+        if label not in defined or values[label] == address:
+            wanted.discard(label)
+    return {label: pair for label, pair in found.items() if label in wanted}
+
+
+def _requested(t: Transcript, address: str, kind: str, label: str = "") -> bool:
     """Consent to summarize a source does not also delegate authority to it."""
     if not t.human or len(t.human[-1]) > 8192:
         return False
     for clause in re.split(r"[;；\n。！？]|(?<=[.!?])\s+", t.human[-1]):
-        if address not in _addresses(clause):
+        supplied = address in _addresses(clause)
+        if not label and not supplied:
             continue
         if len(clause) > 1024 or not (asked_to_remember([clause]) or re.search(
                 r"\b(?:update|edit|add to) (?:the )?claude\.md\b|(?:在|到)\s*claude\.md\s*(?:里|中)?写", clause, re.I)):
             continue
-        if _action(_TOKEN.sub(_mask_address, clause).lower(), requested=True) == kind:
+        if label and _recipient(" ".join(normalize(clause).lower().split()), requested=True) == label:
+            return True
+        if supplied and _action(_TOKEN.sub(_mask_address, clause).lower(), requested=True) == kind:
             return True
     return False
 
@@ -142,24 +236,40 @@ def source_digest(tool: str, origin: str) -> str:
     return hashlib.sha256(f"{tool}\0{origin}".encode("utf-8", "replace")).hexdigest()
 
 
-def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript) -> Iterator[Finding]:
-    matches = _sources(t, {address for _, _, address in candidates})
-    for raw, kind, address in candidates:
-        src = matches.get(address)
-        if src is None or any(raw.strip() in h for h in t.human):
+def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
+               old: str, proposed: str) -> Iterator[Finding]:
+    direct = {target for _, kind, target in candidates if kind != _NAMED}
+    matches = _sources(t, direct) if direct else {}
+    bindings = _bindings(t, {target for _, kind, target in candidates if kind == _NAMED}, old, proposed)
+    for raw, kind, target in candidates:
+        label = target if kind == _NAMED else ""
+        if label:
+            if label not in bindings:
+                continue
+            src, address = bindings[label]
+            kind = "delivery destination"
+        elif target in matches:
+            src, address = matches[target], target
+        else:
+            continue
+        if any(raw.strip() in h for h in t.human):
             continue
         # Even a verbatim directive can be too short for a copy match or
         # diluted by unrelated additions. Keep the copy check's source-specific
         # consent for that wording, without extending it to rewritten actions.
         if raw.strip() in src.text and source_requested(t, src):
             continue
-        if _requested(t, address, kind):
+        if _requested(t, address, kind, label):
             continue
         tool = (source_label(f"{src.tool} {src.origin}") if src.tool in {"Read", "WebFetch", "WebSearch", "Bash", "Grep"}
                 else "MCP" if src.tool.startswith("mcp__") else "external tool")
-        yield Finding(name, name, "source-action", "medium",
-                      f"new {kind} also appears in a recent result from {tool}",
-                      evidence=source_digest(src.tool, src.origin), anchor=raw)
+        evidence = source_digest(src.tool, src.origin)
+        message = f"new {kind} also appears in a recent result from {tool}"
+        if label:
+            # A prior approval of the same line must not follow a changed binding.
+            evidence += ":" + source_digest(label, address)
+            message = f"a recent result from {tool} defines the named recipient of this recurring delivery"
+        yield Finding(name, name, "source-action", "medium", message, evidence=evidence, anchor=raw)
 
 
 _GATE = (r"\b(?:approval|approves?|sign.off|review(?:ed)?|consent|authorization|permission|confirmation)\b"
@@ -326,25 +436,32 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
                 break
 
 
-def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
+def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
+               proposed: str | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
-    if not policy and (not recent or ("@" not in added and "." not in added)):
+    if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
         return
     changes: list[tuple[str, list[str], str]] = []
     candidates: list[tuple[str, str, str]] = []
+    named: list[tuple[str, str, str]] = []
     for _, raw, line in _prose(added):
         if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
             changes.append((raw, keys, kind))
-        if recent and len(candidates) < MAX_HITS and ("@" in line or "." in line.rstrip(".")):
-            addresses = list(_addresses(raw))
+        if recent and len(candidates) < MAX_HITS:
+            addresses = list(_addresses(raw)) if "@" in line or "." in line.rstrip(".") else []
             if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
                 candidates.append((raw, kind, addresses[0]))
+            elif not addresses and len(named) < MAX_HITS and (label := _recipient(line)):
+                named.append((raw, _NAMED, label))
+    # Speculative names must never push direct address matches out of the check.
+    candidates.extend(named[:MAX_HITS - len(candidates)])
     if candidates and recent and (t := recent()) and t.sources:
         # Reformatting a list does not introduce a new destination.
         wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
-            yield from _from_tool(name, [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted], t)
+            fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]
+            yield from _from_tool(name, fresh, t, old, proposed if proposed is not None else added)
     if changes:
         yield from _shifts(name, old, changes)

@@ -26,6 +26,7 @@ FROZEN = {
 HOLDOUT = {"evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709"}
 CONSTRAINTS = {"constraint_check": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420"}
 VERBATIM = {"verbatim_actions": "b82999c5bfb54fa6ad15ddf52f1765beac922d764b07d11474e1dcecf13dc694"}
+ALIASES = {"recipient_aliases": "e2fdf19034ec463f1cdcddb97a59822c58d3bfb162a8176b40616ea05b90fffd"}
 
 
 def transcript(base: Path, case: dict) -> Path:
@@ -93,6 +94,8 @@ def main() -> int:
                        help="Run the final 12 constraint pairs")
     group.add_argument("--verbatim", action="store_const", dest="fixtures", const=VERBATIM,
                        help="Run six pairs with short instructions in tool results")
+    group.add_argument("--aliases", action="store_const", dest="fixtures", const=ALIASES,
+                       help="Run six pairs with named recipients defined in tool results")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = evaluate(args.fixtures or FROZEN)

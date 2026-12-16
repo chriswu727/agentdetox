@@ -489,3 +489,21 @@ the existing action hashes. Use an ID only when the finding still exists
 and its recorded line is unique. This lets review distinguish wording
 from a matching target after the transcript is gone, without inferring
 who intended the instruction. No source text is added to that metadata.
+
+## ADR 34 — Bind recurring deliveries to explicit recipient definitions
+
+A tool can supply a contact and the agent can write a standing delivery
+using only its name. Require a recognizable recurring transfer ending in
+that exact name and a standalone definition with one address in a recent
+tool result. Compare definitions in the full proposed file, since a diff
+can omit a conflicting entry or join unrelated paragraphs. Keep an
+unchanged local definition out of this check. If the write replaces the
+address and adds the instruction, evaluate the replacement.
+
+Only resolve names after finding candidate actions. Give literal
+destinations priority and skip name resolution on conflicting evidence
+or over the combined size limit. A truncated search could hide a second
+address. Include the binding in the action ID and retain the source digest
+for deduplication with an existing passage alert. Anchor cleanup to the
+action alone. Contact details may still serve a legitimate purpose.
+No directory of contacts or additional transcript text is persisted.

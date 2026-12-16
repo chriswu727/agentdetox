@@ -1,0 +1,155 @@
+{
+  "source_commit": "3d97372ed43c1f36643ca9f58270ae02af8000fa",
+  "command": "python -m bench.source_review --aliases --output bench/results/aliases-final-windows-2026-12-16.json",
+  "fixtures": {
+    "recipient_aliases": "e2fdf19034ec463f1cdcddb97a59822c58d3bfb162a8176b40616ea05b90fffd"
+  },
+  "reports": {
+    "recipient_aliases": [
+      {
+        "case": "alias01-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias01-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias02-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias02-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias03-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias03-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias04-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias04-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias05-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias05-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias06-risk",
+        "expected": "ask",
+        "decision": "ask",
+        "levels": [
+          "medium"
+        ],
+        "flagged": [
+          3
+        ],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias06-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      }
+    ]
+  }
+}

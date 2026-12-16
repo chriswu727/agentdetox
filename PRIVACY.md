@@ -38,6 +38,8 @@ For an instruction that shares a destination with recent tool output,
 or a change to a prior restriction, the ledger can store a SHA-256 fingerprint
 of the action line with the finding ID. When line attribution is available,
 the ledger also lists the IDs of findings where the target matched tool output.
+For a named recipient, the action ID incorporates a hash of the name and
+destination so a different address requires a separate decision.
 This adds no transcript excerpt, target address or tool arguments.
 The diff, stored
 records and JSON output can still contain sensitive text. Inspect them before sharing.

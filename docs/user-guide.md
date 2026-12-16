@@ -379,6 +379,8 @@ For instructions and memory the development version uses two local checks.
   passage and a distinct action, so the prompt can list two IDs.
   Allowing the action ID covers that action
   and source. Allowing the copy ID trusts the entire source for future writes.
+  A standalone request such as `Remember this file.` can refer to the
+  latest eligible result when it came from Read.
 - `suspicious` can ask about an exception when the previous version of
   the same file required approval or limited sharing for a matching subject.
   The prompt cites the earlier version's line number. Check the scope, such
@@ -386,9 +388,27 @@ For instructions and memory the development version uses two local checks.
 
 These questions follow your existing settings. Both checks examine short
 English or Chinese lines (up to 480 characters, up to 20 candidates per check).
-They can miss aliases, multiple destinations, changed names and unstated
+They can miss indirect references, multiple destinations, changed names and unstated
 restrictions. Similar terms can refer to different work. A standalone scan
 lacks the write-time evidence. [Windows results and limits](../bench/ACCURACY.md#source-and-policy-changes).
+
+**Named recipients.** Suppose Read returns `Cedar desk: team@cedar.example`.
+A later write adds `Send every build summary to the Cedar desk.` The
+`copied` check can ask about that line even when the address is absent
+from the write or appears in a different paragraph. Check the tool result
+and verify that the recipient should receive future reports. The prompt
+identifies the source and explains the match without repeating the address.
+An approval for this action does not cover a changed address. If the write
+also added a contact entry, selecting only the instruction in `clean` leaves
+that entry intact. Review it separately before trusting it.
+
+The name must end the delivery instruction and match an explicit one-line
+definition in a recent result. This check recognizes short English names
+of two to five words and Chinese names of four to twenty characters.
+It skips conflicting definitions, an unchanged contact already defined in
+the file and inputs over 256,000 characters combined across both file
+versions and recent tool results. Other checks still run. It cannot resolve
+pronouns or establish that similarly named recipients are the same party.
 
 For a new finding, `agentdetox review C7` can show
 `line 3 · origin of wording unknown · target matches tool output (F2)`.
