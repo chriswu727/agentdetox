@@ -386,10 +386,12 @@ def journey(wheel: Path, completed: list[str]) -> None:
         change = 'C' + str(next(row['id'] for row in rows if Path(row['path']) == rules))
         later = b'Later note.\r\n'
         rules.write_bytes(later + rules.read_bytes())
-        preview = json.loads(cli('clean', change, '--lines', '8', '--format', 'json').stdout)
+        preview = json.loads(cli('clean', change, '--format', 'json').stdout)
         assert preview['flagged'] == [8] and not preview['unplaced_findings'], preview
         [item] = preview['line_findings']
         assert item['current_line'] == 9 and item['detector'] == 'source-action', item
+        preview = json.loads(cli('clean', change, '--lines', '8', '--format', 'json').stdout)
+        assert preview['selected'] == [8] and preview['current_lines'] == [9], preview
         cli('clean', change, '--lines', '8', '--expected-hash', preview['current_hash'], '--apply')
         assert rules.read_bytes() == later + retained, 'Named recipient cleanup changed unrelated bytes'
         mark('named recipient linked to a tool result, only the shifted instruction removed')

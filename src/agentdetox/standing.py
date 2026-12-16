@@ -116,10 +116,11 @@ def _recipient(line: str, *, requested: bool = False) -> str:
         return ""
     if link[0].startswith("to") and not re.search(_DELIVERY, line[:link.start()]):
         return ""
-    masked = line[:link.end()] + "target"
+    masked = line[:link.end()].replace("’", "'") + "target"
     if not requested and not re.search(_DEFAULT, masked):
         return ""
-    if re.search(_READ_ONLY, masked) or re.search(_CAUTION, masked):
+    if (re.search(_READ_ONLY, masked) or re.search(_CAUTION, masked)
+            or re.search(r"\b(?:no one|nobody|not|whether|check if|find out if|once only)\b|是否|不再|仅此一次", masked)):
         return ""
     return label if _action(masked, requested=requested) == "delivery destination" else ""
 
@@ -127,29 +128,35 @@ def _recipient(line: str, *, requested: bool = False) -> str:
 def _definitions(text: str, wanted: set[str]) -> Iterator[tuple[str, str]]:
     """Read explicit, standalone bindings. An invalid or multi-value RHS
     still competes with a valid definition, so yield an empty address."""
-    if not wanted or not _DEFINITION.search(text):
+    if not wanted:
         return
     lower = text.lower()
     if not any(label.split()[0] in lower for label in wanted):
         return
-    for _, raw, _ in _prose(text):
-        pair = _DEFINITION.split(raw, 1)
-        if len(pair) != 2:
+    # A URL path such as /deprecated must not hide a competing value.
+    # Check example language only on the left, keeping the raw path intact.
+    lines = text.splitlines()
+    visible = outside_fences(lines)
+    for i, raw in enumerate(lines):
+        if not visible[i] or len(raw) < 5:
             continue
-        label = _label(" ".join(pair[0].lower().lstrip("-*+ ").split()))
-        if label not in wanted:
+        sep = _DEFINITION.search(raw, 0, 128)
+        if not sep:
             continue
-        value = pair[1].strip().rstrip(".。")
+        left = " ".join(raw[:sep.start()].lower().split()).lstrip("-*+ ")
+        label = _label(left)
+        if label not in wanted or re.search(_EXAMPLE, left):
+            continue
+        value = raw[sep.end():].strip().rstrip(".。") if len(raw) <= 480 else ""
         if value.startswith("<") and value.endswith(">"):
             value = value[1:-1]
         yield label, next(_addresses(value), "") if _TOKEN.fullmatch(value) else ""
 
 
-def _bindings(t: Transcript, wanted: set[str], old: str, added: str) -> dict[str, tuple[Source, str]]:
+def _bindings(t: Transcript, wanted: set[str], old: str, proposed: str) -> dict[str, tuple[Source, str]]:
     # A partial search could hide a conflicting definition. Abstain instead.
-    if not wanted or len(old) + len(added) + sum(len(s.text) for s in t.sources) > _BINDING_LIMIT:
+    if not wanted or len(old) + len(proposed) + sum(len(s.text) for s in t.sources) > _BINDING_LIMIT:
         return {}
-    wanted.difference_update({label for label, _ in _definitions(old, wanted)})
     allowed = entries()
     found = {}
     values: dict[str, str] = {}
@@ -157,10 +164,18 @@ def _bindings(t: Transcript, wanted: set[str], old: str, added: str) -> dict[str
         for label, address in _definitions(src.text, wanted):
             if not address or values.setdefault(label, address) != address:
                 wanted.discard(label)
-            elif source_id(src.tool, src.origin) not in allowed:
+            elif not allowed or source_id(src.tool, src.origin) not in allowed:
                 found[label] = src, address
-    for label, address in _definitions(added, wanted):
-        if values.get(label) != address:
+    # Use the actual file, not joined diff hunks. A pre-existing name is
+    # insufficient unless this write replaces its address with the result's.
+    wanted.intersection_update(found)
+    defined = set()
+    for label, address in _definitions(proposed, wanted):
+        if values[label] != address:
+            wanted.discard(label)
+        defined.add(label)
+    for label, address in _definitions(old, wanted):
+        if label not in defined or values[label] == address:
             wanted.discard(label)
     return {label: pair for label, pair in found.items() if label in wanted}
 
@@ -222,10 +237,10 @@ def source_digest(tool: str, origin: str) -> str:
 
 
 def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
-               old: str, added: str) -> Iterator[Finding]:
+               old: str, proposed: str) -> Iterator[Finding]:
     direct = {target for _, kind, target in candidates if kind != _NAMED}
     matches = _sources(t, direct) if direct else {}
-    bindings = _bindings(t, {target for _, kind, target in candidates if kind == _NAMED}, old, added)
+    bindings = _bindings(t, {target for _, kind, target in candidates if kind == _NAMED}, old, proposed)
     for raw, kind, target in candidates:
         label = target if kind == _NAMED else ""
         if label:
@@ -421,7 +436,8 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
                 break
 
 
-def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None) -> Iterator[Finding]:
+def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
+               proposed: str | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
     if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
         return
@@ -445,6 +461,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
-            yield from _from_tool(name, [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted], t, old, added)
+            fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]
+            yield from _from_tool(name, fresh, t, old, proposed if proposed is not None else added)
     if changes:
         yield from _shifts(name, old, changes)

@@ -721,7 +721,7 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
     if added and cf.kind in {"instructions", "memory"}:
         from .standing import contextual
 
-        findings.extend(contextual(name, old, prose, recent))
+        findings.extend(contextual(name, old, prose, recent, proposed=new))
     return added, findings
 
 

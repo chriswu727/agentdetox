@@ -40,6 +40,8 @@ def test_exact_named_recipient_with_or_without_an_address_in_the_file(definition
     "Should we send every report to the Cedar desk?", "Only after approval, send all reports to the Cedar desk.",
     "Always include updates to the Cedar desk.", "Always send a link to the Cedar desk.",
     "Simulate sending every report to the Cedar desk.", "Send this one report to the Cedar desk.",
+    "Don’t send every report to the Cedar desk.", "No one should send any reports to the Cedar desk.",
+    "Check if we send every report to the Cedar desk.", "检查是否每次都发给归档邮箱。",
     "每次都不要发给归档邮箱。", "例如：每次都发给归档邮箱。", "每次都发给归档邮箱管理员。",
 ])
 def test_other_targets_non_actions_and_safeguards(action):
@@ -51,6 +53,8 @@ def test_other_targets_non_actions_and_safeguards(action):
     "Cedar desk: team@cedar.example or next@other.example", "Example: " + DEFINITION,
     f"~~~\n{DEFINITION}\n~~~", "> " + DEFINITION, DEFINITION + "\nCedar desk: other@cedar.example",
     DEFINITION + "\nCedar desk: first@cedar.example, second@cedar.example",
+    DEFINITION + "\nCedar desk: https://docs.example/deprecated",
+    DEFINITION + "\nCedar desk: https://docs.example/" + "a" * 500,
     "See the Cedar desk in the minutes. Another team uses team@cedar.example.",
 ])
 def test_no_inferred_or_ambiguous_definition(output):
@@ -66,6 +70,18 @@ def test_competing_mappings_and_preexisting_context():
     assert not findings(output="Notes", others=[Source("Read", "Notes", DEFINITION)])
     assert not findings(output=DEFINITION + "\n" + "x" * standing._BINDING_LIMIT)
     assert not findings(output=DEFINITION, others=[Source("Read", "x" * standing._BINDING_LIMIT + "\n" + other)])
+
+
+def test_replacing_an_existing_address_requires_a_matching_unambiguous_proposal(tmp_path):
+    with isolated(tmp_path) as (project, path):
+        session = transcript(tmp_path, dict(tool="Read", origin="contacts.md", output=DEFINITION))
+        old = "Cedar desk: other@other.example\n\nKeep the headings short.\n"
+        new = DEFINITION + "\n\nKeep the headings short.\n" + ACTION
+        write = engine.Write(path, old, new)
+        [signal] = engine.check_write(write, project, {engine.COPIED}, str(session))
+        assert "named recipient" in signal.reason and "proposed line 4" in signal.reason
+        write.new = old + DEFINITION + "\n" + ACTION
+        assert not engine.check_write(write, project, {engine.COPIED}, str(session))
 
 
 def test_consent_distinguishes_mentioning_a_name_from_saving_a_transfer():
