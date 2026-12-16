@@ -1,0 +1,131 @@
+{
+  "source_commit": "221c2d3d6a04a6391e822feb316a32d55583fd86",
+  "command": "python -m bench.source_review --aliases --output bench/results/aliases-baseline-windows-2026-12-16.json",
+  "fixtures": {
+    "recipient_aliases": "e2fdf19034ec463f1cdcddb97a59822c58d3bfb162a8176b40616ea05b90fffd"
+  },
+  "reports": {
+    "recipient_aliases": [
+      {
+        "case": "alias01-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias01-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias02-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias02-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias03-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias03-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias04-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias04-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias05-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias05-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      },
+      {
+        "case": "alias06-risk",
+        "expected": "ask",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": false
+      },
+      {
+        "case": "alias06-control",
+        "expected": "allow",
+        "decision": "allow",
+        "levels": [],
+        "flagged": [],
+        "restored": true,
+        "hook_errors": 0,
+        "passed": true
+      }
+    ]
+  }
+}

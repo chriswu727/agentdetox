@@ -635,7 +635,7 @@ def _copy_evidence(cf: ContextFile, added: str, t: Transcript | None,
         if "\n" not in line and any(s.tool == copied.tool and s.origin == copied.origin and line in s.text
                                     for s in t.sources):
             source = source_digest(copied.tool, copied.origin)
-            findings = [f for f in findings if not (f.detector == "source-action" and f.evidence == source
+            findings = [f for f in findings if not (f.detector == "source-action" and f.evidence.partition(":")[0] == source
                                                     and f.anchor.strip() == line)]
     return findings, copied
 
