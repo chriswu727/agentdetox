@@ -7,6 +7,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- A recurring delivery in instructions or memory can prompt when a recent
+  Claude Code tool result explicitly assigns an address to the named recipient.
+  An action approval is specific to that destination. Selective cleanup can
+  locate the instruction separately from the contact entry.
+  [Windows checks and limits](bench/ACCURACY.md#named-recipients).
+
 - The default write check can now ask when a private field goes into a file
   intended for distribution, self-reported membership confers privileges,
   or a pending or stale decision is used to proceed. It checks short adjacent
@@ -60,6 +66,10 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
   and counts copies without aligning repeated lines. Defaults are unchanged.
 
 ### Fixed
+
+- A request to `Remember this file.` or `Remember that file.` can exempt
+  verbatim wording from the latest eligible Read result. It does not
+  authorize a rewritten transfer to a contact in that file.
 
 - The `copied` check now asks about short instructions from tool results
   that designate a recipient, trusted account or package endpoint, even
