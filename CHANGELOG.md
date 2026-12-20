@@ -72,6 +72,10 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Windows writers keep their queued lock request if a native wait times out
+  just before the original deadline. Neither the timeout nor the short retry
+  interval changes.
+
 - Direct hook setup refuses temporary uvx archive paths that would break after
   cache cleanup. `doctor` identifies existing temporary registrations and
   suggests repairs in the original scope. A failed version probe cannot pass
