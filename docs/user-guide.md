@@ -1125,6 +1125,9 @@ when Claude Code's record of installed plugins has it: an `enabledPlugins` entry
 project's settings can carry, runs no hooks, and `doctor` then reports the hooks as not
 installed. The plugin runs the `agentdetox` you installed; without one it runs its own release
 through `uvx`, and with neither it says so at session start instead of failing on every tool call.
+The uvx fallback must be able to resolve both the pinned package and its dependencies.
+For offline work, install the CLI while connected and verify it before disconnecting.
+Doctor does not download or run the fallback.
 
 ### From 0.3 or 0.4
 

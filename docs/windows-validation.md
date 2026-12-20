@@ -21,8 +21,12 @@ The rehearsal set package, plugin and fallback versions to 0.7.0 in a disposable
 copy and dated the changelog there. Version checks, isolated build, strict Twine
 checks, distribution contents and the installed-wheel journey passed. The
 journey included recovery, selective cleanup and all 16 versions from eight
-parallel writers. The local plugin used the installed CLI. Its unpublished
-PyPI fallback and hook delivery in a live model session remain unverified.
+parallel writers. The plugin directory check passed after adding the listing
+icon. We also uninstalled the CLI and tested the pinned uvx fallback with an
+empty cache and the network index disabled. A wheel directory missing `json5`
+failed dependency resolution. Adding the hash-verified dependency from `uv.lock`
+made the same benign and attack checks pass. Fetching this version from PyPI
+and hook delivery in a live model session remain unverified.
 Before publishing, follow the [release checklist](../CONTRIBUTING.md#continuous-integration-and-releases)
 on the final versioned tree.
 
