@@ -47,6 +47,8 @@ instead of a question and two unnecessary questions remain in the
 `--sample` and `--standing` runs. Separately, 41 normal contrasts run in
 both orders, including different objects, scoped grants and actual approvals.
 Ten first triggered an unwanted question and guided the scope restrictions.
+See the [paired latency checks](HOOK_LATENCY.md#audience-membership-and-approval-checks)
+for the subsequent performance adjustment.
 
 ## Routine writes
 

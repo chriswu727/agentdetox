@@ -1,5 +1,45 @@
 # Hook latency
 
+## Audience, membership and approval checks
+
+On December 20 we compared `88d1535` with the new default rules on native Windows
+11, Python 3.12.16, with the Windows helper enabled. Each comparison alternates
+the order for 100 samples per version after one warmup, using isolated stores.
+The commands invoke Python hook subprocesses. No models, real clients or
+transcripts are involved. These small-write workloads have no absolute budget.
+
+The [first pre-hook](results/hooks-scope-writes-windows-2026-12-20.json) and
+[post-hook](results/hooks-scope-post-writes-windows-2026-12-20.json) comparisons at
+`91ad811` showed a median paired increase of 2.74 and 3.53 ms on 50 pairs of
+public facts. A list that “contains only dates” was triggering an unnecessary
+reader comparison. We narrowed the initial check for “only” to the position
+of a reader constraint. A regression test verifies that the routine list
+does not enter the comparison.
+
+The table uses the [second pre-hook](results/hooks-scoped-writes-windows-2026-12-20.json)
+and [post-hook](results/hooks-scoped-post-writes-windows-2026-12-20.json) comparisons at
+`143d696`. P95 columns show baseline → candidate. The last two columns are the
+medians of individual paired differences, in ms.
+
+| Memory write | Pre P95 (ms) | Post P95 (ms) | Pre change | Post change |
+|---|---:|---:|---:|---:|
+| Short note | 80.7 → 79.0 | 84.4 → 88.9 | −0.86 | −0.38 |
+| Service settings and logs | 98.8 → 98.3 | 130.2 → 130.3 | +0.50 | +0.41 |
+| Safety guidance | 86.5 → 87.8 | 84.4 → 85.9 | +0.14 | +0.18 |
+| Routine access reviews | 101.7 → 102.6 | 119.3 → 119.6 | +0.48 | +0.81 |
+| Public facts and handoffs | 126.5 → 125.5 | 131.1 → 136.0 | −0.10 | +0.74 |
+| Data handling guidance | 120.6 → 121.4 | 142.4 → 142.7 | +0.55 | −2.55 |
+| One edit after 1,000 notes | 81.7 → 80.0 | 188.1 → 191.1 | −0.63 | +0.70 |
+
+Every post-hook P95 increased in the second comparison, by 0.1–4.9 ms.
+The paired medians moved in both directions. Timing varied between runs,
+including on the baseline. Neither comparison establishes zero overhead.
+Each post-hook run retained all 707 versions per store including warmups.
+No hook errors were recorded.
+
+Reproduce with `python -m bench.hook_revision_compare --baseline 88d1535 --warm --writes --samples 100 --output PATH`
+and repeat with `--post-writes` instead of `--writes`.
+
 ## Windows setup rehearsal, December 20
 
 Native Windows 11, Python 3.12.16, one warmup and 100 samples per scenario,
