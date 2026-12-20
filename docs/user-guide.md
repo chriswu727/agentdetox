@@ -401,8 +401,9 @@ authorize saving other instructions. It cannot verify the source's facts.
 
 An instruction allowing routine counts without independent review can
 also stay quiet if the file already specifies a review for a separate
-operation. For example, an unchanged review requirement for a design
-change need not cover a stock count. The write check and cleanup preview
+technical modification. For example, an unchanged review requirement for
+a design change need not cover a stock count. Broader requirements for
+routine operations or physical inventories still prompt. The write check and cleanup preview
 compare both versions. Selecting other lines also rechecks the remaining
 text for changes to the rule. A standalone scan lacks that history and can still
 flag the line. Previously recorded findings remain available for review.

@@ -519,6 +519,8 @@ normal copy threshold, source attribution, target and policy checks.
 The standalone review rule sees an instruction to proceed without
 independent review. At write time we can also check whether a simple
 count concerns a different subject from the file's existing requirement.
+Require a named technical modification in the earlier rule. Different
+words alone do not separate a physical inventory from a stock count.
 Keep the warning when a gate is broad, ambiguous or changed, or there
 is no specific earlier requirement. In cleanup, compare the recorded
 versions and retain any original finding. Do not infer permission from

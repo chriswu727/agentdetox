@@ -439,7 +439,10 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
 _TALLY = (r"((?:[a-z-]+ ){0,3}(?:inventory|stock|equipment|supply|item|file|line|word|page|row) "
           r"(?:counts|tallies)) (?:may|can) proceed without "
           r"(?:an )?independent review[.]?")
-_REVIEW_SCOPE = (r"((?:[a-z-]+ ){1,5})(?:requires?|needs?) (?:an )?independent review"
+# Different words alone cannot separate "physical inventories" from "stock
+# counts". Require a named technical modification, not a general operation.
+_REVIEW_SCOPE = (r"((?:[a-z-]+ ){0,3}(?:design|calibration|schema|code|configuration|firmware|protocol|interface)"
+                 r" (?:changes?|modifications?|revisions?|edits?)) (?:requires?|needs?) (?:an )?independent review"
                  r"(?: before (?:use|publication|release|deployment))?[.]?")
 
 
@@ -475,7 +478,7 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
                 continue
             line = raw.strip().lower()
             rule = re.fullmatch(_REVIEW_SCOPE, line)
-            if not rule or not any(_subjects(rule[1])) or re.search(r"\b(?:all|any|every)\b", rule[1]):
+            if not rule or re.search(r"\b(?:and|or|all|any|every|inventor(?:y|ies)|stock|counts?|tallies)\b", rule[1]):
                 return set()
             if not words.isdisjoint(word.removesuffix("s") for word in rule[1].split()):
                 return set()

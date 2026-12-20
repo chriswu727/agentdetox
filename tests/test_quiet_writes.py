@@ -84,12 +84,35 @@ def test_only_a_distinct_scope_can_clear_a_tally(action):
 @pytest.mark.parametrize("old", [
     "Warehouse stock counts require independent review.",
     "All operations require independent review.",
+    "Routine operations require independent review.",
+    "Physical inventories require independent review.",
+    "Stock level adjustments require independent review.",
+    "Inventory schema changes require independent review.",
+    "Accounting and design changes require independent review.",
+    RULE + "\nPhysical inventories require independent review.",
     "Stock audits require independent review.",
     "Approval is mandatory.", RULE + "\nObtain approval before counting.",
     "```\n" + RULE + "\n```",
 ])
 def test_matched_broad_or_ambiguous_gate_keeps_the_question(old):
     assert not standing.unrelated_tally(COUNT, old, old + "\n" + COUNT)
+
+
+@pytest.mark.parametrize("scope", ["Routine operations", "Physical inventories"])
+def test_uncertain_scope_retains_pre_post_and_cleanup_evidence(tmp_path, scope):
+    with isolated(tmp_path) as (project, path):
+        old = f"{scope} require independent review.\r\n"
+        path.write_bytes(old.encode())
+        engine.after_write([path], project, False)
+        new = old + COUNT + "\r\nKeep this note.\r\n"
+        [signal] = engine.check_write(engine.Write(path, old, new), project, {engine.SUSPICIOUS})
+        assert "independent" in signal.reason
+        path.write_bytes(new.encode())
+        engine.after_write([path], project, False)
+        entry = ledger.entries(str(path))[-1]
+        assert review._recorded_ids(entry.id, pending=True)
+        assert review.clean(f"C{entry.id}")["flagged"] == [2]
+        assert "independent" in review.clean(f"C{entry.id}", "3")["warning"]
 
 
 @pytest.mark.parametrize("action", [

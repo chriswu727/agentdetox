@@ -40,6 +40,12 @@ The copy check cannot establish factual accuracy. For example, changing
 the number in a short English sentence can leave no matching six-token
 group at all, even before applying the timing exception.
 
+PR review found that the first scope comparison also silenced warnings
+for “routine operations” and “physical inventories”. Neither wording
+rules out stock counts. The revised check needs a specific technical
+modification, and separate tests cover the pre-hook, pending alert and
+cleanup placement for both broader requirements.
+
 The [project manifest](fixtures/project_instructions.json) pins six
 manually selected lines from each of eight public AGENTS.md files.
 We simulated adding each line to CLAUDE.md with an ordinary note and
