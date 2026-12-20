@@ -2,6 +2,30 @@
 
 ## Current status
 
+### First install and upgrade rehearsal, December 20
+
+Windows 11, uv 0.13.6, Claude Code 2.1.317 and Git Bash. All homes, stores,
+tool directories and caches were temporary. Paths included spaces and Chinese
+characters. No model session or user credentials were needed.
+
+| Step | Result |
+| --- | --- |
+| Public 0.6.1 | Verified wheel and sdist hashes against PyPI. `uvx agentdetox demo` passed. The first scan failed with an explicitly configured, nonexistent `CLAUDE_CONFIG_DIR`. It passed with the directory present. |
+| CLI discovery | `uv tool install` succeeded with its bin directory absent from PATH. The bare command was unavailable. The installed executable worked by absolute path. |
+| Direct hooks | 0.6.1 registered an executable under `archive-v0` when started from a fresh uvx environment. Clearing only the test cache broke the hooks. Installing the CLI alone left the stale registration in place. |
+| Upgrade | Installed an isolated wheel from this branch over 0.6.1. Doctor warned before cache removal and failed afterwards. Reapplying direct hooks repaired the path, a second install left settings unchanged and uninstall preserved the unrelated setting. |
+| Fresh setup | Both ordinary and `--no-cache` temporary uvx installs refused registration before writing settings or creating a store. A persistent tool reused through uvx worked. Project-local `disableAllHooks` produced a warning at install and a failure in doctor, without changing the setting. |
+| Plugin | Claude Code installed and removed the GitHub marketplace plugin and a separately staged local copy. Git Bash ran the latter's installed hook commands directly. A benign Write was quiet and the demo attack was denied. |
+
+The rehearsal set package, plugin and fallback versions to 0.7.0 in a disposable
+copy and dated the changelog there. Version checks, isolated build, strict Twine
+checks, distribution contents and the installed-wheel journey passed. The
+journey included recovery, selective cleanup and all 16 versions from eight
+parallel writers. The local plugin used the installed CLI. Its unpublished
+PyPI fallback and hook delivery in a live model session remain unverified.
+Before publishing, follow the [release checklist](../CONTRIBUTING.md#continuous-integration-and-releases)
+on the final versioned tree.
+
 ### Short instructions in tool results, December 15
 
 The [installed wheel check](../bench/results/journey-windows-verbatim-2026-12-15.json)

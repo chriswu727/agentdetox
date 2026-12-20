@@ -67,6 +67,16 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Direct hook setup refuses temporary uvx archive paths that would break after
+  cache cleanup. `doctor` identifies existing temporary registrations and
+  suggests repairs in the original scope. A failed version probe cannot pass
+  by printing the expected version.
+- Claude Code setup now warns when `disableAllHooks` is active and leaves
+  the setting alone. The demo, scan and quick start explain how to get the CLI
+  on PATH, enable hooks once and verify registration.
+- The Claude Code plugin includes a PNG of the project mark so the directory
+  validator can find its listing icon.
+
 - Avoid a copy question when an explicitly requested summary shares only a
   measured schedule difference with the source. Keep the original attribution.
 - Check the scope of an existing independent review before questioning a

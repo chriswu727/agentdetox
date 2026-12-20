@@ -25,7 +25,7 @@
 写进记忆、规则或技能的内容，之后每个会话都会被照做。AgentDetox 检查这些持久上下文的写入，
 记录变更及来源证据，让你只删掉选中的新增行，或恢复先前版本，两种操作都会先备份。
 
-**十秒试用，无需安装**（需要 [uv](https://docs.astral.sh/uv/)）：
+**用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 试用**。首次运行可能下载 Python 和 AgentDetox。下面两条命令都不会启用钩子。
 
 ```bash
 uvx agentdetox demo          # 在临时目录里看一次攻击被拦截、被发现、被撤销
@@ -59,21 +59,27 @@ uvx agentdetox agent scan    # 只读：检查你的智能体已有的记忆、�
 
 ## 快速开始
 
-需要 **Python 3.11+**。使用 [uv](https://docs.astral.sh/uv/) 或 `pipx` 安装：
+需要 **Python 3.11+**，uv 可自动安装。Windows 请先安装 [Git for Windows](https://gitforwindows.org/) 以使用 Git Bash。以下命令可在 PowerShell 运行。
 
 ```bash
 uv tool install agentdetox
-agentdetox demo
+agentdetox --version
 ```
 
-演示会在临时目录调用真实钩子处理程序，拦下一条投毒写入，发现并恢复被篡改的文件，
-再演示只删除一条可疑指令并保留后续修改。
-**不会调用模型，也不消耗智能体订阅额度。**
+**找不到命令？** 运行 `uv tool update-shell`，重新打开终端，再试 `agentdetox --version`。
+直接注册钩子请用已安装的 CLI。用 `uvx` 注册可能留下临时路径，清理缓存后钩子就会失效。
+随时可用 `agentdetox demo` 在临时目录演示，无需模型，也不消耗订阅额度。
 
-接入 Claude Code 时，选择以下**一种**方式：
+**在项目目录接入 Claude Code**。两种方式选一种即可。
 
-<details open>
-<summary><b>Claude Code 插件</b></summary>
+```bash
+agentdetox install claude-code --apply
+```
+
+默认备份并更新用户设置，遵循 `CLAUDE_CONFIG_DIR`。只想对当前项目生效，可加 `--scope project`。共享项目设置前请检查变更。
+
+<details>
+<summary><b>另一种方式：使用 Claude Code 插件，省去直接注册步骤</b></summary>
 
 在终端执行：
 
@@ -88,25 +94,17 @@ claude plugin install agentdetox@agentdetox
 
 </details>
 
-<details>
-<summary><b>直接注册 Claude Code 设置钩子</b></summary>
-
-```bash
-agentdetox install claude-code --apply
-```
-
-命令会先备份再修改 Claude Code 设置，并遵循 `CLAUDE_CONFIG_DIR`。这是插件方式的替代方案，避免两者同时启用。
-
-</details>
-
-重启 Claude Code，然后检查安装：
+**重启 Claude Code**，在该项目开启会话，并在项目目录检查安装。
 
 ```bash
 agentdetox doctor
 agentdetox status
 ```
 
-Windows 上请安装 Git for Windows。Shell 写入分析支持 Git Bash 语法，暂不支持 PowerShell 或 cmd.exe。
+确认 `doctor` 显示 `hooks installed and current` 或已启用的插件，并处理包括 `disableAllHooks` 在内的失败项。
+用 `status` 查看跟踪范围，用 `agentdetox review` 检查变更。[卸载 CLI 前先移除钩子](docs/user-guide.md#removing-agentdetox)。
+
+Windows 上的 Shell 写入分析支持 Git Bash 语法，暂不支持 PowerShell 或 cmd.exe。
 Claude Code 钩子可复用一个本地 Python 进程，空闲 60 秒后退出。设置 `AGENTDETOX_WARM=0` 可关闭复用。
 多个进程同时写入时，可[排队等待同一把存储锁](bench/HOOK_LATENCY.md#windows-store-contention)，
 减少反复争抢造成的超时。等待超时仍会报告存储错误。

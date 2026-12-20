@@ -2,7 +2,8 @@
 
 [Documentation](README.md) · [Project home](../README.md) · [简体中文入门](../README.zh-CN.md)
 
-Applies to **AgentDetox 0.6.1**, released 2026-12-01. Claude Code is the supported integration;
+This guide tracks `main`. [Published 0.6.1 guide](https://github.com/chriswu727/agentdetox/blob/v0.6.1/docs/user-guide.md).
+Claude Code is the supported integration;
 other integrations and optional semantic checks have the limits described below.
 
 [Install](#install) · [Review](#day-to-day) · [Limits](#what-it-does-not-catch) ·
@@ -10,28 +11,40 @@ other integrations and optional semantic checks have the limits described below.
 
 ## Install
 
+Try `uvx agentdetox demo` in a temporary sandbox or `uvx agentdetox agent scan` for a read-only
+scan. These commands leave hooks unchanged. To keep using the CLI, install it once.
+
 ```bash
 uv tool install agentdetox                # or: pipx install agentdetox
+agentdetox --version
 ```
+
+If the shell cannot find `agentdetox`, run `uv tool update-shell` and reopen the terminal.
+For just this PowerShell window, use `$env:Path = "$(uv tool dir --bin);$env:Path"`.
+On macOS or Linux, use `export PATH="$(uv tool dir --bin):$PATH"`.
 
 To run the latest code from `main` instead:
 `uv tool install --force git+https://github.com/chriswu727/agentdetox`.
 
-Then install the Claude Code plugin from your terminal:
+From your project directory choose one of the following. For direct hooks, use a persistent
+installation. Clearing a temporary [uvx environment](https://docs.astral.sh/uv/concepts/tools/)
+breaks hooks registered from it. Current builds refuse to register paths in known uv cache layouts.
+
+```bash
+agentdetox install claude-code --apply    # registers user hooks, backing up existing settings
+```
+
+Alternatively, install the Claude Code plugin from your terminal.
 
 ```bash
 claude plugin marketplace add chriswu727/agentdetox
 claude plugin install agentdetox@agentdetox
 ```
 
-or add the same hooks to your settings directly:
-
-```bash
-agentdetox install claude-code --apply    # registers hooks in ~/.claude/settings.json, backed up first
-```
-
-Restart Claude Code to load the hooks. Use one route, not both; `agentdetox doctor` warns if both
-are registered ([how the two routes are told apart](#plugin-or-direct-hooks)).
+Restart Claude Code and open the project. Run `agentdetox doctor` there to check registration,
+including [duplicate hooks](#plugin-or-direct-hooks). Review any `disableAllHooks` warning before
+relying on protection. Changing that setting affects other hooks too. Registration alone cannot
+prove that a client has invoked the hooks. Run `agentdetox status` to see the tracked files.
 
 On Windows, install Git for Windows for Claude's Bash tool. The CLI commands can be run from
 PowerShell, but shell-write analysis reads Git Bash syntax, not PowerShell or cmd.exe syntax
@@ -1098,7 +1111,11 @@ claude plugin marketplace update agentdetox
 claude plugin update agentdetox@agentdetox
 ```
 
-Run `agentdetox doctor` afterwards.
+For direct hooks, run `agentdetox doctor` after upgrading. If it reports an old registration,
+a missing executable or a temporary uvx path, use the installed CLI to re-run
+`agentdetox install claude-code --apply`. Include `--scope project` from the same project if
+that was the original scope. Installing the CLI alone does not rewrite settings.
+Restart Claude Code and run `agentdetox doctor` again.
 
 ### Plugin or direct hooks
 
@@ -1132,9 +1149,14 @@ too). Re-run `agentdetox install claude-code --apply` only when
 
 ## Removing AgentDetox
 
-To remove everything: `claude plugin uninstall agentdetox@agentdetox` or `agentdetox uninstall claude-code`, `agentdetox daemon stop`,
-then `uv tool uninstall agentdetox`, then delete `~/.agentdetox` (this also deletes quarantined
-files).
+1. Remove direct hooks with `agentdetox uninstall claude-code`. For project hooks, add
+   `--scope project` in each affected project. For the plugin, use
+   `claude plugin uninstall agentdetox@agentdetox` instead.
+2. Restart Claude Code. If using the optional model daemon, run `agentdetox daemon stop`.
+3. For a uv tool install, run `uv tool uninstall agentdetox`.
+
+Uninstalling leaves the local store intact. Deleting it (default `~/.agentdetox`) permanently
+removes history, recovery copies and quarantined files. Keep it if you may need to recover files.
 
 ## Plugin development
 

@@ -16,6 +16,30 @@ from .context import claude_dir, codex_dir, home_dir
 from .integrity import is_self_hook
 
 
+def uv_cache_program(program: str) -> bool:
+    """Recognize uv's disposable tool archives, including custom cache roots and --no-cache.
+
+    uvx can reuse a persistent tool, so the caller's name alone is not a reason to refuse.
+    Keep the executable path lexical: a venv's bin/python can point to a permanent Python.
+    """
+    return re.search(r"(?:^|[/\\])archive-v[0-9]+[/\\][\w-]{12,}[/\\](?:Scripts|bin)[/\\][^/\\]+$",
+                     program, re.IGNORECASE) is not None
+
+
+def disabled_hooks_path(project: Path) -> Path | None:
+    """Last explicit disableAllHooks setting, from user through project-local scope."""
+    disabled = None
+    for path in (claude_dir() / "settings.json", project / ".claude/settings.json",
+                 project / ".claude/settings.local.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and "disableAllHooks" in data:
+            disabled = path if data["disableAllHooks"] is True else None
+    return disabled
+
+
 def hook_command(agent: str) -> str:
     python = Path(sys.executable)
     # In a Windows venv skip the extra agentdetox.exe process on every tool call.
