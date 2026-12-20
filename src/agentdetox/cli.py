@@ -40,11 +40,13 @@ from .install import (
     codex_hooks,
     cursor_hooks,
     default_settings_path,
+    disabled_hooks_path,
     hook_command,
     install_claude_code,
     plugin_state,
     remove_claude_code_hooks,
     uninstall_claude_code,
+    uv_cache_program,
 )
 from .integrity import StoreError, baseline_paths, gc, reset_baseline, snapshot, snapshot_text, store_dir, verify
 from .persistence import guarded_sections
@@ -533,12 +535,24 @@ def _install(args) -> int:
     project = args.project.expanduser().absolute()
     target = default_settings_path(args.agent_name, args.scope, project)
     if args.agent_name == "claude-code":
+        disabled = disabled_hooks_path(project)
+        if disabled:
+            print(f"Warning: disableAllHooks is true in {disabled}. Claude Code will not run hooks here. "
+                  "Review this setting before relying on protection. AgentDetox leaves it unchanged.", file=sys.stderr)
         plugin, problem = plugin_state(project)
         if plugin:
-            print(f"The {plugin} plugin is enabled in Claude Code and already runs AgentDetox's hooks. Adding "
+            action = "registers" if disabled else "runs"
+            print(f"The {plugin} plugin is enabled in Claude Code and already {action} AgentDetox's hooks. Adding "
                   "them to settings as well would run every check twice, so nothing was changed."
                   + (f"\nNote: {problem}." if problem else ""))
             return 0
+    if uv_cache_program(sys.executable):
+        print("Cannot register hooks from a temporary uvx cache. Clearing it would break the hooks.\n"
+              "Run `uv tool install agentdetox`. If the command is missing, run `uv tool update-shell` "
+              "and reopen your terminal. Then repeat the install command with `agentdetox` instead of "
+              "`uvx agentdetox`, keeping the same options. Nothing was changed.", file=sys.stderr)
+        return 2
+    if args.agent_name == "claude-code":
         if problem:
             print(f"Note: {problem}. The hooks are added to settings instead.")
         if not args.apply:
@@ -580,8 +594,10 @@ def _install(args) -> int:
         kinds = Counter(cf.kind for cf in files)
         print(f"AgentDetox hooks added to {where}." if changed
               else f"AgentDetox hooks are already in {where}; nothing was changed.")
-        print("Restart Claude Code to load them. From then on AgentDetox checks every write Claude Code makes to "
-              "its memory, rules, skills and config, and reports changes made outside it at the next session.")
+        if disabled:
+            print("Hooks are registered but disabled here. Check `agentdetox doctor` after reviewing disableAllHooks.")
+        else:
+            print("Restart Claude Code to load them. Run `agentdetox doctor` from your project to check registration.")
         print(f"Watching {len(files)} context files ("
               + ", ".join(f"{kinds[k]} {k}" for k in KINDS if kinds[k]) + ").")
         if first:

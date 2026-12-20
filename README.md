@@ -27,7 +27,8 @@ session. AgentDetox checks writes to that persistent context, records changes wi
 evidence, and lets you remove selected added lines or restore an earlier version, with a backup
 either way.
 
-**Try it in ten seconds, with nothing installed** (needs [uv](https://docs.astral.sh/uv/)):
+**Try it with [uv](https://docs.astral.sh/uv/getting-started/installation/)**. The first run may download
+Python and AgentDetox. Neither command enables hooks.
 
 ```bash
 uvx agentdetox demo          # an attack is blocked, noticed and undone, in a throwaway folder
@@ -57,21 +58,29 @@ and a layer of checks and recovery, [not a security boundary](#evidence-and-limi
 
 ## Quick start
 
-Requires **Python 3.11+**. Install with [uv](https://docs.astral.sh/uv/) or `pipx`:
+Use **Python 3.11+** (uv can install it). On Windows, install [Git for Windows](https://gitforwindows.org/)
+for Git Bash. You can run these commands in PowerShell.
 
 ```bash
 uv tool install agentdetox
-agentdetox demo
+agentdetox --version
 ```
 
-The demo uses real hook handlers in a temporary folder. It catches a planted write, restores
-a tampered file, then removes just one instruction while keeping a later edit.
-It makes **no model calls** and consumes no agent subscription usage.
+**Command not found?** Run `uv tool update-shell`, reopen your terminal and retry `agentdetox --version`.
+Use the installed CLI for direct hooks. Registering them with `uvx` can leave a path that breaks
+when the cache is cleared. You can run `agentdetox demo` at any time without a model or subscription.
 
-Connect Claude Code using **one** of these routes:
+**Connect Claude Code** from your project. Choose one route.
 
-<details open>
-<summary><b>Claude Code plugin</b></summary>
+```bash
+agentdetox install claude-code --apply
+```
+
+This backs up and updates your user settings (respects `CLAUDE_CONFIG_DIR`).
+For just this project, add `--scope project`. Review the changes before sharing project settings.
+
+<details>
+<summary><b>Alternative — Claude Code plugin instead of direct hooks</b></summary>
 
 Run in your terminal:
 
@@ -87,26 +96,18 @@ and restart Claude Code.
 
 </details>
 
-<details>
-<summary><b>Direct hooks in Claude Code settings</b></summary>
-
-```bash
-agentdetox install claude-code --apply
-```
-
-This backs up and updates your Claude Code settings. AgentDetox follows `CLAUDE_CONFIG_DIR`.
-Use this route as an alternative to the plugin.
-
-</details>
-
-Restart Claude Code, then check the installation:
+**Restart Claude Code**, start a session in that project and check the installation there.
 
 ```bash
 agentdetox doctor
 agentdetox status
 ```
 
-On Windows, install Git for Windows. Shell-write analysis understands Git Bash syntax.
+Look for `hooks installed and current` or the enabled plugin in `doctor`. Resolve any failures,
+including `disableAllHooks`. `status` shows what is tracked. Use `agentdetox review` to inspect a change.
+[Remove hooks before uninstalling the CLI](https://github.com/chriswu727/agentdetox/blob/main/docs/user-guide.md#removing-agentdetox).
+
+On Windows, shell-write analysis understands Git Bash syntax.
 PowerShell and cmd.exe syntax are outside its scope. Claude Code hooks can reuse a local Python
 process for up to 60 seconds between calls. Set `AGENTDETOX_WARM=0` to disable reuse.
 Concurrent writers can now [wait for the same store lock](bench/HOOK_LATENCY.md#windows-store-contention)

@@ -21,10 +21,12 @@ from .context import claude_dir, home_dir
 from .install import (
     claude_code_settings,
     default_settings_path,
+    disabled_hooks_path,
     missing_hooks,
     plugin_command,
     plugin_state,
     read_claude_settings,
+    uv_cache_program,
 )
 from .integrity import StoreError, is_self_hook, store_dir, usage
 
@@ -96,24 +98,15 @@ def _claude_code_hooks(project: Path) -> list[Check]:
         if commands:
             in_settings = True
             registered.append(commands[0])
-            found.append(_check_claude_settings(path, settings, commands[0]))
+            found.append(_check_claude_settings(path, settings, commands[0], project))
     if len(registered) > 1:
         # Claude Code runs the hooks of every settings file that applies; it does not merge them.
         found.append(Check("warn", f"Claude Code: AgentDetox's hooks are registered in {len(registered)} settings "
                                    "files that apply here, so every check runs more than once; keep one and remove "
                                    "the others with `agentdetox uninstall claude-code` (add `--scope project` for "
                                    "the project's)"))
-    disabled = False
-    for path in (default_settings_path("claude-code", "user", project),
-                 project / ".claude/settings.json", project / ".claude/settings.local.json"):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if "disableAllHooks" in data:
-                disabled = data["disableAllHooks"] is True
-        except (OSError, ValueError, TypeError):
-            continue
-    if disabled:
-        found.append(Check("fail", "Claude Code: disableAllHooks is true; AgentDetox hooks are disabled"))
+    if disabled := disabled_hooks_path(project):
+        found.append(Check("fail", f"Claude Code: disableAllHooks is true in {disabled}. Hooks are disabled here."))
     plugin, problem = plugin_state(project)
     if problem:
         # Enabled in settings but not installed, or another marketplace's: no hooks to count on.
@@ -136,7 +129,8 @@ def _check_plugin(plugin: str) -> Check:
         return Check("fail", f"Claude Code: the {plugin} plugin is enabled but finds neither an agentdetox command "
                              "nor uvx, so nothing is checked")
     if len(command) > 1:  # uvx, which a read-only check must not make download anything
-        return Check("ok", f"Claude Code: hooks run by the {plugin} plugin, through uvx")
+        return Check("ok", f"Claude Code: the {plugin} plugin is configured to use uvx. "
+                           "The first call may need a download. Doctor did not run it.")
     try:
         hooked = _version(command[0])
     except (OSError, subprocess.SubprocessError) as e:
@@ -150,7 +144,7 @@ def _check_plugin(plugin: str) -> Check:
 def _version(program: str | list[str]) -> str:
     argv = [program] if isinstance(program, str) else program
     out = subprocess.run([*argv, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                         timeout=20).stdout.strip()
+                         timeout=20, check=True).stdout.strip()
     return out.split()[-1] if out else "?"
 
 
@@ -182,7 +176,13 @@ def outdated_settings(project: Path) -> list[Path]:
     return out
 
 
-def _check_claude_settings(path: Path, settings: dict, command: str) -> Check:
+def _check_claude_settings(path: Path, settings: dict, command: str, project: Path) -> Check:
+    if path.name == "settings.local.json":
+        repair = f"review the manually registered hooks in {path}"
+    elif path == default_settings_path("claude-code", "user", project):
+        repair = "re-run `agentdetox install claude-code --apply`"
+    else:
+        repair = f"from {project} re-run `agentdetox install claude-code --scope project --apply`"
     missing = missing_hooks(settings.get("hooks", {}), is_self_hook)
     blind = [name for name in missing if name in ("SessionStart", "PreToolUse")]
     if blind:
@@ -190,18 +190,22 @@ def _check_claude_settings(path: Path, settings: dict, command: str) -> Check:
         return Check("fail", f"Claude Code: AgentDetox's hooks in {path} are missing {', '.join(missing)}, so "
                              + ("writes are not checked before they happen" if "PreToolUse" in blind
                                 else "changes made outside the agent are not reported")
-                             + "; re-run `agentdetox install claude-code --apply`")
-    if missing or _registered_by_older(settings, command):
-        return Check("warn", f"Claude Code: hooks in {path} are from an older version"
-                             + (f" (missing {', '.join(missing)})" if missing else "")
-                             + "; re-run `agentdetox install claude-code --apply`")
+                             + f". {repair}")
     try:
         argv = hook_program(command)
     except ValueError as e:
         return Check("fail", f"Claude Code: the hook command in {path} cannot be read ({e}): {command[:120]}")
     shown = " ".join(argv)
     if not Path(argv[0]).exists() and not shutil.which(argv[0]):
-        return Check("fail", f"Claude Code: hook command {shown} does not exist; every tool call will report a hook error")
+        return Check("fail", f"Claude Code: hook command {shown} does not exist. "
+                             f"With a persistent CLI (`uv tool install agentdetox`), {repair}")
+    if uv_cache_program(argv[0]):
+        return Check("warn", f"Claude Code: hooks in {path} use a temporary uvx cache. "
+                             f"Clearing it will break them. Run `uv tool install agentdetox`, then {repair}")
+    if missing or _registered_by_older(settings, command):
+        return Check("warn", f"Claude Code: hooks in {path} are from an older version"
+                             + (f" (missing {', '.join(missing)})" if missing else "")
+                             + f". {repair}")
     try:
         hooked = _version(argv)
     except (OSError, subprocess.SubprocessError) as e:

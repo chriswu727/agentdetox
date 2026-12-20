@@ -30,6 +30,81 @@ def test_not_installed_fails(env, capsys):
     assert code == 1 and "hooks not installed" in out
 
 
+@pytest.mark.parametrize("client", ["claude-code", "cursor", "codex"])
+@pytest.mark.parametrize("apply", [True, False])
+def test_temporary_uvx_install_never_exports_or_writes_hooks(env, capsys, monkeypatch, client, apply):
+    home, project = env
+    settings = home / ".claude/settings.json"
+    settings.write_bytes(b'{"theme":"light"}')
+    monkeypatch.setattr("sys.executable", str(home / "custom cache/写/archive-v0/aBC_12345678-XYZ/Scripts/python.exe"))
+    args = ["install", client, "--project", str(project)]
+    assert main(args + (["--apply"] if apply else [])) == 2
+    captured = capsys.readouterr()
+    assert not captured.out and "uv tool install agentdetox" in captured.err and "uv tool update-shell" in captured.err
+    assert settings.read_bytes() == b'{"theme":"light"}'
+    assert not (home.parent / "store").exists()
+
+
+def test_uv_cache_layout_is_specific_to_archived_tools():
+    from agentdetox.install import uv_cache_program
+    assert uv_cache_program("/tmp/archive-v1/ab1234567890-xyz/bin/python")
+    assert uv_cache_program(r"C:\custom uv\archive-v0\ab1234567890-xyz\Scripts\agentdetox.exe")
+    assert not uv_cache_program("/home/user/.local/share/uv/tools/agentdetox/bin/python")
+    assert not uv_cache_program("/code/archive-v0/my-project-in-archive/.venv/bin/python")
+
+
+def test_doctor_warns_before_cache_eviction_and_repairs_in_project_scope(env, capsys):
+    from agentdetox.install import claude_code_settings
+    home, project = env
+    exe = home / "custom cache/写/archive-v0/aBC_12345678-XYZ/bin/agentdetox"
+    exe.parent.mkdir(parents=True)
+    exe.touch()
+    path = project / ".claude/settings.json"
+    path.parent.mkdir()
+    command = f"{compat.quote_executable(str(exe))} hook claude-code"
+    path.write_text(json.dumps(claude_code_settings({}, command)), encoding="utf-8")
+    original = path.read_bytes()
+    code, out = doctor(capsys, project)
+    assert code == 0 and "temporary uvx cache" in out and "--scope project --apply" in out, out
+    exe.unlink()
+    code, out = doctor(capsys, project)
+    assert code == 1 and "does not exist" in out and "--scope project --apply" in out
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("plugin", [True, False])
+def test_disabled_hooks_are_reported_and_never_enabled_by_install(env, capsys, plugin):
+    home, project = env
+    path = home / ".claude/settings.json"
+    data = {"disableAllHooks": True}
+    if plugin:
+        install_plugin(home)
+        data["enabledPlugins"] = {"agentdetox@agentdetox": True}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    args = ["install", "claude-code", "--project", str(project), "--apply"]
+    assert main(args) == 0
+    captured = capsys.readouterr()
+    assert "disableAllHooks" in captured.err and str(path) in captured.err
+    assert "already runs" not in captured.out
+    assert json.loads(path.read_text(encoding="utf-8"))["disableAllHooks"] is True
+    assert "disableAllHooks" in doctor(capsys, project)[1]
+    local = project / ".claude/settings.local.json"
+    local.parent.mkdir(exist_ok=True)
+    local.write_bytes(b'{"disableAllHooks": false}')
+    assert main(args) == 0
+    assert "disableAllHooks" not in capsys.readouterr().err
+    assert "disableAllHooks" not in doctor(capsys, project)[1]
+
+
+def test_failed_version_command_cannot_report_healthy():
+    import subprocess
+    import sys
+
+    from agentdetox.doctor import _version
+    with pytest.raises(subprocess.CalledProcessError):
+        _version([sys.executable, "-c", f"print('agentdetox {__version__}'); raise SystemExit(1)"])
+
+
 def test_installed_and_current(env, capsys, monkeypatch):
     home, project = env
     main(["install", "claude-code", "--project", str(project), "--apply"])

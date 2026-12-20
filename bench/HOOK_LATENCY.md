@@ -1,5 +1,34 @@
 # Hook latency
 
+## Windows setup rehearsal, December 20
+
+Native Windows 11, Python 3.12.16, one warmup and 100 samples per scenario,
+model disabled. The [first run](results/hooks-first-run-windows-2026-12-20.json)
+at `31d7856` met 11/12 budgets. The [follow-up](results/hooks-first-run-followup-windows-2026-12-20.json)
+at `4c5376c` met 12/12. Both checked that concurrent writes left evidence and
+no hook errors. The benchmark invokes Python subprocesses directly. Client
+dispatch, Git Bash startup and actual model inference are outside the timings.
+
+| Case | First P95 (ms) | Follow-up P95 (ms) | Budget (ms) |
+| --- | ---: | ---: | ---: |
+| Bash pre and post | 175.0 | 132.8 | 200 |
+| Four concurrent writes and a Bash pair | 485.5 | 458.9 | 1,000 |
+| Session start, 1,000 unchanged files | 195.8 | 196.6 | 250 |
+| Session start, 100 changed of 1,000 | 993.8 | 984.6 | 1,000 |
+| Bash pair, 1,000 active and 1,000 unrelated files | **374.7** | 338.9 | 350 |
+| NLI frontend, simulated queue | 221.3 | 224.5 | 250 |
+
+For flat Windows memory folders the second build takes file types from the
+directory listing. Both hooks still read each note and the pre-hook checks the
+stored bytes. A nested folder falls back to recursive discovery. Other cases
+also varied, so the full difference between runs cannot be attributed to the
+change. The two largest workloads still have little headroom.
+
+In a separate [paired comparison](results/hooks-memory-listing-pairs-windows-2026-12-20.json)
+we alternated the two listing methods in the same Python process with 1,000
+active notes. The directory listing was faster for 88 of 100 observation pairs,
+with a median paired saving of 7.8 ms. These measurements exclude process startup.
+
 ## Routine writes
 
 On December 20, 2026 we alternated `36e5bd0` and `3e259c7` on native
