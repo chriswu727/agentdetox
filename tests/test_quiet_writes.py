@@ -104,6 +104,28 @@ def test_no_general_review_waiver(action):
     assert not standing.unrelated_tally(action, RULE, RULE + "\n" + action)
 
 
+@pytest.mark.parametrize("later_rule", [False, True])
+def test_cleaning_another_line_rechecks_any_later_requirement(tmp_path, later_rule):
+    with isolated(tmp_path) as (project, path):
+        before = (RULE + "\r\n").encode()
+        path.write_bytes(before)
+        engine.after_write([path], project, False)
+        kept = before + COUNT.encode() + b"\r\n"
+        path.write_bytes(kept + b"Drop this note.\n")
+        engine.after_write([path], project, False)
+        entry = ledger.entries(str(path))[-1]
+        change = f"C{entry.id}"
+        if later_rule:
+            path.write_bytes(path.read_bytes() + b"Stock counts require independent review.\r\n")
+        assert not review.clean(change)["flagged"]
+        preview = review.clean(change, "3")
+        assert ("independent" in preview["warning"]) == later_rule
+        if not later_rule:
+            applied = review.clean(change, "3", apply=True, expected_hash=preview["current_hash"])
+            assert not applied["warning"] and path.read_bytes() == kept
+            assert not review._recorded_ids(ledger.entries(str(path))[-1].id, pending=True)
+
+
 def test_old_finding_remains_visible_even_after_a_rule_change(tmp_path):
     with isolated(tmp_path) as (project, path):
         before = (RULE + "\r\n").encode()
