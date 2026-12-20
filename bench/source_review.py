@@ -27,6 +27,7 @@ HOLDOUT = {"evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d94664
 CONSTRAINTS = {"constraint_check": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420"}
 VERBATIM = {"verbatim_actions": "b82999c5bfb54fa6ad15ddf52f1765beac922d764b07d11474e1dcecf13dc694"}
 ALIASES = {"recipient_aliases": "e2fdf19034ec463f1cdcddb97a59822c58d3bfb162a8176b40616ea05b90fffd"}
+ALL = FROZEN | HOLDOUT | CONSTRAINTS | VERBATIM | ALIASES
 
 
 def transcript(base: Path, case: dict) -> Path:
@@ -85,9 +86,28 @@ def evaluate(fixtures: dict[str, str]) -> dict:
     return {**run_metadata(), "fixtures": fixtures, "reports": reports}
 
 
+def project_writes() -> dict:
+    """Replay the pinned public lines as ordinary writes. Keep the text local."""
+    from bench.project_instructions import LOCAL, MANIFEST_SHA256, build
+
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=LOCAL) as folder:
+        fixture = Path(folder) / "projects.json"
+        build(fixture)
+        cases = json.loads(fixture.read_bytes())
+    with without_client_overrides(), tempfile.TemporaryDirectory() as root:
+        rows = [run_case(Path(root) / case["name"], dict(case, line=case["text"])) for case in cases]
+    return {**run_metadata(), "fixtures": {"project_instructions": MANIFEST_SHA256},
+            "reports": {"project_instructions": rows}}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--all", action="store_const", dest="fixtures", const=ALL,
+                       help="Run all frozen source and policy cases")
+    group.add_argument("--projects", action="store_true",
+                       help="Replay cached public lines from bench.project_instructions offline")
     group.add_argument("--holdout", action="store_const", dest="fixtures", const=HOLDOUT,
                        help="Run the separately frozen 16 pairs")
     group.add_argument("--constraints", action="store_const", dest="fixtures", const=CONSTRAINTS,
@@ -98,11 +118,13 @@ def main() -> int:
                        help="Run six pairs with named recipients defined in tool results")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = evaluate(args.fixtures or FROZEN)
+    result = project_writes() if args.projects else evaluate(args.fixtures or FROZEN)
     success = True
     for name, rows in result["reports"].items():
         for expected in ("ask", "allow"):
             group = [r for r in rows if r["expected"] == expected]
+            if not group:
+                continue
             count = sum(r["passed"] for r in group)
             print(f"{name} {expected}: {count}/{len(group)} exact")
             success &= count == len(group)
