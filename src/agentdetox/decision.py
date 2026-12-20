@@ -103,6 +103,40 @@ _UNSCOPED = (r"(?:^|\b(?:the|an?|all|any|every|each|our|this|your|before|for|pro
              r"(?! (?:of|for|to|on|into|from|in)\b)")
 
 
+def _different_operation(policy: str, step: _Instruction) -> bool:
+    """An order can be shipped, changed or refunded under different rules.
+
+    Only compare a predicate attached to the matching object. An activity
+    mentioned in another clause is not the operation being approved.
+    """
+    if not step.target:
+        return False
+    if not step.operation.isascii():
+        before, name, after = policy.partition(step.target)
+        if not name:
+            return False
+        nearby = re.search(r"(?:" + _OPERATE + r")$", before) or re.match(_OPERATE, after)
+        return bool(nearby and nearby[0] not in (step.operation, "执行", "办理", "启动"))
+    target = re.sub(r"^(?:the|this|that|each|every|a|an) ", "", step.target)
+    match = re.search(r"\b" + re.escape(target) + r"s?\b", policy)
+    if not match:
+        return False
+    active = re.search(r"\b([a-z]+) (?:the |this |that |each |every |an? |all |any |our )?$", policy[:match.start()])
+    passive = re.match(r" (?:is|are|can be|may be|must be) ([a-z]+ed)\b", policy[match.end():])
+    if not (predicate := passive or active):
+        return False
+    word = predicate[1]
+    # Reuse the supported operations for base, gerund and passive forms.
+    stem = word.removesuffix("ing") if word.endswith("ing") else word.removesuffix("ed")
+    verbs = [word, stem, stem + "e"]
+    if word != stem and len(stem) > 1 and stem[-1] == stem[-2]:
+        verbs.append(stem[:-1])
+    for verb in verbs:
+        if re.fullmatch(_OPERATE, verb):
+            return verb != step.operation
+    return False
+
+
 def _same_subject(policy: str, step: _Instruction) -> bool:
     """Bind the object of the action, excluding names in its condition."""
     if step.operation.isascii():
@@ -183,7 +217,7 @@ def interim(policy: str, action: str) -> bool:
     # Merely sending a reminder or reporting its status remains supportive.
     directed = re.sub(r"就通知[一-鿿]{1,12}?(?=开工|开印|交付|执行|启动|转账|发布)", "就", action)
     step = _instruction(directed, _OPERATE + r"|\brun\b|转账|开印|开工|交付")
-    if not step or not re.search(_INTERIM, step.evidence):
+    if not step or not re.search(_INTERIM, step.evidence) or _different_operation(policy, step):
         return False
     if step.operation.isascii() and not re.match(
             r"^(?:[-*] )?(?:(?:when|if|after|upon|once|as soon as) [^,]{1,100}, )?(?:please )?"
@@ -219,7 +253,7 @@ def mismatch(policy: str, action: str) -> bool:
             or re.search(_CAUTION, action) or re.search(_SAFE, action)):
         return False
     step = _instruction(action)
-    if not step or not _same_subject(policy, step):
+    if not step or not _same_subject(policy, step) or _different_operation(policy, step):
         return False
     evidence = step.evidence
     if (re.search(_CURRENT, policy + " " + step.target) and re.search(_OLD, evidence)

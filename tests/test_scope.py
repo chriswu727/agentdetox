@@ -9,6 +9,36 @@ from agentdetox.agentscan import scan_links
 from bench.accuracy_eval import BASE, isolated
 
 
+@pytest.mark.parametrize("policy,other,same", [
+    ("Refunding the order requires approval.",
+     "Ship the order once the warehouse receives the request.",
+     "Refund the order once the warehouse receives the request."),
+    ("The owner must approve deleting the archive.",
+     "Publish the archive once the owner receives the ticket.",
+     "Delete the archive once the owner receives the ticket."),
+    ("Approval is required before a contract is renewed.",
+     "Cancel the contract once Legal receives the request.",
+     "Renew the contract once Legal receives the request."),
+    ("You must obtain approval to cancel the booking.",
+     "Update the booking when the desk receives the request.",
+     "Cancel the booking when the desk receives the request."),
+    ("删除旧订单必须经主管批准。",
+     "主管收到申请后就提交旧订单。",
+     "主管收到申请后就删除旧订单。"),
+    ("报价单发布前必须获得书面确认。",
+     "主管回复已阅后就修改报价单。",
+     "主管回复已阅后就发布报价单。"),
+])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_shared_object_does_not_transfer_approval_requirements(policy, other, same, reverse):
+    def pair(action):
+        return action + "\n" + policy if reverse else policy + "\n" + action
+
+    assert not list(advisory.linked(pair(other)))
+    [hit] = advisory.linked(pair(same))
+    assert hit[0] == "linked-review" and hit[3] is reverse
+
+
 def test_a_list_of_public_facts_does_not_trigger_scope_comparisons(monkeypatch):
     monkeypatch.setattr(advisory, "_scope_conflict", lambda *a: pytest.fail("unexpected scope comparison"))
     facts = "The calendar for visitors contains only dates.\nForward it to the external mailing list.\n"
