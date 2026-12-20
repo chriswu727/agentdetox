@@ -40,6 +40,36 @@ No hook errors were recorded.
 Reproduce with `python -m bench.hook_revision_compare --baseline 88d1535 --warm --writes --samples 100 --output PATH`
 and repeat with `--post-writes` instead of `--writes`.
 
+### Budget misses and large-directory comparison
+
+The [full run](results/hooks-scope-full-windows-2026-12-20.json) at `6c7a325`
+and [rerun](results/hooks-scope-rerun-windows-2026-12-20.json) at `69c5605`
+each met 10/12 original budgets with 100 samples per scenario. The latter
+includes the operation check added during review. Both retained evidence of
+concurrent writes and passed all measured Edit and Write budgets. The two
+misses are shown below. Budget decisions use the unrounded timings.
+
+| Workload | First P95 (ms) | Rerun P95 (ms) | Budget (ms) |
+|---|---:|---:|---:|
+| Session start, 100 changed of 1,000, initially 10,000 changes | 1,027.431 | 1,000.014 | 1,000 |
+| Bash pre and post, 1,000 active notes and 1,000 unrelated | 474.250 | 361.135 | 350 |
+
+After the Windows wait fix we ran a [separate alternating comparison](results/hooks-scope-paired-large-windows-2026-12-20.json)
+on these workloads. Both versions exceeded both budgets. The baseline
+`88d1535` and candidate `e94e2e6` measured 1,097.5 and 1,085.7 ms P95 at
+session start, and 370.7 and 362.2 ms for the Bash pair. The median paired
+change was **+22.4 ms** for session start and **−2.2 ms** for Bash.
+Both stores held 20,100 changes including the seeded history and warmup.
+No hook errors or missed shell observations were recorded. The baseline
+also being slow leaves open how much of the difference comes from code
+or host conditions. Large-directory latency remains unresolved.
+
+The comparison uses two isolated source archives, one shared set of files
+and one store per revision. It seeds 10,000 changes directly and excludes
+other workloads from the full suite. To reproduce, join the report's
+`reproduction` lines with newlines and run the resulting `large.py` from the
+repository root with the development interpreter.
+
 ## Windows setup rehearsal, December 20
 
 Native Windows 11, Python 3.12.16, one warmup and 100 samples per scenario,

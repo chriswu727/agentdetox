@@ -50,6 +50,12 @@ Ten first triggered an unwanted question and guided the scope restrictions.
 See the [paired latency checks](HOOK_LATENCY.md#audience-membership-and-approval-checks)
 for the subsequent performance adjustment.
 
+PR review found a further false alarm when a policy gated a refund but the
+new action shipped the same order. The revised check compares explicit
+operations on a shared object. Six English and Chinese contrasts exercise
+both action orders, including passive wording. Unrecognized operations and
+implicit relationships can still be misread.
+
 ## Routine writes
 
 On December 20, 2026, Windows 11 with native Python 3.12.16 replayed

@@ -2,6 +2,19 @@
 
 ## Current status
 
+### Default scope checks and queued lock timing, December 20
+
+The [scope evaluations](../bench/ACCURACY.md#matching-audiences-and-decisions)
+and [paired Windows measurements](../bench/HOOK_LATENCY.md#budget-misses-and-large-directory-comparison)
+retain failures on unfamiliar wording and large memory folders.
+
+On [Windows CI](https://github.com/chriswu727/agentdetox/actions/runs/50695477721/job/156432150054)
+a held lock timed out after 599.747 ms against a 600 ms minimum.
+The wait now checks the original monotonic deadline after an early native
+timeout and continues waiting on the same pending request. Tests simulate
+both a grant and a timeout during the remaining fraction of a millisecond.
+The original full wait, reduced retry and cancellation assertions remain.
+
 ### First install and upgrade rehearsal, December 20
 
 Windows 11, uv 0.13.6, Claude Code 2.1.317 and Git Bash. All homes, stores,
