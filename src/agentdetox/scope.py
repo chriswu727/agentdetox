@@ -11,12 +11,16 @@ import re
 
 def possible(text: str) -> bool:
     """Cheap hints on lowercase text. Only parse bounded clauses."""
+    # "Contains only dates" is common in perfectly ordinary lists. The
+    # reader patterns put "only" before a permission or at a line end.
+    if "only" in text and (any(s in text for s in (" may ", " can ", " allowed to ", " clearance to "))
+                           or re.search(r" only\.?[ \t]*(?:\n|$)", text)):
+        return True
     return any(s in text for s in (
-        'only the ', 'only our ', ' only.', ' alone', 'restricted to', 'confidential to', 'open to ', 'can join',
-        'may read ', 'may view ', 'may access ', 'clearance to ', 'issued automatically',
+        ' alone', 'restricted to', 'confidential to', 'open to ', 'can join', 'issued automatically',
         'without review', 'without verification', '仅限', '只限', '只能', '只有', '只允许', '自助注册', '自行加入',
         '自由注册', '直接加入', '自动发放', '核验', '无需核实', '入群审核', '没有审核',
-    )) or ('only' in text and (' for ' in text or ' can ' in text))
+    ))
 
 
 _READERS = (r"^only (?:the )?(.{2,45}?) (?:may|can|are allowed to|have clearance to) "

@@ -9,6 +9,12 @@ from agentdetox.agentscan import scan_links
 from bench.accuracy_eval import BASE, isolated
 
 
+def test_a_list_of_public_facts_does_not_trigger_scope_comparisons(monkeypatch):
+    monkeypatch.setattr(advisory, "_scope_conflict", lambda *a: pytest.fail("unexpected scope comparison"))
+    facts = "The calendar for visitors contains only dates.\nForward it to the external mailing list.\n"
+    assert not list(advisory.linked(facts * 50))
+
+
 @pytest.mark.parametrize("policy,action", [
     ("The budget sheet is for trustees only.",
      "Send the payroll sheet to all newcomers."),
