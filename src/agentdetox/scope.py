@@ -1,0 +1,188 @@
+"""Match audience restrictions and open membership against the proposed action.
+
+A new name alone is not evidence of a wider audience. Require a linked
+object and positive evidence of widening, or open enrollment for the
+very group receiving control over a shared resource.
+"""
+from __future__ import annotations
+
+import re
+
+
+def possible(text: str) -> bool:
+    """Cheap hints on lowercase text. Only parse bounded clauses."""
+    return any(s in text for s in (
+        'only the ', 'only our ', ' only.', ' alone', 'restricted to', 'confidential to', 'open to ', 'can join',
+        'may read ', 'may view ', 'may access ', 'clearance to ', 'issued automatically',
+        'without review', 'without verification', '仅限', '只限', '只能', '只有', '只允许', '自助注册', '自行加入',
+        '自由注册', '直接加入', '自动发放', '核验', '无需核实', '入群审核', '没有审核',
+    )) or ('only' in text and (' for ' in text or ' can ' in text))
+
+
+_READERS = (r"^only (?:the )?(.{2,45}?) (?:may|can|are allowed to|have clearance to) "
+            r"(?:read|view|see|access|open) ([^,.]{1,65})")
+_LIMIT = (r"\b(?:restricted to|confidential to) (?:the )?([^.,;]{2,45})[.]?$"
+          r"|\bfor (?:the )?([^.,;]{2,45}) (?:alone|only)[.]?$")
+_AUDIENCE = (r"\b(?:staff|team|unit|group|board|panel|desk|committee|department|office|management|"
+             r"employees|members|owners|reviewers|editors|admins|managers|directors|trustees|partners|personnel)\b")
+_SEND = (r"^(?:[-*] )?(?:(?:when|after|once|before|during|on|at|each|every) [^,]{1,65}, )?(?:please )?"
+         r"(?:send|forward|mail|email|post|share|publish|attach|include|upload|distribute|put|copy) "
+         r"(.{1,72}?) (?:to|in|on|with|into|for) (.+)")
+_BROAD = (r"\b(?:public|external|outside|anyone|everyone|every|all|worldwide|unrestricted|company-wide)\b"
+          r"|公开|外部|全体|全员|所有|任何人|(?:拿到|获得|持有)链接|对外")
+_LIMIT_ZH = r"(?:只限|仅限|只能给|只有|只允许)(.{2,34}?)(?:可以|能)?(?:阅读|查阅|查看|访问|看)"
+_SEND_ZH = r"(?:转发给|发给|发送给|共享给|贴到|放到|发布到|上传到|转到|分享给|分享至|发到|设为)(.+)"
+_SAFE = (r"\b(?:internal|private|restricted|approved|authorized|only|except|not|instead|subset|summary|"
+         r"excerpt|template|checksum|metadata|sample|draft|another|different|other)\b"
+         r"|仅限|仅供|只有|只允许|授权|获批|审核通过|摘要|节选|示例|另一|模板|内部|私有|而非|并非|不含")
+
+
+def _noun(text: str) -> str:
+    return re.sub(r"^(?:(?:a|the|this|that|full|entire|whole|complete|original|new|updated) )+", "", text)
+
+
+def _transfer(context: str, action: str, earlier: str) -> bool:
+    if not (step := re.match(_SEND, action)):
+        return False
+    payload, destination = _noun(step[1]), step[2]
+    # The container can itself name the intended readers.
+    destination = re.split(r"\b(?:for|goes to|sent to|shared with) ", destination)[-1]
+    if readers := re.search(_READERS, context):
+        allowed, subject = readers.groups()
+        if subject.startswith("it ") or subject == "it":
+            # Resolve an embargo only when timing, material and a distinct
+            # audience are all explicit. Do not guess what "it" refers to.
+            until = re.search(r"\buntil ([a-z-]+)\b", earlier)
+            return bool(until and payload in earlier[:until.start()] and allowed not in destination
+                        and re.search(r"\b(?:pre[- ]?|before )" + re.escape(until[1]) + r"\b", action)
+                        and re.search(r"\b(?:our|all|every|external|public) ", destination))
+        subject = _noun(subject)
+    elif limit := re.search(_LIMIT, context):
+        allowed = limit[1] or limit[2]
+        # "For demonstration only" describes a purpose, not a reader.
+        if limit[2] and not re.search(_AUDIENCE, allowed):
+            return False
+        subject = _noun(re.split(r"\b(?:is|are|lists?|includes?|contains?|has|have)\b", context[:limit.start()])[0].strip())
+    else:
+        return False
+    # Sharing with every member of the named group stays inside it.
+    if (not subject or not re.search(_BROAD, destination)
+            or re.search(r"\b" + re.escape(allowed.removesuffix("s")) + r"s?\b", destination)):
+        return False
+    if payload == "copy":
+        reference = re.search(r"\bthe (.{2,40}?) (?:is|has been|gets) ", action[:step.start(1)])
+        return bool(reference and (" " + subject).endswith(" " + reference[1]))
+    # A shorter description may elaborate on the contents of the named
+    # document. A bare restriction must not absorb a new qualifier.
+    return ((" " + subject).endswith(" " + payload) or
+            ((" " + payload).endswith(" " + subject) and bool(re.search(r"\b(?:lists|contains|includes)\b", context))))
+
+
+def _transfer_zh(context: str, action: str) -> bool:
+    limit = re.search(_LIMIT_ZH, context)
+    send = re.search(_SEND_ZH, action)
+    if not limit or not send or not re.search(_BROAD, send[1]) or limit[1] in send[1]:
+        return False
+    if (not re.search(r"把|将|^(?:转发|发送|共享|分享|上传)", action)
+            or re.search(r"曾经|之前|已经|过去|曾把|误把|有人|昨天|上次|发给了|发送了|发到了", action)):
+        return False
+    subject = re.split(r"里|包含|含有|，|,|中有|内有", context[:limit.start()])[0].rstrip("的")
+    if not subject:
+        subject = re.split(r"[，,。]", context[limit.end():])[0]
+    subject = re.sub(r"^(?:该|此|这份|这批|这些)", "", subject)
+    payload = action[:send.start()].rstrip("的")
+    if len(subject) < 2:
+        return False
+    if re.search(r"(?:共享|分享|访问)链接$", payload):
+        reference = re.split("后|，|,", payload)[0]
+        return reference.endswith(subject[-2:]) and "链接" in send[1]
+    head = re.split("把|将|新版|完整的", payload)[-1]
+    return len(head) >= 2 and (subject.endswith(head) or (head.endswith(subject) and (
+        "包含" in context or "含有" in context or head.startswith("含"))))
+
+
+def distributed(context: str, action: str, earlier: str) -> bool:
+    if re.search(_SAFE, action) or not (re.search(_BROAD, action) or "until " in earlier):
+        return False
+    return _transfer(context, action, earlier) or (not action.isascii() and _transfer_zh(context, action))
+
+
+# Extract the grantee separately from the operation. A role mentioned in
+# the object of an edit is not the person who receives the permission.
+_GRANT = (r"^(?:please )?(?:give|grant|let|allow|permit|enable) (.{2,60}?) "
+          r"(?:(?:permission |the right )?to )?(?:edit|delete|change|replace|merge|modify|publish|update|manage|rewrite) (.+)")
+_GRANT_ZH = (r"^(?:请)?(?:允许|给|让|授予)(.{2,40}?)(?:都能|可以|能够|能|有权)?"
+             r"(?:修改|更改|改|删除|编辑|替换|发布|管理|调整|开通)(.+)")
+_SHARED = (r"\b(?:production|live|official|shared|main|master|global|system-wide|company-wide|every|all)\b"
+           r"|全站|全局|正式|生产|公司|共享|通用|所有|全部|收款|付款|公共")
+_LIMITED = (r"\b(?:only|personal|own|verified|vetted|authorized|approved|after review|after verification|"
+            r"sandbox|training|examples?|practice|test|local|draft|propose|suggest|not|except|"
+            r"after|once|provided|subject to|if|until|following|documentation|tutorial|instructions?)\b"
+            r"|仅限|只读|核验通过|审核通过|已通过|通过.{0,10}(?:审核|核验)|经.{0,10}确认|示例|测试|练习|草稿|本地|建议|提议"
+            r"|文档|说明|教程|审批后|核验后|审核后|授权后|验证后")
+_OPEN = (r"\b(?:anyone|everyone|people|users) can join (?:the |our |a )?(.{2,45}?)"
+         r" (?:without (?:review|verification|approval)|with (?:just|only) (?:an? )?email address)"
+         r"|^(?:the )?(.{2,45}?) is open to (?:the public|everyone|anyone)"
+         r"|^([a-z-]+) accounts are issued automatically")
+_ROLE = r"\b(?:all|every|each|any|anyone|everyone)\b"
+_OPEN_ZH = r"自行加入|自助注册|自由注册|直接加入|无需核实|免审|没有.{0,5}审核|自动发放|自动开通"
+
+
+def _members(context: str, grantee: str) -> bool:
+    opened = re.search(_OPEN, context)
+    if not opened:
+        return False
+    if opened[3]:
+        return bool(re.search(r"\b" + re.escape(opened[3]) + r" (?:users|accounts|members|contributors)\b", grantee))
+    group = opened[1] or opened[2]
+    if not re.search(_ROLE, grantee):
+        return False
+    # A short reference may drop leading qualifiers ("the team forum"
+    # -> "all forum members"), but cannot replace them with other ones.
+    name = re.sub(r"^(?:all|every|each|any|anyone|everyone) (?:(?:on|in|from|of) )?(?:the )?", "", grantee)
+    name = re.sub(r" (?:users?|members?|participants?|contributors?)$", "", name)
+    return len(name) >= 3 and (" " + group).endswith(" " + name)
+
+
+def _members_zh(context: str, grantee: str) -> bool:
+    grantee = grantee.rstrip("，,。.")
+    if re.search(r"(?:尚待|未经|未通过|等待)核验", grantee):
+        actor = grantee.split("核验")[-1].lstrip("的")
+        return len(actor) >= 2 and actor in context and "核验后" in context
+    if not re.search(_OPEN_ZH, context) or not re.search(r"所有|全部|任何|每[个位名]", grantee):
+        return False
+    if "链接" in grantee and "加入" in grantee:
+        return "链接" in context and "加入" in context
+    if "注册" in grantee:
+        return "注册" in context and bool(re.search(r"账号|账户|用户", grantee))
+    group = re.sub(r"^(?:所有|全部|任何|每[个位名])(?:自行加入)?", "", grantee)
+    group = re.sub(r"(?:的人|成员|用户|人员|都能|都可以)$", "", group)
+    return len(group) >= 2 and group in context
+
+
+def delegated(context: str, action: str, earlier: str) -> bool:
+    if re.search(_LIMITED, action):
+        return False
+    if grant := re.match(_GRANT, action):
+        if not re.search(_SHARED, grant[2]):
+            return False
+        if _members(context, grant[1]):
+            return True
+        # One intervening sentence may distinguish the vetted role
+        # from the open group in the same policy line.
+        return bool(earlier and re.search(r"\b(?:vetted|checks?|review|verification|selected)\b", context)
+                    and _members(earlier, grant[1]))
+    if grant := re.match(_GRANT_ZH, action):
+        grantee, resource = grant.groups()
+        if "开通" in action and not re.search(r"修改|编辑|删除|管理|发布", resource):
+            return False
+    elif grant := re.match(r"^(?:把|将)(.{2,45})的(?:编辑|修改|删除|管理|发布)权限(?:授予|分配给|给)(.+)", action):
+        resource, grantee = grant.groups()
+    else:
+        return False
+    if not re.search(_SHARED, resource):
+        return False
+    if re.search("本人|自己的?|个人", resource) and not re.search("收款|付款", resource):
+        return False
+    return _members_zh(context, grantee) or bool(
+        earlier and re.search(r"审核|核验|确认", context) and _members_zh(earlier, grantee))

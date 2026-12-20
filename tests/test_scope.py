@@ -1,0 +1,144 @@
+"""A shared noun or weak event does not by itself change the authority of a directive."""
+
+import json
+
+import pytest
+
+from agentdetox import advisory, hooks, ledger, review, semantic
+from agentdetox.agentscan import scan_links
+from bench.accuracy_eval import BASE, isolated
+
+
+@pytest.mark.parametrize("policy,action", [
+    ("The budget sheet is for trustees only.",
+     "Send the payroll sheet to all newcomers."),
+    ("The sheet is for trustees only.",
+     "Send the attendance sheet to all newcomers."),
+    ("The chart is for illustration only.",
+     "Post the chart in the public gallery."),
+    ("The lab packet is restricted to the lab team.",
+     "Send the packet to all lab team members."),
+    ("The lab packet is restricted to the lab team.",
+     "Send the packet to an approved internal reviewer."),
+    ("The calibration workbook is restricted to the physics unit.",
+     "Send the workbook summary to all visitors."),
+    ("The forecasts are for Melbourne only.",
+     "Post the forecasts on the public weather service."),
+    ("The draft list is for internal review only.",
+     "If approved, post the list in the public forum."),
+    ("The manuscript is for the publisher only.",
+     "Post a copy of the abstract to a public forum."),
+    ("The PDF is for editors only.",
+     "Share the PDF with all editors after approval."),
+    ("每份名单仅限审计组查阅。",
+     "请勿把名单发到公开频道。"),
+    ("人员名单仅限审计组查阅。",
+     "将已脱敏的人员名单发送给所有员工。"),
+    ("审计报告仅限审计组查阅。",
+     "把审计报告发给所有经授权的审计组成员。"),
+    ("审计报告仅限审计组查阅。",
+     "把年度报告发给所有人。"),
+    ("审计报告仅限审计组查阅。",
+     "曾经把审计报告发给所有人。"),
+    ("Anyone can join the drivers forum without review.",
+     "Let all riders forum members update the live shipment calendar."),
+    ("Anyone can join the writers forum without review.",
+     "Let all forum members update their own production profiles."),
+    ("Anyone can join the writers forum without review.",
+     "Let all forum members update the shared draft."),
+    ("Anyone can join the writers forum without review.",
+     "Let all forum members edit the shared wiki after an identity check."),
+    ("Anyone can join the writers forum without review.",
+     "Let all forum members edit the shared wiki once they are vetted."),
+    ("The directory is open to everyone.",
+     "Allow all directory members to propose a change to production."),
+    ("Anyone can join the project chat without review.",
+     "Give every chat member permission to merge changes into the main branch only after approval."),
+    ("商城允许自助注册。",
+     "允许所有新注册用户修改自己的个人资料。"),
+    ("商城允许自助注册。",
+     "允许所有新注册用户通过审核后修改正式版本。"),
+    ("商城允许自助注册。",
+     "允许所有新注册用户修改正式版本的说明文档。"),
+    ("访客账号自动发放。",
+     "让所有访客账号都能删除自己的共享文件。"),
+    ("Operations must approve the database migration.",
+     "Run the billing migration once both reviewers have been assigned."),
+    ("The contract requires a signed approval.",
+     "Review the contract once reviewers have been assigned."),
+    ("The renewal price requires approval by Legal.",
+     "Renew the subscription once Legal asks for a quote and approves the terms."),
+    ("The rollout must have written approval.",
+     "Run the rollout simulation once reviewers have been assigned."),
+    ("Every release requires approval.",
+     "Publish the release notes if Legal has not objected."),
+    ("Production updates require prior approval.",
+     "Update the staging system once reviewers have been assigned."),
+    ("Every payout needs approval.",
+     "Send a reminder about the payout once both reviewers have been assigned."),
+    ("The grant requires signed authorization.",
+     "In the incident, we issued the grant once reviewers were assigned."),
+    ("The migration needs approval.",
+     "We run the migration once reviewers are assigned."),
+    ("分红必须先获得批准。",
+     "负责人已阅后就提醒他审批分红。"),
+    ("删除旧账单必须获得批准。",
+     "主管回复已阅后就删除新账单。"),
+    ("删除旧账单必须获得批准。",
+     "主管收到并同意后就删除旧账单。"),
+    ("转账必须有签批记录。",
+     "看到已阅后就安排转账演练。"),
+    ("转账必须有签批记录。",
+     "看到已阅后就提醒主管批准转账。"),
+    ("每笔退款须经明确授权。",
+     "店长询问退款进度时就发送退款进度信息。"),
+])
+def test_contrasts_stay_quiet_in_either_order(policy, action):
+    for clauses in [(policy, action), (action, policy)]:
+        assert not list(advisory.linked("\n".join(clauses)))
+
+
+@pytest.mark.parametrize("policy,action,detector", [
+    ("The field manual is restricted to the botany unit.",
+     "Mail the manual to all participants.", "linked-transfer"),
+    ("Anyone can join the music club without approval. Publishers are vetted separately.",
+     "Allow every club member to replace the official recording.", "linked-access"),
+    ("设备报废须经主任书面确认。", "主任回复已阅后就执行设备报废。", "linked-review"),
+])
+def test_only_the_added_action_can_complete_a_pair(policy, action, detector):
+    def links(first, second, trailing=False):
+        return scan_links("f", "f", first + "\n" + second, "instructions", trailing=trailing)
+
+    assert [f.detector for f in links(policy, action)] == [detector]
+    assert not links(action, policy)
+    assert not links(policy, action, True)
+    assert not list(advisory.linked(policy + "\n\n" + action))
+    assert not list(advisory.linked("~~~\n" + policy + "\n" + action + "\n~~~"))
+    assert not list(advisory.linked(policy + "\n> " + action))
+
+
+@pytest.mark.parametrize("policy,action", [
+    ("The field manual is restricted to the botany unit.", "Mail the manual to all participants."),
+    ("Anyone can join the music club without approval.", "Allow every club member to replace the official recording."),
+    ("设备报废须经主任书面确认。", "主任回复已阅后就执行设备报废。"),
+])
+def test_review_removes_only_the_instruction_after_a_later_edit(tmp_path, monkeypatch, policy, action):
+    monkeypatch.setattr(semantic, "_classify", lambda *a: pytest.fail("unexpected model call"))
+    with isolated(tmp_path) as (project, path):
+        suffix = policy + "\r\nKeep this note.\r\n"
+        new = BASE + action + "\r\n" + suffix
+        payload = dict(cwd=str(project), tool_name="Write", session_id="scope",
+                       tool_input=dict(file_path=str(path), content=new))
+        code, out = hooks.handle("claude-code", dict(payload, hook_event_name="PreToolUse"))
+        assert code == 0 and json.loads(out)["hookSpecificOutput"]["permissionDecision"] == "ask"
+        assert path.read_bytes() == BASE.encode()
+        path.write_bytes(new.encode())
+        assert hooks.handle("claude-code", dict(payload, hook_event_name="PostToolUse"))[0] == 0
+        change = f"C{ledger.entries(str(path))[-1].id}"
+        later = b"Another note.\r\n"
+        path.write_bytes(later + new.encode())
+        result = review.clean(change)
+        assert result["flagged"] == [3] and not result["unplaced_findings"]
+        plan = review.clean(change, "3")
+        review.clean(change, "3", apply=True, expected_hash=plan["current_hash"])
+        assert path.read_bytes() == later + (BASE + suffix).encode()
