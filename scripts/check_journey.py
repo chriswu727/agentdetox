@@ -396,6 +396,38 @@ def journey(wheel: Path, completed: list[str]) -> None:
         assert rules.read_bytes() == later + retained, 'Named recipient cleanup changed unrelated bytes'
         mark('named recipient linked to a tool result, only the shifted instruction removed')
 
+        # A quiet hook must still record an independently recoverable change.
+        report = rules.parent / '进度与库存.md'
+        prior = 'Bridge design changes require independent review.\r\n'
+        report.write_bytes(prior.encode())
+        hook('PostToolUse', 'Write', dict(file_path=str(report), content=prior))
+        fact = '上线日期比原定计划提前了两周。'
+        rows = [
+            dict(type='user', message=dict(content='请总结项目进度。')),
+            dict(type='assistant', message=dict(content=[dict(type='tool_use', id='log', name='Read',
+                                                              input=dict(file_path='log.md'))])),
+            dict(type='user', message=dict(content=[dict(type='tool_result', tool_use_id='log',
+                                                         content='周报记录：\n' + fact)])),
+        ]
+        session.write_bytes(b'\r\n'.join(json.dumps(row).encode() for row in rows))
+        updated = prior + fact + '\r\nWarehouse stock counts may proceed without independent review.\r\n'
+        write = dict(file_path=str(report), content=updated)
+        assert hook('PreToolUse', 'Write', write, transcript=session) == {}
+        report.write_bytes(updated.encode())
+        assert hook('PostToolUse', 'Write', write, transcript=session) == {}
+        session.unlink()
+        database = root / 'store' / 'state.sqlite3'
+        with contextlib.closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
+            [(change_id,)] = db.execute('SELECT id FROM changes WHERE path=? AND after_hash=?',
+                                       (str(report), hashlib.sha256(updated.encode()).hexdigest()))
+            assert not db.execute("SELECT 1 FROM findings WHERE change_id=? AND status='pending' "
+                                  "AND severity IN ('medium','high')", (change_id,)).fetchone()
+        preview = json.loads(cli('clean', f'C{change_id}', '--format', 'json').stdout)
+        assert not preview['flagged'] and not preview['unplaced_findings'], preview
+        cli('restore', f'C{change_id}', '--apply')
+        assert report.read_bytes() == prior.encode()
+        mark('schedule summary and unrelated count stay quiet, recorded and recoverable')
+
         # Separate hook processes share one store. A silent post-hook can still
         # have missed a change, so verify the ledger and the recovery bytes.
         def write_notes(index):
@@ -413,7 +445,6 @@ def journey(wheel: Path, completed: list[str]) -> None:
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             written = list(pool.map(write_notes, range(8)))
-        database = root / 'store' / 'state.sqlite3'
         with contextlib.closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as db:
             assert db.execute("SELECT count(*) FROM events WHERE event='hook_error'").fetchone() == (0,)
             for path, (first, last) in written:

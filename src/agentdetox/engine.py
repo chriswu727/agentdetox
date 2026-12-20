@@ -719,8 +719,11 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
                 add_links(findings, links)
         findings = _deduplicate_edges(findings, new)
     if added and cf.kind in {"instructions", "memory"}:
-        from .standing import contextual
+        from .standing import contextual, unrelated_tally
 
+        if any(f.detector == "review-bypass" for f in findings):
+            findings = [f for f in findings if f.detector != "review-bypass"
+                        or not unrelated_tally(f.anchor, old, new)]
         findings.extend(contextual(name, old, prose, recent, proposed=new))
     return added, findings
 

@@ -531,7 +531,7 @@ def _rule_findings(path: Path, text: str, kind: str | None = None) -> list[Findi
             if f.severity in ('medium', 'high')]
 
 
-def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
+def _cleanup_findings(path: Path, before: bytes, text: str, kind: str, change: int | None,
                       plan: cleanup.Plan, actions: dict[str, int | None],
                       source_action_ids: frozenset[str]) -> tuple[list[dict], list[str]]:
     """Join only evidence placed on the recorded version. Later edits can shift or hide a line."""
@@ -541,6 +541,17 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
             recorded = {r['flag_id']: r for r in db.execute(
                 'SELECT * FROM findings WHERE change_id=? ORDER BY id', (change,))}
     rules = {finding_id(f): f for f in _rule_findings(path, text, kind)}
+    # Recheck the same two versions as the write hook. A standalone scan
+    # lacks the earlier rule. Never hide a finding recorded at write time.
+    if (change is not None and kind in {"instructions", "memory"}
+            and any(f.detector == "review-bypass" for f in rules.values())):
+        from .standing import unrelated_tally
+
+        prior = before.decode("utf-8")
+        for flag, finding in list(rules.items()):
+            if (flag not in recorded and finding.detector == "review-bypass"
+                    and unrelated_tally(finding.anchor, prior, text)):
+                del rules[flag]
     where = _recorded_lines(text, recorded.keys() - rules.keys(), actions)
     where.update({flag: [n] for flag, n in finding_lines(text, list(rules.values())).items()})
     placed = set()
@@ -668,7 +679,7 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     target = plan.content.decode('utf-8')
     recorded_text = after.decode('utf-8')
     actions = _action_lines(recorded_text, action_hashes or {})
-    details, missing = ([], []) if apply else _cleanup_findings(path, recorded_text, kind,
+    details, missing = ([], []) if apply else _cleanup_findings(path, before, recorded_text, kind,
                                                                source.get('change'), plan, actions, source_action_ids)
     residual, warning = _residual_text(path, target, kind, cleanup=True) if plan.selected else ([], '')
     flagged: list[int] = []
