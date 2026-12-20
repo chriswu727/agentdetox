@@ -243,6 +243,27 @@ def test_changed_working_directory_keeps_original_observation_scope(scope):
     assert ledger.entries()[0].path == str(project / 'CLAUDE.md')
 
 
+@pytest.mark.parametrize("nested", [False, True])
+def test_session_memory_matches_recursive_glob_and_rereads_bytes(scope, nested):
+    from agentdetox.context import _matches
+    _, project, _ = scope
+    memory = claude_memory_dir(project)
+    for name in ("Z.md", "a.md", ".hidden.md", "中文 [notes].MD", "other.txt"):
+        (memory / name).write_bytes(b"Original.\n")
+    if nested:
+        directory = memory / "old [notes].md"
+        directory.mkdir()
+        (directory / "deep.md").write_bytes(b"Nested.\n")
+    expected = [path for path in _matches(memory, "**/*.md") if path.is_file()]
+    found = [cf.path for cf in discover_session(project, "claude-code") if cf.path.is_relative_to(memory)]
+    assert found == expected
+    target = memory / ".hidden.md"
+    observation.start("claude-code", "s", "memory", project)
+    target.write_bytes(b"Revision.\n")
+    observation.finish("claude-code", "s", "memory", project)
+    assert ledger.entries(str(target))[-1].after == hashlib.sha256(b"Revision.\n").hexdigest()
+
+
 def test_custom_claude_directory_keeps_memory_project_scoped(scope, monkeypatch, tmp_path):
     _, project, other = scope
     monkeypatch.setenv('CLAUDE_CONFIG_DIR', str(tmp_path / 'custom-claude'))

@@ -76,6 +76,9 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
   on PATH, enable hooks once and verify registration.
 - The Claude Code plugin includes a PNG of the project mark so the directory
   validator can find its listing icon.
+- On Windows, shell checks use directory entries to identify files in flat
+  Claude Code memory folders. They still read the contents on both sides
+  of the command and verify the recovery copies.
 
 - Avoid a copy question when an explicitly requested summary shares only a
   measured schedule difference with the source. Keep the original attribution.

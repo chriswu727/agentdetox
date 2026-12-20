@@ -676,12 +676,32 @@ def discover(agents: list[str] | None = None, project: Path | None = None, home:
     return list(found.values())
 
 
+def _session_memory(root: Path) -> list[Path]:
+    """List active memory notes. Windows already returns file types in the directory listing."""
+    if os.name == "nt":
+        try:
+            notes = []
+            with os.scandir(root) as entries:
+                for entry in entries:
+                    if entry.is_dir():
+                        break  # Keep recursive glob behaviour, including directory links.
+                    if fnmatch.fnmatch(entry.name, "*.md") and entry.is_file():
+                        notes.append(entry.name)
+                else:
+                    return [root / name for name in sorted(notes)]
+        except OSError:
+            pass  # Retry with the ordinary discovery and error handling below.
+    return [path for path in _matches(root, "**/*.md") if path.is_file()]
+
+
 def discover_session(project: Path, agent: str) -> list[ContextFile]:
     home = home_dir()
     found: dict[Path, ContextFile] = {}
     for scope, root, kind, pattern in _globs(PROFILES[agent], home, project):
         if pattern in ('.claude/projects/*/memory/**/*.md', 'projects/*/memory/**/*.md'):
-            root, pattern = claude_memory_dir(project, home), '**/*.md'
+            for path in _session_memory(claude_memory_dir(project, home)):
+                found.setdefault(path, ContextFile(agent, kind, scope, path))
+            continue
         for path in _matches(root, pattern):
             # A link counts with what it points to, as the client reads it: context kept in a
             # dotfiles folder is context.
