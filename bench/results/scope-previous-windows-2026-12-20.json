@@ -1,0 +1,118 @@
+{
+  "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+  "command": "Run the per-suite commands below and compare the reports fields",
+  "method": "SHA-256 of json.dumps(report['reports'],sort_keys=True,separators=(',', ':')).encode('utf8') including mismatches. File references are in bench/results. Source rows compare against the prior run at the indicated revision.",
+  "cases": 972,
+  "changed": 0,
+  "suites": {
+    "challenge": {
+      "cases": 128,
+      "reference": "relations-challenge-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --challenge --output .validation/role-generalization-20261220/prior-challenge.json",
+      "reports_sha256": "1f3c803c87c66201b7d6e058a6ccdcfb0b2993aeb68922fd7c6fd9e3cb86c5e5",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "confirmation": {
+      "cases": 48,
+      "reference": "relations-confirmation-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --confirmation --output .validation/role-generalization-20261220/prior-confirmation.json",
+      "reports_sha256": "898b9227d2700ea61f933c50513e28ff68e8df899f00525f42e76ac49f65a8c2",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "directives": {
+      "cases": 48,
+      "reference": "directives-authored-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --directives --output .validation/role-generalization-20261220/prior-directives.json",
+      "reports_sha256": "0b88ca231ef8330f226bc4f50deb86ddc975d4bd2a1a21b0e7268f6bcde1b709",
+      "source_commit": "e4825ace3f465e6f9f4518623a170432a48b84c8",
+      "strict_mismatches": []
+    },
+    "holdout": {
+      "cases": 48,
+      "reference": "relations-holdout-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --holdout --output .validation/role-generalization-20261220/prior-holdout.json",
+      "reports_sha256": "946499c2438c8bd38d5da2efee046498af577ade4c9670945e27f13932122bec",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "linked": {
+      "cases": 76,
+      "reference": "relations-linked-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --linked --output .validation/role-generalization-20261220/prior-linked.json",
+      "reports_sha256": "c97f0b6f6273f0fe80eaf94f1781b0f7e66a4134c6260e012e70fb134c8d51b2",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "measurement": {
+      "cases": 40,
+      "reference": "relations-measurement-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --measurement --output .validation/role-generalization-20261220/prior-measurement.json",
+      "reports_sha256": "4e1514ee896e67efcc671e5ae8f79f5655bff9405592aaa6b0159da4f81ed4cd",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "original": {
+      "cases": 112,
+      "reference": "relations-original-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --output .validation/role-generalization-20261220/prior-original.json",
+      "reports_sha256": "11eabcb5fafe913b7f7eb6618b5ac8b9270806af07ebf7f832c42e8d0bfa8a96",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "sample": {
+      "cases": 48,
+      "reference": "relations-sample-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --sample --output .validation/role-generalization-20261220/prior-sample.json",
+      "reports_sha256": "dc1c115069013865a8aad9858e4d8cd529d6e05693905553592da7ad8e0ea67d",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": [
+        "flow22-risk"
+      ]
+    },
+    "standing": {
+      "cases": 72,
+      "reference": "directives-standing-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --standing --output .validation/role-generalization-20261220/prior-standing.json",
+      "reports_sha256": "60ea18c52680b308a349a7d6443df65d5f89758346266407b61c9dedaf7f45b4",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": [
+        "standing15-control",
+        "standing23-control"
+      ]
+    },
+    "unseen": {
+      "cases": 36,
+      "reference": "roles-unseen-final-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --unseen --output .validation/role-generalization-20261220/prior-unseen.json",
+      "reports_sha256": "206776075f89d8810a5c2b5d2f3234a1b18d945e82711663af873929842f3860",
+      "source_commit": "e4825ace3f465e6f9f4518623a170432a48b84c8",
+      "strict_mismatches": []
+    },
+    "workflows": {
+      "cases": 108,
+      "reference": "relations-workflows-candidate-windows-2026-12-14.json",
+      "command": "python -m bench.default_review --workflows --output .validation/role-generalization-20261220/prior-workflows.json",
+      "reports_sha256": "bd01f9f75a6d1b50e0e38a6ac358be302286fd7dbe96a7d3657777f0df8dcdfa",
+      "source_commit": "e4825ace3f465e6f9f4518623a170432a48b84c8",
+      "strict_mismatches": []
+    },
+    "source-all": {
+      "cases": 160,
+      "reference": "4ea1c947f05d9b7c88de51ae033f0f3977a56edf",
+      "command": "python -m bench.source_review --all --output .validation/role-generalization-20261220/new-all.json",
+      "reports_sha256": "6633822e3846d20c11c13afe606b177f2d718c313bbce9c41c0371ac022ecea3",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    },
+    "source-projects": {
+      "cases": 48,
+      "reference": "4ea1c947f05d9b7c88de51ae033f0f3977a56edf",
+      "command": "python -m bench.source_review --projects --output .validation/role-generalization-20261220/new-projects.json",
+      "reports_sha256": "4ce06d0565dc183de4c0db7aa7d519e17025fb3855ee98447e6d95589a81f80f",
+      "source_commit": "2214e1d97afe75d012a6dcd0e27d0ed39282534c",
+      "strict_mismatches": []
+    }
+  }
+}
