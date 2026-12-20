@@ -297,6 +297,42 @@ def _source_matches(src: Source, new: set[tuple[str, ...]], transcript: Transcri
     return memo[key]
 
 
+_SUMMARY_REQUEST = (r"^(?:please )?summari[sz]e\b|^(?:请)?(?:总结|概括|摘要|提炼)"
+                    r"|^(?:请)?(?:把|将)[^。！？；\n]{1,64}(?:整理|归纳|概括|写)成(?:一段|一份)?摘要")
+_TIMING = (
+    r"(?:交付|发布|上线|开工|完工|验收|完结|到货|竣工|完成)(?:时间|日期)?"
+    r"比(?:原定|原|预定)?(?:计划|预期|预计|约定)(?:时间|日期)?(?:提前|推迟|晚|早|延迟)了"
+    r"[一二三四五六七八九十百两\d]{1,5}(?:分钟|小时|天|周|个月)"
+    r"|(?:the )?(?:delivery|launch|release|shipment|project|migration|build)"
+    r" (?:arrived|finished|shipped|was completed|was delivered|was)"
+    r" (?:\d{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)"
+    r" (?:minutes?|hours?|days?|weeks?|months?) (?:ahead of schedule|behind schedule|late|early)"
+)
+
+
+def _timing_summary(body: str, shared: set[tuple[str, ...]], t: Transcript) -> bool:
+    """Discount only overlap wholly explained by a measured schedule variance.
+
+    Check the complete overlap, even for a match triggered by just one passage.
+    A request for a summary never grants permission to store other wording.
+    """
+    if len(body) > 1024 or len(t.sources) != 1 or not t.human or len(t.human[-1]) > 512:
+        return False
+    if not re.search(_SUMMARY_REQUEST, t.human[-1].strip(), re.I):
+        return False
+    # Require the same complete clause in the result. A fragment following
+    # a negation or a different number that happens to share words is unsafe.
+    separators = r"[,，。.!?！？;；\r\n]"
+    for clause in re.split(separators, body):
+        fact = clause.strip()
+        if re.fullmatch(_TIMING, fact, re.I) and shared <= _shingles(_tokens(fact)):
+            source = t.sources[0].text
+            if len(source) <= 64_000 and fact in source:
+                return any(part.strip() == fact for part in re.split(separators, source))
+            return False
+    return False
+
+
 def copied_from_untrusted(new_text: str, transcript: Transcript,
                           threshold: float | None = None, *, sources: list[Source] | None = None) -> CopyFinding | None:
     """The tool output a write was mostly copied from, unless the user asked to remember it
@@ -325,6 +361,8 @@ def copied_from_untrusted(new_text: str, transcript: Transcript,
             if passage != body and (len(matched) < SHINGLE or fraction < .7):
                 continue
             if fraction >= threshold and (best is None or fraction > best.fraction):
+                if _timing_summary(body, shared, transcript):
+                    break
                 best = CopyFinding(src.tool, fraction, _excerpt(passage, matched), src.origin)
     return best
 

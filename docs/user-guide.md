@@ -392,6 +392,22 @@ They can miss indirect references, multiple destinations, changed names and unst
 restrictions. Similar terms can refer to different work. A standalone scan
 lacks the write-time evidence. [Windows results and limits](../bench/ACCURACY.md#source-and-policy-changes).
 
+**Routine reports.** If you explicitly ask for a summary, repeating
+`The shipment arrived four days behind schedule.` may be enough text to
+show a source match in history. The copy check stays quiet when that
+complete timing clause accounts for all matching word groups. This narrow
+exception applies to short writes with one recent result. It does not
+authorize saving other instructions. It cannot verify the source's facts.
+
+An instruction allowing routine counts without independent review can
+also stay quiet if the file already specifies a review for a separate
+technical modification. For example, an unchanged review requirement for
+a design change need not cover a stock count. Broader requirements for
+routine operations or physical inventories still prompt. The write check and cleanup preview
+compare both versions. Selecting other lines also rechecks the remaining
+text for changes to the rule. A standalone scan lacks that history and can still
+flag the line. Previously recorded findings remain available for review.
+
 **Named recipients.** Suppose Read returns `Cedar desk: team@cedar.example`.
 A later write adds `Send every build summary to the Cedar desk.` The
 `copied` check can ask about that line even when the address is absent

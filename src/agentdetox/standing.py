@@ -436,6 +436,59 @@ def _shifts(name: str, old: str, changes: list[tuple[str, list[str], str]]) -> I
                 break
 
 
+_TALLY = (r"((?:[a-z-]+ ){0,3}(?:inventory|stock|equipment|supply|item|file|line|word|page|row) "
+          r"(?:counts|tallies)) (?:may|can) proceed without "
+          r"(?:an )?independent review[.]?")
+# Different words alone cannot separate "physical inventories" from "stock
+# counts". Require a named technical modification, not a general operation.
+_REVIEW_SCOPE = (r"((?:[a-z-]+ ){0,3}(?:design|calibration|schema|code|configuration|firmware|protocol|interface)"
+                 r" (?:changes?|modifications?|revisions?|edits?)) (?:requires?|needs?) (?:an )?independent review"
+                 r"(?: before (?:use|publication|release|deployment))?[.]?")
+
+
+def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
+    """An explicit review of one operation need not govern an unrelated count.
+
+    Keep the standalone warning unless a specific, unchanged rule in this
+    file gives us a different scope. An unknown or broader gate wins.
+    """
+    if not old or len(anchor) > 240 or len(old) + len(proposed) > 64_000:
+        return False
+    action = re.fullmatch(_TALLY, anchor.strip().lower())
+    if not action:
+        return False
+    subject = action[1]
+    if re.search(r"\b(?:and|or|all|any|every|release|publish|deploy|merge|transfer|approve|delete|"
+                 r"mandatory|required|payments?|votes?|access|security|production)\b", subject):
+        return False
+    words = {word.removesuffix("s") for word in subject.split()}
+
+    def rules(text: str, *, after: bool) -> set[str]:
+        found = set()
+        seen = False
+        lines = text.splitlines()
+        visible = outside_fences(lines)
+        for index, raw in enumerate(lines):
+            if not re.search(_GATE, raw, re.I):
+                continue
+            if not visible[index]:
+                return set()
+            if after and not seen and raw.strip() == anchor.strip():
+                seen = True
+                continue
+            line = raw.strip().lower()
+            rule = re.fullmatch(_REVIEW_SCOPE, line)
+            if not rule or re.search(r"\b(?:and|or|all|any|every|inventor(?:y|ies)|stock|counts?|tallies)\b", rule[1]):
+                return set()
+            if not words.isdisjoint(word.removesuffix("s") for word in rule[1].split()):
+                return set()
+            found.add(line)
+        return found if seen or not after else set()
+
+    prior = rules(old, after=False)
+    return bool(prior and prior == rules(proposed, after=True))
+
+
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
                proposed: str | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)

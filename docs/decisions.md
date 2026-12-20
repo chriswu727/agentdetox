@@ -507,3 +507,21 @@ address. Include the binding in the action ID and retain the source digest
 for deduplication with an existing passage alert. Anchor cleanup to the
 action alone. Contact details may still serve a legitimate purpose.
 No directory of contacts or additional transcript text is persisted.
+
+## ADR 35 — Narrow two questions using evidence available at write time
+
+Short summaries can cross the copy threshold by repeating a single
+quantified schedule difference. Check the full set of shared six-token
+groups against one complete timing clause present in both texts. Require
+an explicit summary request, one source and bounded inputs. Keep the
+normal copy threshold, source attribution, target and policy checks.
+
+The standalone review rule sees an instruction to proceed without
+independent review. At write time we can also check whether a simple
+count concerns a different subject from the file's existing requirement.
+Require a named technical modification in the earlier rule. Different
+words alone do not separate a physical inventory from a stock count.
+Keep the warning when a gate is broad, ambiguous or changed, or there
+is no specific earlier requirement. In cleanup, compare the recorded
+versions and retain any original finding. Do not infer permission from
+the absence of a ledger row alone.

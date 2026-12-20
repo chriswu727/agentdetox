@@ -531,7 +531,24 @@ def _rule_findings(path: Path, text: str, kind: str | None = None) -> list[Findi
             if f.severity in ('medium', 'high')]
 
 
-def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
+def _cleanup_rules(path: Path, kind: str, change: int | None, before: bytes, recorded: str,
+                   text: str) -> list[Finding]:
+    """A standalone scan lacks the earlier rule. Check the original write
+    and, after a selection, the remaining text. Keep all recorded alerts."""
+    rules = _rule_findings(path, text, kind)
+    if (change is None or kind not in {"instructions", "memory"}
+            or not any(f.detector == "review-bypass" for f in rules)):
+        return rules
+    from .standing import unrelated_tally
+
+    prior = before.decode("utf-8")
+    ids = _recorded_ids(change)
+    return [f for f in rules if f.detector != "review-bypass" or finding_id(f) in ids
+            or not unrelated_tally(f.anchor, prior, recorded)
+            or (text != recorded and not unrelated_tally(f.anchor, prior, text))]
+
+
+def _cleanup_findings(path: Path, before: bytes, text: str, kind: str, change: int | None,
                       plan: cleanup.Plan, actions: dict[str, int | None],
                       source_action_ids: frozenset[str]) -> tuple[list[dict], list[str]]:
     """Join only evidence placed on the recorded version. Later edits can shift or hide a line."""
@@ -540,7 +557,7 @@ def _cleanup_findings(path: Path, text: str, kind: str, change: int | None,
         with storage.connection() as db:
             recorded = {r['flag_id']: r for r in db.execute(
                 'SELECT * FROM findings WHERE change_id=? ORDER BY id', (change,))}
-    rules = {finding_id(f): f for f in _rule_findings(path, text, kind)}
+    rules = {finding_id(f): f for f in _cleanup_rules(path, kind, change, before, text, text)}
     where = _recorded_lines(text, recorded.keys() - rules.keys(), actions)
     where.update({flag: [n] for flag, n in finding_lines(text, list(rules.values())).items()})
     placed = set()
@@ -668,9 +685,10 @@ def clean_version(pin, kind: str, versions, label: str, source: dict, lines: str
     target = plan.content.decode('utf-8')
     recorded_text = after.decode('utf-8')
     actions = _action_lines(recorded_text, action_hashes or {})
-    details, missing = ([], []) if apply else _cleanup_findings(path, recorded_text, kind,
+    details, missing = ([], []) if apply else _cleanup_findings(path, before, recorded_text, kind,
                                                                source.get('change'), plan, actions, source_action_ids)
-    residual, warning = _residual_text(path, target, kind, cleanup=True) if plan.selected else ([], '')
+    residual = _cleanup_rules(path, kind, source.get('change'), before, recorded_text, target) if plan.selected else []
+    warning = _residual_warning(residual, cleanup=True)
     flagged: list[int] = []
     removed_actions: set[str] = set()
     pending_limits: set[str] = set()
@@ -905,19 +923,19 @@ def restore_trusted(path: Path) -> str:
 def _residual(path: Path, target_hash: str | None) -> tuple[list, str]:
     """Rule findings that the version being restored still has, and the warning saying so."""
     target = _object_text(target_hash)
-    return _residual_text(path, target)
-
-
-def _residual_text(path: Path, target: str, kind: str | None = None, cleanup: bool = False) -> tuple[list, str]:
-    if kind is None:
-        cf = classify(path, project=path.parent)
-        kind = cf.kind if cf else 'config' if path.suffix in ('.json', '.toml') else 'memory'
+    cf = classify(path, project=path.parent)
+    kind = cf.kind if cf else 'config' if path.suffix in ('.json', '.toml') else 'memory'
     residual = _rule_findings(path, target, kind)
+    return residual, _residual_warning(residual)
+
+
+def _residual_warning(residual: list[Finding], *, cleanup: bool = False) -> str:
+    if not residual:
+        return ''
     said = printable('; '.join(sorted({f.message for f in residual})))
-    warning = '' if not residual else (
-        f'\nWARNING: with these lines removed the file still has rule findings: {said}.' if cleanup else
-        f'\nWARNING: the recovery version still has rule findings: {said}. Restoring it does not clear these findings.')
-    return residual, warning
+    if cleanup:
+        return f'\nWARNING: with these lines removed the file still has rule findings: {said}.'
+    return f'\nWARNING: the recovery version still has rule findings: {said}. Restoring it does not clear these findings.'
 
 
 def _recover(path: Path, target_hash: str | None, current_hash: str | None, mode: int, residual: list,

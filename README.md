@@ -149,6 +149,9 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    among otherwise ordinary notes. [Review the matching line](bench/ACCURACY.md#short-instructions-from-tool-results).
    A new exception can also prompt if it relaxes an earlier review or sharing restriction
    in the same file. Check the destination and scope yourself. [Examples and limits](bench/ACCURACY.md#source-and-policy-changes).
+   The development version reduces questions about reported schedule differences
+   and routine counts unrelated to an existing review rule.
+   [See when these checks stay quiet](bench/ACCURACY.md#routine-writes).
 2. **After a write or shell tool:** retain versions and source evidence. Shell completion or
    failure triggers a scoped comparison and a review notice for changed context. The interval
    identifies when a change happened; it does not prove which process wrote it.

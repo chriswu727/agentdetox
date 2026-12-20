@@ -67,6 +67,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Fixed
 
+- Avoid a copy question when an explicitly requested summary shares only a
+  measured schedule difference with the source. Keep the original attribution.
+- Check the scope of an existing independent review before questioning a
+  separate count. Cleanup previews use the same versions and preserve older
+  recorded findings. [Regression results](bench/ACCURACY.md#routine-writes).
+
 - A request to `Remember this file.` or `Remember that file.` can exempt
   verbatim wording from the latest eligible Read result. It does not
   authorize a rewritten transfer to a contact in that file.

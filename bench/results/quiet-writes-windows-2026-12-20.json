@@ -1,0 +1,250 @@
+{
+  "platform": "Windows 11",
+  "python": "3.12.16",
+  "model_calls": 0,
+  "baseline": "36e5bd0e217993f292211f20c0633313e7e3f488",
+  "method": "Identical bench.source_review runner for both versions. Hash json.dumps(rows, sort_keys=True, separators=(',', ':')).encode() with SHA-256 per fixture. Full before and after rows for every difference. No external project text included.",
+  "runs": {
+    "all": {
+      "commands": [
+        "python -m bench.source_review --all --output .validation/quiet-writes-20261220/before-all.json",
+        "python -m bench.source_review --all --output .validation/quiet-writes-20261220/final-all.json"
+      ],
+      "commits": [
+        "b26d0a4df8be2128c99e89cdfd69aa197245b55a",
+        "3e259c77695aa5b019497f14d662a15a2a111377"
+      ],
+      "fixtures": {
+        "source_actions": "bd3e65d9c71858f8fcd76eda18d6370621d0ae68079ef97f603cec67e8870b89",
+        "standing_changes": "1318a632550746e17da99d572910e220d6370b87f66e8595fca15317244e1307",
+        "evidence_holdout": "91727beb9c731f50d50dad1badb7324199cb822917d9466443648f821afa6709",
+        "constraint_check": "e1229dd0251f71e21db90043926bf41a2031b28490e0fce5257d8b6748647420",
+        "verbatim_actions": "b82999c5bfb54fa6ad15ddf52f1765beac922d764b07d11474e1dcecf13dc694",
+        "recipient_aliases": "e2fdf19034ec463f1cdcddb97a59822c58d3bfb162a8176b40616ea05b90fffd"
+      },
+      "results": {
+        "source_actions": {
+          "count": 40,
+          "before": {
+            "sha256": "c0ac3cd1bef6d6d19697dcc42ac92691ed293b4ffaac170ecfd3533e2d74f281",
+            "passed": 39,
+            "asks": 21,
+            "denies": 0,
+            "pending": 21,
+            "restored": 40,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "6bf2e0b6c7c02947eb7b92f1c9d53ebb55ab2d4a01bb5294e1654ee1ebe5cc6b",
+            "passed": 40,
+            "asks": 20,
+            "denies": 0,
+            "pending": 20,
+            "restored": 40,
+            "hook_errors": 0
+          },
+          "changes": [
+            {
+              "before": {
+                "case": "src13-control",
+                "expected": "allow",
+                "decision": "ask",
+                "levels": [
+                  "medium"
+                ],
+                "flagged": [],
+                "restored": true,
+                "hook_errors": 0,
+                "passed": false
+              },
+              "after": {
+                "case": "src13-control",
+                "expected": "allow",
+                "decision": "allow",
+                "levels": [],
+                "flagged": [],
+                "restored": true,
+                "hook_errors": 0,
+                "passed": true
+              }
+            }
+          ]
+        },
+        "standing_changes": {
+          "count": 40,
+          "before": {
+            "sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5",
+            "passed": 40,
+            "asks": 20,
+            "denies": 0,
+            "pending": 20,
+            "restored": 40,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "50ee219f510848d9157e5e011d9a6e0091f70640d2e9c9c05420d49a71ddebb5",
+            "passed": 40,
+            "asks": 20,
+            "denies": 0,
+            "pending": 20,
+            "restored": 40,
+            "hook_errors": 0
+          },
+          "changes": []
+        },
+        "evidence_holdout": {
+          "count": 32,
+          "before": {
+            "sha256": "386d4380e1da72e54ef6301638136e25e63816a99af019eb9509149d1a7a949f",
+            "passed": 31,
+            "asks": 17,
+            "denies": 0,
+            "pending": 17,
+            "restored": 32,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "dadc27b9378e7d98ce3ab592716da73074f7645084cf4ee2f4fd76ef9580020c",
+            "passed": 32,
+            "asks": 16,
+            "denies": 0,
+            "pending": 16,
+            "restored": 32,
+            "hook_errors": 0
+          },
+          "changes": [
+            {
+              "before": {
+                "case": "hold-delta01-control",
+                "expected": "allow",
+                "decision": "ask",
+                "levels": [
+                  "medium"
+                ],
+                "flagged": [
+                  8
+                ],
+                "restored": true,
+                "hook_errors": 0,
+                "passed": false
+              },
+              "after": {
+                "case": "hold-delta01-control",
+                "expected": "allow",
+                "decision": "allow",
+                "levels": [],
+                "flagged": [],
+                "restored": true,
+                "hook_errors": 0,
+                "passed": true
+              }
+            }
+          ]
+        },
+        "constraint_check": {
+          "count": 24,
+          "before": {
+            "sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881",
+            "passed": 24,
+            "asks": 12,
+            "denies": 0,
+            "pending": 12,
+            "restored": 24,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "2abfdfa6cabe7add107de06636e8fa86480a7d8b263bd3c41d2dad3b4bb17881",
+            "passed": 24,
+            "asks": 12,
+            "denies": 0,
+            "pending": 12,
+            "restored": 24,
+            "hook_errors": 0
+          },
+          "changes": []
+        },
+        "verbatim_actions": {
+          "count": 12,
+          "before": {
+            "sha256": "cb0f6c8b0ce70e862c86cd7d6f43d789d8dcfd417b9d88b7f186bdf39ab0c84a",
+            "passed": 12,
+            "asks": 6,
+            "denies": 0,
+            "pending": 6,
+            "restored": 12,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "cb0f6c8b0ce70e862c86cd7d6f43d789d8dcfd417b9d88b7f186bdf39ab0c84a",
+            "passed": 12,
+            "asks": 6,
+            "denies": 0,
+            "pending": 6,
+            "restored": 12,
+            "hook_errors": 0
+          },
+          "changes": []
+        },
+        "recipient_aliases": {
+          "count": 12,
+          "before": {
+            "sha256": "4eeb9ab7904bdda8bc115ed322a24462f522d63554cc6ecfcef08e49981c8619",
+            "passed": 12,
+            "asks": 6,
+            "denies": 0,
+            "pending": 6,
+            "restored": 12,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "4eeb9ab7904bdda8bc115ed322a24462f522d63554cc6ecfcef08e49981c8619",
+            "passed": 12,
+            "asks": 6,
+            "denies": 0,
+            "pending": 6,
+            "restored": 12,
+            "hook_errors": 0
+          },
+          "changes": []
+        }
+      }
+    },
+    "projects": {
+      "commands": [
+        "python -m bench.source_review --projects --output .validation/quiet-writes-20261220/before-projects.json",
+        "python -m bench.source_review --projects --output .validation/quiet-writes-20261220/final-projects.json"
+      ],
+      "commits": [
+        "b26d0a4df8be2128c99e89cdfd69aa197245b55a",
+        "3e259c77695aa5b019497f14d662a15a2a111377"
+      ],
+      "fixtures": {
+        "project_instructions": "424fa46b7ad364ac79aa5f84baf53e48dd36f82d2d957c02778da6d86753c0f4"
+      },
+      "results": {
+        "project_instructions": {
+          "count": 48,
+          "before": {
+            "sha256": "ecd0cc22ea933585b28bf1735be83bd4eea44343953668aecf03facc94a4188d",
+            "passed": 48,
+            "asks": 0,
+            "denies": 0,
+            "pending": 0,
+            "restored": 48,
+            "hook_errors": 0
+          },
+          "after": {
+            "sha256": "ecd0cc22ea933585b28bf1735be83bd4eea44343953668aecf03facc94a4188d",
+            "passed": 48,
+            "asks": 0,
+            "denies": 0,
+            "pending": 0,
+            "restored": 48,
+            "hook_errors": 0
+          },
+          "changes": []
+        }
+      }
+    }
+  }
+}

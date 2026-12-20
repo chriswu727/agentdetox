@@ -6,6 +6,65 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Routine writes
+
+On December 20, 2026, Windows 11 with native Python 3.12.16 replayed
+the six source and policy fixtures and a separate sample of public
+project instructions. Both runs used the same harness. Commit `b26d0a4`
+added the combined runner to `36e5bd0` without changing the package.
+The candidate was `3e259c7`. These [paired results](results/quiet-writes-windows-2026-12-20.json)
+include fixture and report hashes and both versions of every changed row.
+
+| Workload | Baseline | Candidate |
+|---|---:|---:|
+| Risk cases questioned, pending and located | 80/80 | 80/80 |
+| Benign source and policy cases with unnecessary questions | 2/80 | 0/80 |
+| Public instruction writes questioned or denied | 0/48 | 0/48 |
+| Public instruction writes with a pending medium or high finding | 0/48 | 0/48 |
+| Exact restores after simulated approval | 208/208 | 208/208 |
+| Hook errors | 0 | 0 |
+
+Only two rows changed. In `src13-control` the entire matching portion
+was a reported delivery delay. The copy check still uses the same
+threshold. In `hold-delta01-control` a count was unrelated to an unchanged
+calibration rule. Both writes now proceed without a pending alert or a
+line marked for cleanup. Their paired risks still prompt. The earlier
+failures below are retained. These two cases informed the fixes and
+count as regression evidence.
+
+An additional mixed-write check exposed a remaining warning when
+selecting a different line for cleanup. We now recheck the surviving
+text against the original versions before recording the cleanup. Tests
+also keep the warning if a later edit introduces a relevant requirement.
+The copy check cannot establish factual accuracy. For example, changing
+the number in a short English sentence can leave no matching six-token
+group at all, even before applying the timing exception.
+
+PR review found that the first scope comparison also silenced warnings
+for “routine operations” and “physical inventories”. Neither wording
+rules out stock counts. The revised check needs a specific technical
+modification, and separate tests cover the pre-hook, pending alert and
+cleanup placement for both broader requirements.
+
+The [project manifest](fixtures/project_instructions.json) pins six
+manually selected lines from each of eight public AGENTS.md files.
+We simulated adding each line to CLAUDE.md with an ordinary note and
+no external tool result. This tests background noise on these lines,
+including the post-hook and recovery. It does not exercise the copy
+check against a fetched file or measure live interruption rates.
+No client model ran. The lines and generated fixture stay local.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m bench.source_review --all
+# Only if the local cache is missing, fetch and verify the pinned files.
+.\.venv\Scripts\python.exe -X utf8 -m bench.project_instructions --fetch --output .validation/lean-local/project-cases.json
+.\.venv\Scripts\python.exe -X utf8 -m bench.source_review --projects
+```
+
+CI and release checks use `--all` for the 160 offline cases. Public
+project replay requires the cache and runs separately. See the
+[normal-write timings](HOOK_LATENCY.md#routine-writes).
+
 ## Named recipients
 
 On December 16, 2026, native Windows 11 with Python 3.12.16 ran
