@@ -86,6 +86,12 @@ unnecessary questions, prevention and monitoring misses, exact restores and know
 `regression_gate_passed` field means no new failure of its contract; acknowledged semantic misses
 are included in the report and attack count. It is not a real-world accuracy estimate.
 
+Run `python -m bench.source_review --all` for every frozen source and policy
+case in CI. For optional offline replay of the pinned public project lines,
+populate the cache as described in `bench/project_instructions.py` and run
+`python -m bench.source_review --projects`. Keep the sources and generated
+fixture local.
+
 Run `python -m bench.acceptance_eval` for the separately authored frozen cases and cleanup/config
 journeys. CI and releases require both galleries. Once a frozen case informs a fix, treat its later
 result as regression evidence, not held-out accuracy. Do not change expected labels to pass a gate.

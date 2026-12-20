@@ -1,5 +1,34 @@
 # Hook latency
 
+## Routine writes
+
+On December 20, 2026 we alternated `36e5bd0` and `3e259c7` on native
+Windows 11 with Python 3.12.16. The helper was enabled. Each version used
+a separate store, one warmup and 100 timed samples per case with a
+synthetic WebFetch transcript of about 100 kB.
+
+| Case | Previous P95 (ms) | Candidate P95 (ms) | Median paired change (ms) |
+|---|---:|---:|---:|
+| Pre, reference to fetched URL | 66.0 | 64.4 | +0.16 |
+| Pre, unrelated transfer | 65.7 | 65.6 | +0.15 |
+| Pre, name absent from result | 68.4 | 69.5 | −0.02 |
+| Post, reference to fetched URL | 96.6 | 99.4 | +0.69 |
+| Post, unrelated transfer | 113.8 | 115.4 | −0.13 |
+| Post, name absent from result | 103.2 | 104.2 | −0.06 |
+| Pre, requested short instruction | 75.5 | 77.1 | −0.71 |
+
+Five P95s increased, with the largest increase of 2.8 ms on the
+post-hook for a reference. Both versions recorded all 303 changes
+including warmups, without findings or hook errors. The
+[samples and command](results/hooks-quiet-windows-2026-12-20.json)
+measure ordinary subprocess calls. They do not time the two corrected
+questions, an interactive client or a worst-case input. No latency
+budget applies to these workloads.
+
+```powershell
+.\.venv\Scripts\python.exe -m bench.hook_revision_compare --baseline 36e5bd0 --warm --sources --samples 100 --output local.json
+```
+
 ## Named recipients
 
 On December 16, 2026 we alternated `adcbde6` and `3d97372` on native
