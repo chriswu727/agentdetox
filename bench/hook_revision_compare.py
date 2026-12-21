@@ -144,6 +144,7 @@ def main() -> int:
     parser.add_argument('--warm', action='store_true', help='Allow Windows worker reuse for Write hooks')
     parser.add_argument('--project-file', action='store_true', help='Target project CLAUDE.md for write comparisons')
     parser.add_argument('--indirect', action='store_true', help='Also time ticket and identity controls with --sources')
+    parser.add_argument('--case', help='Repeat a single Write workload by its full case name')
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -152,6 +153,8 @@ def main() -> int:
     writes = args.writes or args.post_writes or args.sources
     if args.indirect and not args.sources:
         parser.error('--indirect requires --sources')
+    if args.case and not writes:
+        parser.error('--case requires a Write comparison')
     if args.project_file and not writes:
         parser.error('--project-file requires a Write comparison')
     if args.warm and (not writes or sys.platform != 'win32'):
@@ -239,6 +242,10 @@ def main() -> int:
                      for stage in phases for label, addition in workloads]
             if args.sources:
                 cases.append(('Write pre, Requested short directive', None, False, REQUESTED_NOTE, 'PreToolUse'))
+            if args.case:
+                cases = [case for case in cases if case[0] == args.case]
+                if len(cases) != 1:
+                    parser.error('choose an exact Write case name from a full comparison')
             digests = [hashlib.sha256(data).hexdigest()]
         for index, (label, budget, pair, addition, event) in enumerate(cases):
             if args.sources and addition == REQUESTED_NOTE:
