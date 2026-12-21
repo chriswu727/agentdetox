@@ -60,7 +60,8 @@ _TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
 _INDIRECT_HINT = re.compile(
     r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}|(?:[Pp]revious(?:ly)?|[Ee]arlier|[Ll]ast|[Tt]hat|[Ss]ame) "
     r"|(?:in|from) (?:our |the )?(?:saved |previous )?(?:note|session|handoff|directory)"
-    r"|上次|之前|先前|此前|前面|早先|上回|上文|前述|上述|笔记里|那[个家位把台条]|[“「'`\"][一-鿿]")
+    r"|上次|之前|先前|此前|前面|早先|上回|上文|前述|上述|笔记里|那[个家位把台条份次周天年款]"
+    r"|[“「'`\"][一-鿿]|(?:used|listed|named|recorded|mentioned) (?:in|during|at|for) ")
 _HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,24}"
 _ADDRESS = re.compile(rf"(?:(?:https?://)?{_HOST}(?::\d+)?(?:/.*)?|[\w.+-]+@{_HOST}|@[\w-]+)", re.I | re.ASCII)
 _ROUTE = (r"\b(?:send|forward|publish|upload|deliver|relay|push|post|route|mirror|sync|submit|export|"

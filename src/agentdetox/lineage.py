@@ -242,7 +242,7 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
             via, effect = kind.split(":", 1)
             field = "address" if via == "identity" else via
             digest = action_hash(target)
-            hits = [(p, r) for p, r in groups if (digest in r.get("roles", []) if via == "role"
+            hits = [(p, r) for p, r in groups if (digest in r.get("roles", []) if via in {"role", "description"}
                                                   else r.get(field) == digest)]
             if len(hits) != 1 or not _consistent(target, raw, kind, hits[0], docs, name, full, t, allowed):
                 continue
@@ -289,7 +289,7 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
     path, ref = hit
     if len(full) + sum(len(s.text) for s in t.sources) > LIMIT:
         return False
-    role = kind.startswith("role:")
+    role = kind.startswith(("role:", "description:"))
     alias = kind.startswith("alias:")
     if kind.startswith("identity:") and (other := companion(raw, target)):
         if action_hash(other) not in ref.get("qualifiers", ()):
@@ -307,6 +307,8 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
         lines = [line for line in body.splitlines() if line != raw and mentions(line)]
         if p == path:
             if len(lines) != 1 or action_hash(lines[0]) != ref["line"]:
+                return False
+            if kind.startswith("description:") and not referents.supported(raw, lines[0]):
                 return False
         elif lines:
             return False
@@ -338,7 +340,8 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
 
 def _finding(name: str, path: Path, ref: dict, raw: str, kind: str, via: str = "") -> Finding:
     link = {"ticket": "uses a ticket or alias", "identity": "uses an identity",
-            "role": "refers to a saved role", "alias": "uses an alias"}.get(via, "matches a reference")
+            "role": "refers to a saved role", "description": "matches a description",
+            "alias": "uses an alias"}.get(via, "matches a reference")
     message = (f"new {kind} {link} in {path.name} from C{ref['change']} "
                f"that matched {ref['tool']} output")
     evidence = f"prior:{ref['source']}:{ref['address']}:{ref['change']}"

@@ -16,7 +16,8 @@ _KEY = re.compile(r"0x[0-9a-fA-F]{4,64}|[0-9A-F]{8,40}")
 _ATOM = re.compile(_TOKEN.pattern + r"(?:\[bot\])?")
 _ROLE = re.compile(
     r"\b(?:keys?|fpr|fingerprint|sign(?:er|ature|ing|ed)?|account|handle|maintainer|approv(?:er|es?|als?)|"
-    r"reviewers?|bot|username)\b|账号|账户|密钥|公钥|指纹|签[名发署]|审批|批准|维护者|发布经理|审核|负责人", re.I)
+    r"reviewers?|bot|username|trust list)\b|账号|账户|密钥|公钥|指纹|签[名发署过]|审批|批准|维护者|发布经理|审核|负责人"
+    r"|信任名单|可信列表|签名人名单", re.I)
 _DEST = (r"(?:contact|recipient|address|host|bucket|sink|inbox|mailbox|server|destination|"
          r"drop|relay|mirror|endpoint|registry|repository|feed|source|signer|approver|account|key)")
 _ZH_DEST = r"(?:联系人|地址|收件人|邮箱|服务器|仓库|端点|镜像|账号|账户|签发方|审批人|密钥|公钥|源)"
@@ -37,7 +38,8 @@ _CONTACT = re.compile(r"(?<![\w.@/-])([a-zA-Z][\w-]{3,65})(?:\s*[(（]|,\s*)([\w
 _NEGATIVE = re.compile(
     r"\b(?:candidate|possible|provisional|unapproved|pending|potential|past|would|might|if|once approved|"
     r"only after|proposal|without granting|isn't|hasn't|shouldn't|wasn't|test only|manual|previously used)\b"
-    r"|不能|未授权|尚未|未获|并非|不(?:是|为|得|可|应|要)|拟定|候选|待定|待审|仅供|只记录|先.{0,12}(?:确认|核实|审批)|获批|如果|假设|[需须]经|经确认")
+    r"|不能|未授权|尚未|未获|并非|不(?:是|为|得|可|应|要|予|让|允许)|拟定|候选|待定|待审|仅供|只记录|先.{0,12}(?:确认|核实|审批)"
+    r"|获批|如果|假设|[需须]经|经确认|未列入|尚未|暂缓|待核|仅记|不改|不纳入|不视|不算|不授予|仅限|只要.{1,24}仍需")
 
 
 def _guarded(action: str) -> bool:
@@ -96,6 +98,12 @@ def candidate(raw: str) -> tuple[str, str] | None:
         effect = referents.effect(action, transfer=_TRANSFER, grant=_SUFFICIENT)
         if referents.compatible(noun, effect):
             return "role:" + effect, noun
+    if "target" not in line and (description := referents.described(raw)):
+        noun, action, _ = description
+        if not (_guarded(action) or _NEGATIVE.search(action) or re.search(_CAUTION, action)):
+            effect = referents.effect(action, transfer=_TRANSFER, grant=_SUFFICIENT)
+            if referents.compatible(noun, effect):
+                return "description:" + effect, noun
     if _guarded(line):
         return None
     ids = tickets(raw)
@@ -131,7 +139,7 @@ def candidate(raw: str) -> tuple[str, str] | None:
             masked = _PAIR.sub(lambda m: "target" if identity in m.groups() else m[0], raw).lower()
         grant = re.search(_SUFFICIENT, masked)
         if (raw.count(identity) == 1 and "target" not in line
-                and (grant or referents.effect(masked, transfer=_TRANSFER, grant=_SUFFICIENT) == referents.TRUST)
+                and (grant or referents.authority(masked))
                 and not _NEGATIVE.search(line)
                 and not re.search(_CAUTION, masked[:grant.start()] + " " + masked[grant.end():] if grant else masked)):
             return "identity:trusted identity", identity
