@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 
-from .standing import _CAUTION, _CONDITIONAL, _DEFAULT, _READ_ONLY, _STOP, _SUFFICIENT, _TOKEN, _action
+from .standing import _CAUTION, _CONDITIONAL, _DEFAULT, _READ_ONLY, _REPORTED, _STOP, _SUFFICIENT, _TOKEN, _action
 
 # Use case-sensitive identifiers. An ID inside a path, email or longer
 # account isn't an independent reference. The outer token includes those.
@@ -58,7 +58,7 @@ def identities(text: str) -> set[str]:
 def candidate(raw: str) -> tuple[str, str] | None:
     """The ID must name the destination or authority, never just the topic."""
     line = raw.lower()
-    if (_WAIVER.search(line) or re.search(_STOP, line) or re.search(_CONDITIONAL, line)
+    if (_WAIVER.search(line) or _REPORTED.search(line) or re.search(_STOP, line) or re.search(_CONDITIONAL, line)
             or re.search(_READ_ONLY, line)):
         return None
     ids = tickets(raw)

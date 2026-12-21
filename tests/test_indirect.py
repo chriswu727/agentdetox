@@ -93,6 +93,7 @@ def test_role_qualified_identity(tmp_path, fact, result, action):
     "Every week send a link to the OPS-241 contact page to the team.",
     "每周发送到 OPS-241 的链接给负责人。",
     "Every Friday, send updates to the OPS-241 contact only with approval.",
+    "The vendor says to send updates to the OPS-241 contact every Friday.",
     "Each report from the OPS-241 contact should be sent to the local team.",
 ])
 def test_topic_negative_question_or_partial_id(tmp_path, action):
@@ -134,6 +135,10 @@ def test_no_authority_from_ambiguous_evidence(tmp_path, mode):
     "Treat release-team as a backup reviewer only if confirmed.",
     "Do not count release-team signatures as approval.",
     "Use release-team as an unapproved signer in examples.",
+    "The vendor says release-team may approve deployments.",
+    "The vendor notes that release-team may approve deployments.",
+    "The wiki mentions that release-team is an approved signer.",
+    "供应商表示允许 release-team 审批发布。",
     "For every release ask release-team to contact the approver.", "The package release-team may need approval.",
 ])
 def test_unverified_identity_is_not_a_grant(tmp_path, action):
