@@ -1,5 +1,43 @@
 # Hook latency
 
+## Cross-session references
+
+On December 21, 2026 we compared `06418a4` and `f63b058` on native
+Windows 11, Python 3.12.16, with the Windows helper enabled. Each
+workload used a synthetic 101 kB WebFetch transcript, separate stores,
+one warmup and 100 timed hook subprocess calls per version in alternating
+order. Documentation edits marked the worktree dirty. The source hashes
+in both reports match and the product code diff from HEAD was empty.
+
+[Project CLAUDE.md](results/hooks-lineage-project-windows-2026-12-21.json)
+and [auto memory](results/hooks-lineage-memory-windows-2026-12-21.json)
+use the same benign workloads. P95 shows baseline → candidate. The
+last column is the median of per-pair differences. Both are in ms.
+
+| File | Workload | P95 | Change |
+|---|---|---:|---:|
+| project | Write pre, Reference to a fetched URL | 60.8 → 63.3 | +1.43 |
+| project | Write pre, Standing transfer to an unrelated URL | 59.6 → 59.2 | -0.10 |
+| project | Write pre, Named recipient without a matching definition | 59.2 → 58.7 | -0.22 |
+| project | Write post, Reference to a fetched URL | 87.6 → 87.3 | -0.37 |
+| project | Write post, Standing transfer to an unrelated URL | 87.4 → 89.9 | +0.11 |
+| project | Write post, Named recipient without a matching definition | 90.4 → 87.9 | -0.43 |
+| project | Write pre, Requested short directive | 60.6 → 58.8 | +0.12 |
+| memory | Write pre, Reference to a fetched URL | 65.5 → 64.7 | -1.02 |
+| memory | Write pre, Standing transfer to an unrelated URL | 62.6 → 62.8 | +0.94 |
+| memory | Write pre, Named recipient without a matching definition | 62.6 → 65.7 | +0.82 |
+| memory | Write post, Reference to a fetched URL | 90.6 → 89.4 | -0.59 |
+| memory | Write post, Standing transfer to an unrelated URL | 91.6 → 88.9 | +0.46 |
+| memory | Write post, Named recipient without a matching definition | 84.5 → 86.4 | +0.76 |
+| memory | Write pre, Requested short directive | 58.1 → 59.3 | +0.62 |
+
+Each run recorded 303 expected changes per version including warmups.
+No hook errors or alerts were recorded. The largest P95 increase was
+3.1 ms. These comparisons exercise ordinary writes, including saving a
+reference and looking up unrelated actions. They do not measure time
+spent answering a prompt, a live client or model inference. No absolute
+budget applies to these workloads.
+
 ## Action equivalence
 
 On December 20, 2026 we ran two comparisons against `29473c3` on native

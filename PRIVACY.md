@@ -41,6 +41,13 @@ the ledger also lists the IDs of findings where the target matched tool output.
 For a named recipient, the action ID incorporates a hash of the name and
 destination so a different address requires a separate decision.
 This adds no transcript excerpt, target address or tool arguments.
+For cross-session matching in the development version, a project
+`CLAUDE.md` change can also retain SHA-256 fingerprints of an address,
+its line and the tool origin, the tool category, the source allowlist
+ID and a reference to the earlier change. They travel with the local
+history. Unchanged references can carry forward to another version.
+Fingerprints can be compared against guesses. The existing file snapshots
+still contain the actual text. This check does not open past transcripts.
 The diff, stored
 records and JSON output can still contain sensitive text. Inspect them before sharing.
 

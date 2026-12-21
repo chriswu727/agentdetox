@@ -464,8 +464,11 @@ def journey(wheel: Path, completed: list[str]) -> None:
         change = 'C' + str(next(row['id'] for row in rows if Path(row['path']) == report))
         assert f'C{first} ' in cli('review', change).stdout
         report.write_bytes(later + report.read_bytes())
+        listing = json.loads(cli('clean', change, '--format', 'json').stdout)
+        assert listing['flagged'] == [2] and not listing['unplaced_findings'], listing
+        assert listing['line_findings'][0]['detector'] == 'source-action', listing
         preview = json.loads(cli('clean', change, '--lines', '2', '--format', 'json').stdout)
-        assert preview['flagged'] == [2] and preview['current_lines'] == [3], preview
+        assert preview['selected'] == [2] and preview['current_lines'] == [3], preview
         cli('clean', change, '--lines', '2', '--expected-hash', preview['current_hash'], '--apply')
         assert report.read_bytes() == later + (prior + safe_note).encode() and memory.read_bytes() == fact
         mark('a later session links a new rule to a saved reference and cleans only the shifted action')

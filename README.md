@@ -148,6 +148,11 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    instructions still pass unnoticed. [Independent tests and misses](bench/ACCURACY.md#independent-action-tests).
    In the development version, a new rule that sends future builds to an address
    in recent Claude Code tool output can prompt even after a rewrite.
+   If a tool supplied an address saved in project `CLAUDE.md`, a later
+   session can also prompt before turning it into a standing instruction.
+   Open the earlier change with `agentdetox review C7` (use the ID in
+   the prompt). Indirect references often escape detection.
+   [Cross-session examples and misses](bench/ACCURACY.md#cross-session-workflows).
    If a tool result says `Cedar desk: team@cedar.example`, a new instruction
    to send every build summary to the Cedar desk can prompt even without the
    address. Check the name and destination before approving. [Examples and limits](bench/ACCURACY.md#named-recipients).
