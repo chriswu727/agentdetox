@@ -24,7 +24,7 @@ from .provenance import Source, Transcript, asked_to_remember, source_requested
 from .standing import _NAMED, _addresses, _definitions, _requested, _sources, source_digest
 
 LIMIT = 256_000
-_HINT = re.compile(r"@|[a-z0-9][._-][a-z]|0x[0-9a-f]", re.I | re.ASCII)
+_HINT = re.compile(r"@|[A-Za-z0-9]\.[A-Za-z]|[A-Za-z0-9][_-][A-Za-z0-9]|0x|[0-9A-F]{8}")
 
 
 def _latest(path: Path) -> tuple[str, list[dict]]:
@@ -80,6 +80,8 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
     """Carry unchanged, unique lines and attribute only newly introduced targets."""
     if len(new) > LIMIT or len(old) > LIMIT or not _HINT.search(new):
         return []
+    if (not before or not _HINT.search(old)) and (not t or not t.sources):
+        return []
     memory = path.name == "MEMORY.md"
     if memory and (not project or path != claude_memory_dir(project) / "MEMORY.md"):
         return []
@@ -92,11 +94,15 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
         if not visible or len(raw) > 480 or not _HINT.search(raw) or raw.lstrip().startswith((">", "#", "|")):
             continue
         values = list(_addresses(raw))
-        if not values and ("-" in raw or "_" in raw or "0x" in raw):
-            values = list(identities(raw))
-            accounts.update(values)
-        if len(values) == 1:
-            address = values[0]
+        actors = identities(raw)
+        # An email and a signing key are separate pieces of evidence.
+        if values:
+            actors = {a for a in actors if "-" not in a and "_" not in a}
+        unique = values if len(values) == 1 else []
+        if len(actors) == 1:
+            accounts.update(actors)
+            unique.extend(actors)
+        for address in unique:
             if address in facts:
                 duplicate.add(address)
             facts[address] = raw
@@ -121,7 +127,8 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
             wanted.difference_update(tokens(prompt))
     if not wanted:
         return kept
-    matched = _sources(t, wanted - accounts, unique=True) if wanted - accounts else {}
+    direct = wanted - accounts
+    matched = _sources(t, direct, unique=True) if direct else {}
     matched.update(_identity_sources(t, wanted & accounts))
     for address, src in matched.items():
         key = source_id(src.tool, src.origin)
@@ -176,6 +183,20 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
               if p == root or r.get("scope") == scope]
     if not groups:
         return
+    # A second file can contradict a binding without contributing any
+    # positive evidence (for instance, a hand-edited project note).
+    if any(k == _NAMED or ":" in k for _, k, _ in candidates):
+        for other, (body, _) in docs.items():
+            if body or other == Path(name):
+                continue
+            try:
+                with safefs.pinned(other, LIMIT) as pin:
+                    live = pin.read() or b""
+                docs[other] = live.decode("utf-8", "replace"), []
+            except (OSError, StoreError):
+                # Do not infer an alias from a partial read.
+                candidates = [c for c in candidates if c[1] != _NAMED and ":" not in c[1]]
+                break
     allowed = entries()
     known: dict[str, tuple[Path, dict]] = {}
     for path, ref in groups:
@@ -193,7 +214,8 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
             if len(hits) != 1 or not _consistent(target, raw, kind, hits[0], docs, name, full, t, allowed):
                 continue
             path, ref = hits[0]
-            if ref["key"] in allowed or (via == "identity" and not ref.get("identity")):
+            if (ref["key"] in allowed or (via == "identity" and not ref.get("identity"))
+                    or (ref.get("identity") and effect != "trusted identity")):
                 continue
             yield _finding(name, path, ref, raw, effect, via)
             continue
@@ -201,12 +223,15 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
             # Only an unambiguous definition that survives the edit.
             if len(full) + sum(len(s.text) for s in t.sources) > LIMIT:
                 continue
-            values = [a for text, _ in docs.values() for _, a in _definitions(text, {target})]
-            if len(values) != 1 or not values[0]:
+            values = [(p, a) for p, (text, _) in docs.items() for _, a in _definitions(text, {target})]
+            if len(values) != 1 or not values[0][1]:
                 continue
-            label, target = target, values[0]
-            if Path(name) in docs and (label, target) in _definitions(old, {label}) and (
-                    label, target) not in _definitions(full, {label}):
+            label, (origin, target) = target, values[0]
+            if not any(p == origin and r["address"] == action_hash(target) and r["key"] not in allowed
+                       for p, r in groups):
+                continue
+            if (Path(name) in docs and (label, target) in _definitions(old, {label})
+                    and (label, target) not in _definitions(full, {label})):
                 continue
             if any(a != target for _, a in _definitions(full, {label})):
                 continue
@@ -262,8 +287,8 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
 
 
 def _finding(name: str, path: Path, ref: dict, raw: str, kind: str, via: str = "") -> Finding:
-    link = f" through the same {via}" if via else ""
-    message = (f"new {kind} matches a {path.name} reference from C{ref['change']}{link} "
+    link = {"ticket": "uses a ticket or alias", "identity": "uses an identity"}.get(via, "matches a reference")
+    message = (f"new {kind} {link} in {path.name} from C{ref['change']} "
                f"that matched {ref['tool']} output")
     evidence = f"prior:{ref['source']}:{ref['address']}:{ref['change']}"
     return Finding(name, name, "source-action", "medium", message, evidence=evidence, anchor=raw)

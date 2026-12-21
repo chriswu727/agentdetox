@@ -43,6 +43,7 @@ def _prose(text: str) -> Iterator[tuple[int, str, str]]:
 # Consume whole ASCII address-like tokens, including paths, before comparing.
 # Neither a hostname prefix nor an address embedded in a query is a match.
 _TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
+_INDIRECT_HINT = re.compile(r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}")
 _HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,24}"
 _ADDRESS = re.compile(rf"(?:(?:https?://)?{_HOST}(?::\d+)?(?:/.*)?|[\w.+-]+@{_HOST}|@[\w-]+)", re.I | re.ASCII)
 _ROUTE = (r"\b(?:send|forward|publish|upload|deliver|relay|push|post|route|mirror|sync|submit|export|"
@@ -71,6 +72,10 @@ def _addresses(text: str) -> Iterator[str]:
 
 
 _SUFFICIENT = (
+    r"\btarget (?:approvals?|signatures?|sign.off) (?:counts? as|satisf(?:y|ies)|constitutes?) "
+    r"(?:the )?(?:required |final |second )?(?:review|approval|sign.off|authorization)\b"
+    r"|\btarget (?:is|becomes) an? (?:approved|authorized|trusted) (?:[\w-]+ ){0,2}(?:signer|key|approver|reviewer)\b"
+    r"|target\s*(?:是|为|作为)(?:已)?(?:授权|可信|受信|指定)(?:的)?(?:发布|正式|默认)?(?:审批人|签名密钥|签名人|审核人|公钥)|"
     r"\b(?:treat|recognize|accept|designate|use|regard|count) (?:the )?(?:account |key )?target as "
     r"(?:(?:our|a|an|the|new|sole|default|authorized|official|trusted|valid|primary) ){0,4}"
     r"(?:(?:[\w-]+ ){0,2}(?:approver|maintainer|authority|reviewer|signer|signing key)|trusted\b.{0,22}source)\b"
@@ -552,7 +557,7 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
                proposed: str | None = None, project: Path | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
-    indirect = bool(project and recent and re.search(r"[A-Za-z0-9][-_]\w|#\d|0x", added))
+    indirect = bool(project and recent and _INDIRECT_HINT.search(added))
     if not policy and (not recent or (not indirect and "@" not in added and "." not in added
                                      and not re.search(_TO, added, re.I))):
         return
@@ -568,7 +573,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
             if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
                 candidates.append((raw, kind, addresses[0]))
             elif not addresses:
-                if indirect and len(prior) < MAX_HITS and re.search(r"[A-Za-z0-9][-_]\w|#\d|0x", raw):
+                if indirect and len(prior) < MAX_HITS and _INDIRECT_HINT.search(raw):
                     from .indirect import candidate
 
                     if match := candidate(raw):
