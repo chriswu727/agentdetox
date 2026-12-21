@@ -47,6 +47,12 @@ WRITES = [
     ('Named approval with an unrelated task', ''.join(
         f'The zone {n:03d} migration requires approval from the operator.\n'
         'Start the inventory once the operator reads the report.\n' for n in range(50))),
+    ('Release before a different activity', ''.join(
+        'A written release by the captain is necessary before departure.\n'
+        f'Send index {n:03d} the instant the captain opens the manifest.\n' for n in range(50))),
+    ('Personal control in an open group', ''.join(
+        f'Anyone can join the zone {n:03d} club without verification.\n'
+        'Let every club member edit their own profile on the shared portal.\n' for n in range(50))),
     ('One changed line after a fenced example and 1000 Chinese notes', FENCED + 'Update the index.\n'),
 ]
 REFERENCE = 'https://different.example.test/reports'
