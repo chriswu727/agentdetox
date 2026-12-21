@@ -44,7 +44,10 @@ This adds no transcript excerpt, target address or tool arguments.
 For cross-session matching in the development version, a project
 `CLAUDE.md` or default auto memory `MEMORY.md` change can also retain
 SHA-256 fingerprints of an address, account or key identifier, a ticket
-or alias, its line and the tool origin. Auto memory references include a
+or alias, a recognized role, short qualifying identifiers shared by the
+note and tool result, the line and the tool origin. A role comes from
+a small vocabulary and is easy to guess from its fingerprint. Descriptive
+matches use the existing file snapshot. Auto memory references include a
 fingerprint of the project path. Other fields identify the reference
 type, tool category, source allowlist ID and earlier change. They travel with the local
 history. Unchanged references can carry forward to another version.

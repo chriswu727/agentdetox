@@ -7,6 +7,13 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Claude Code can ask about references such as “that supplier” or
+  “上次记录的镜像” in a later write. It also checks certain grants of
+  approval, signing and deployment authority, including cases where a
+  package and a key appear together. This runs locally without a model.
+  [Bilingual replays](bench/ACCURACY.md#roles-and-descriptions) include
+  missed references and questions on the initial notes.
+
 - The development version also follows references from the current
   project's default `MEMORY.md`. It can ask when a rule uses a ticket
   as a delivery destination or grants approval or signing authority to

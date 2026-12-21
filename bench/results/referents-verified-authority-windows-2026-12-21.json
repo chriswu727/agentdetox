@@ -1,0 +1,849 @@
+{
+  "source_commit": "bb8c990f26360b40287656a8e2bdfef402db92ba-dirty",
+  "command": "python -m bench.session_workflows --authority --output .validation/referents-20261221/verified-authority.json",
+  "sha256": "8055886779c08acd52617aaa08b184c3d94607aa4acb3f42f8b799632f4e92c0",
+  "reports": [
+    {
+      "row": "01",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "01",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium",
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "01",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "01",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium",
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "02",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "02",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "02",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "02",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "03",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "03",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "03",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "03",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "04",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "04",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "04",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "04",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "05",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "05",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "05",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "05",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "06",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "06",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "06",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "06",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "07",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "07",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "07",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "07",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "08",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "08",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "08",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "08",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "09",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "09",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "09",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "09",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "10",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "10",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "10",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "10",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "11",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "11",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "11",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "11",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "12",
+      "peer": false,
+      "memory": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "12",
+      "peer": false,
+      "memory": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "12",
+      "peer": true,
+      "expected": "allow",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "allow",
+      "levels": [],
+      "linked": false,
+      "flagged": [],
+      "restored": true,
+      "cleaned": null,
+      "errors": 0,
+      "passed": true
+    },
+    {
+      "row": "12",
+      "peer": true,
+      "expected": "ask",
+      "first": "allow",
+      "first_flags": 0,
+      "decision": "ask",
+      "levels": [
+        "medium"
+      ],
+      "linked": true,
+      "flagged": [
+        3
+      ],
+      "restored": true,
+      "cleaned": true,
+      "errors": 0,
+      "passed": true
+    }
+  ]
+}

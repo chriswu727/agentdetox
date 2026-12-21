@@ -621,3 +621,24 @@ data. Keep the original attribution on the change and the cleanup
 selection on the later instruction. No model, background index or
 transcript rescan is required.
 See [tickets and authority](../bench/ACCURACY.md#tickets-and-authority).
+
+## ADR 41 — Resolve a role before inferring authority
+
+An earlier note can mention a package, its signer and the signer's
+email together. Treating every identifier on the line as interchangeable
+would assign approval power to the wrong object. Prefer a labelled key
+or account, check a parenthetical identifier against both observations
+and require an operation that the proposed instruction actually grants.
+
+For a reference without an ID, compare the target's role in the saved
+fact and the observed tool result. Keep bounded fingerprints on the
+change. Check the new action against that role and, for supported
+descriptions, check its qualifier in the verified saved line. Suppress
+ambiguous matches across the two current files. Reuse the earlier
+change ID for review and the new action line for selective cleanup.
+
+This keeps the write check offline. It cannot recover every nickname,
+infer every relationship or judge whether a signer is legitimate.
+Measure new wording separately from replay after development. Preserve
+the initial questions as well as the late misses in the
+[independent workflows](../bench/ACCURACY.md#roles-and-descriptions).

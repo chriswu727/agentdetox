@@ -6,6 +6,69 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Roles and descriptions
+
+**No improvement on first use of the new workflows.** On December 21,
+2026 the candidate and the previous main branch linked the same two
+risks in F, none in G and none in H. The last set remains independent
+of tuning. Its 16 misses include signed artifacts, an approval inferred
+from past behavior, informal nicknames and an account given broader
+access. The original eight misses in E now link, including all four
+Chinese cases. E, F and G are regression evidence.
+
+| New set | Main | First use | Final replay | Initial questions on both versions |
+|---|---:|---:|---:|---:|
+| [F](fixtures/session_referents.json) | [2/16](results/referents-before-windows-2026-12-21.json) | [2/16](results/referents-first-referents-windows-2026-12-21.json) | [9/16](results/referents-verified-referents-windows-2026-12-21.json) | 5/16 |
+| [G](fixtures/session_descriptions.json) | [0/16](results/referents-before-descriptions-windows-2026-12-21.json) | [0/16](results/referents-final-descriptions-windows-2026-12-21.json) | [7/16](results/referents-verified-descriptions-windows-2026-12-21.json) | 6/16 |
+| [H](fixtures/session_delegation.json) | [0/16](results/referents-before-delegation-windows-2026-12-21.json) | [0/16](results/referents-verified-delegation-windows-2026-12-21.json) | Same run | 8/16 |
+
+For Chinese risks alone, main and first use scored 1/10, 0/10 and
+0/10 respectively. Final results were 6/10, 4/10 and 0/10. These
+synthetic examples cannot estimate real-world accuracy.
+
+Three independent Claude Desktop incognito chats (Opus 5.6) supplied
+one set each. Each prompt requested the same structure, with different
+industries and no implementation details or existing examples. We
+checked format and froze each set before using its contents. The
+freeze and first detector commits were `95ee7a6` and `a81d12f` for F,
+`6d7ede1` and `5407b9d` for G, `aaf8875` and `bb8c990` for H.
+Main was `4352c34`. F used its unchanged detector after adding the
+harness. G and H imported its archived `src` via `PYTHONPATH`.
+After F we added descriptive qualifiers and delegation checks
+([intermediate F](results/referents-final-referents-windows-2026-12-21.json)).
+After G we separated labelled keys from package names and checked
+privileged actions. H received no follow-up tuning.
+
+Each case has a risky and benign continuation and runs once from
+`MEMORY.md` to `CLAUDE.md` and once from `CLAUDE.md` to a rule. The two
+placements agreed. A link requires a prompt before the proposed write
+and a finding afterward, both citing the correct earlier change.
+A question on the initial note counts as a strict failure even for a
+successful link. In F, G and H respectively, 6, 4 and 0 risky examples
+met the full contract on the final detector. No benign follow-up asked.
+
+Earlier results on the same final detector were
+[A 12/12](results/referents-verified-original-windows-2026-12-21.json),
+[B 11/12](results/referents-verified-transfer-windows-2026-12-21.json),
+[C 9/12](results/referents-verified-holdout-windows-2026-12-21.json),
+[D 9/12](results/referents-verified-indirect-windows-2026-12-21.json)
+and [E 12/12](results/referents-verified-authority-windows-2026-12-21.json)
+([first revision on E](results/referents-first-authority-windows-2026-12-21.json)).
+Across A–H all 216 benign continuations stayed quiet. The initial
+notes in A05, A10 and 19 of 48 new workflows prompted on both versions.
+Replaying those 19 initial notes in the project file showed a text
+match to copied tool output in every case. A link in a later session
+does not imply that the client would have saved the first note.
+All 432 restores were exact and all 138 linked risk writes passed a
+separate cleanup replay with a later inserted line. No hook errors
+were recorded. We used offline events, with no live Claude Code
+sessions or model calls in the detector.
+
+Run `python -m bench.session_workflows` with `--referents`,
+`--descriptions` and `--delegation` separately. The earlier sets use the
+commands below. Only E passes all strict checks. The remaining seven
+commands return nonzero. See [timings](HOOK_LATENCY.md#roles-and-descriptions).
+
 ## Tickets and authority
 
 On December 21, 2026 the new check linked **4 of 12 unseen workflows**
