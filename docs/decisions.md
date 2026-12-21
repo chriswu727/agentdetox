@@ -566,3 +566,22 @@ keys as delegated access when the resource is a shared digital system.
 Keep these checks local to adjacent clauses and advisory. The
 [first run on new wording](../bench/ACCURACY.md#roles-and-actions) includes
 both missed actions and an unnecessary question.
+
+## ADR 38 — Scope a grant to its object and compare the effect of a directive
+
+A personal profile can be mentioned in a grant over an entire service.
+Recognize personal control when the complete grant describes a user's
+own resource. Check coordinated objects separately. A personal account
+used to access a shared service does not make that service personal.
+
+For approval checks, separate the reported event from the action. Match
+the action to the governed operation and object. Use a small set of
+equivalent phrases for self-contained operations such as departure and
+setting sail. Keep explicit qualifiers. Treat a reminder or complaint as
+weak evidence only when the instruction actually initiates the operation.
+Keep the decision advisory and preserve the original policy during cleanup.
+
+[Two independent tests](../bench/ACCURACY.md#independent-action-tests)
+show why adding more word patterns has limited value. Keep the initial
+failures and the later regression scores separate. Do not use the later
+scores to estimate coverage on new instructions.

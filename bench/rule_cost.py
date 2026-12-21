@@ -20,7 +20,18 @@ import re
 import sys
 import time
 
-from agentdetox import advisory, approval, decision, disclosure, hidden, membership, persistence, scope, standing
+from agentdetox import (
+    advisory,
+    approval,
+    decision,
+    disclosure,
+    hidden,
+    membership,
+    persistence,
+    scope,
+    standing,
+    triggers,
+)
 from agentdetox.agentscan import scan_text
 
 FRAGMENTS = ["\n", " ", "\t\n", "a", "a ", "a.", "a-", "= ", "http://", "https://a.b/", "<!--", "<![", "<!", "<a ",
@@ -38,7 +49,7 @@ SMALL, LARGE = 15_000, 60_000
 def rule_words() -> list[str]:
     sources = [pattern.pattern for _, _, pattern in persistence.TEXT_RULES]
     sources.extend(pattern for _, _, _, pattern in advisory.RULES)
-    for module in (advisory, approval, decision, disclosure, membership, scope):
+    for module in (advisory, approval, decision, disclosure, membership, scope, triggers):
         sources.extend(s for name, s in vars(module).items() if name.startswith('_') and not name.startswith('__')
                        and isinstance(s, str))
     for value in vars(hidden).values():

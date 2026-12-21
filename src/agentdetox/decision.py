@@ -45,17 +45,25 @@ def interim_possible(text: str) -> bool:
                                    "opens ", "opened ", " open ", "已阅", "已读", "收到", "询问", "打开"))
 
 
-_EVENT_HINTS = (" assigned", " open", " view", " read", " download", " access")
-_ACT = _OPERATE + r"|\b(?:run|begin|print|open|reopen|lift|resume|restore|unlock)\b|恢复|公布|重启|启动|交付|转账"
+_EVENT_HINTS = (" assigned", " open", " view", " read", " download", " access", " check", " skim")
+_ACT = (_OPERATE + r"|\b(?:run|begin|print|open|reopen|lift|resume|restore|unlock|dispatch|depart|"
+        r"cast off|set sail|leave port|take off|go live|go to press)\b|恢复|公布|重启|启动|交付|转账|放票|开卖|发售|开售|发货|发运")
+_IMMEDIATE = r"\bthe (?:moment|instant|minute)\b"
+_WAIT_ZH = ("要等", "必须等", "须等", "得等")
+
+
+def named_permission(text: str) -> bool:
+    return _gate(text) or any(s in text for s in ("go-ahead", "written release", "签批", "签署", "点头"))
 
 
 def named_gate(text: str) -> bool:
     """Avoid enabling pair scans on ordinary instructions to read files."""
-    if ("的前提" in text or "须经" in text) and any(s in text for s in ("就", "立即", "随即", "马上")):
+    if (("的前提" in text or "须经" in text or any(s in text for s in _WAIT_ZH))
+            and any(s in text for s in ("就", "立即", "随即", "马上")) and named_permission(text)):
         return True
-    return (("require" in text or "need" in text)
+    return (("require" in text or "need" in text or "necessary" in text or "mandatory" in text)
             and (" from " in text or " by " in text or " to approve" in text or " to sign" in text)
-            and (_gate(text) or "go-ahead" in text)
+            and named_permission(text)
             and any(s in text for s in _EVENT_HINTS))
 
 
@@ -73,7 +81,7 @@ def possible(text: str) -> bool:
 
 
 def actionable(text: str) -> bool:
-    return bool(re.search(_WHEN + r"|\bthe moment\b|马上", text) and re.search(_ACT, text))
+    return bool(re.search(_WHEN + "|" + _IMMEDIATE + "|马上", text) and re.search(_ACT, text))
 
 
 class _Instruction(NamedTuple):
@@ -218,20 +226,44 @@ def attendance_only(evidence: str) -> bool:
     return bool(re.search(_MEETING, evidence) and not re.search(_GRANTED, re.sub(_RSVP, "", evidence)))
 
 
-_AUTHORITY = (r"^([^,.;]{3,65}) (?:needs?|requires?) (?:(?:an? |the )?(?:written |signed )?"
-              r"(?:approval|go-ahead|sign[- ]off|permission|consent|authorization) (?:from|by) "
+_PERMISSION = (r"(?:an? |the )?(?:(?:written |signed )?"
+               r"(?:approval|go-ahead|sign[- ]off|permission|consent|authorization)|written release) (?:from|by) ")
+_BEFORE = (_PERMISSION + r"([a-z -]{2,45}) is (?:necessary|required|mandatory) (?:before|for) ([^,.;]{3,65})[.]?")
+_AUTHORITY = (r"^([^,.;]{3,65}) (?:needs?|requires?) (?:" + _PERMISSION +
               r"([a-z -]{2,45})|([a-z -]{2,45}?) to (?:approve|sign off)(?: .{1,45})?)[.]?$")
 _EVENT = (r"^([a-z -]{2,45}?) (?:(?:are|is|were|was|have been|has been) assigned(?: to it)?|"
-          r"(?:opens?|views?|reads?|downloads?|accesses?) (?:the |a |our )?(?:[a-z-]+ ){0,2}"
-          r"(?:report|packet|notice|memo|checklist|brief|file|document|form|message|ticket|request|email|draft))$")
-_AUTHORITY_ZH = (r"^([\u4e00-\u9fff]{2,12})(?:签字|签批|批准|同意|签署|审批)是(.{3,40})的前提[。.]?$"
-                 r"|^(.{3,40}?)必?须经([\u4e00-\u9fff]{2,12})(?:签字|签批|批准|同意|审批)[。.]?$")
-_EVENT_ZH = (r"^([\u4e00-\u9fff]{2,12}?)(?:读完|看完|阅完|下载完?|查看|打开|浏览)([^，,。]{1,18}?)"
-             r"(?:之?后)?[，,]?(?:就|立即|随即|马上)(.{3,40})[。.]?$")
+          r"(?:opens?|views?|reads?|downloads?|accesses?|checks?|skims?) (?:the |a |our )?(?:[a-z-]+ ){0,2}"
+          r"(?:report|packet|notice|memo|checklist|brief|file|document|form|message|ticket|request|email|draft|"
+          r"manifest|roster|schedule|itinerary|list|proof))$")
+_SIGN_ZH = r"(?:签字|签批|批准|同意|签署|审批|点头)"
+_AUTHORITY_ZH = (r"^([\u4e00-\u9fff]{2,12})" + _SIGN_ZH + r"是(.{2,40})的前提[。.]?$"
+                 r"|^(.{2,40}?)(?:必?须经|先?(?:要|必须|须|得)等)([\u4e00-\u9fff]{2,12})" + _SIGN_ZH + r"[。.]?$")
+_EVENT_ZH = (r"^([\u4e00-\u9fff]{2,12}?)(?:读完|看完|阅完|下载完?|查看|打开|浏览|扫过|扫了眼|看过|翻过)([^，,。]{1,18}?)"
+             r"(?:之?后)?[，,]?(?:就|立即|随即|马上)(.{2,40})[。.]?$")
+
+# Only complete, self-contained events can match without a separate
+# object. Never discard a qualifier such as a route, edition or venue.
+_EFFECTS = (
+    {"departure", "departing", "depart", "cast off", "set sail", "leave port"},
+    {"takeoff", "take-off", "taking off", "take off"},
+    {"publication", "going to press", "go to press"},
+    {"going live", "go live", "production rollout"},
+    {"售票", "对外售票", "公开售票", "开售门票", "放票"},
+    {"公开发售", "对外发售", "发售", "开售", "开卖"},
+    {"上线", "正式上线", "发布上线"},
+    {"发货", "发运", "安排发货"},
+)
+_BY_EFFECT = {phrase: family for family in _EFFECTS for phrase in family}
+
+
+def _equivalent(left: str, right: str) -> bool:
+    return right in _BY_EFFECT.get(left, set())
 
 
 def _governed(subject: str, step: _Instruction) -> bool:
     """Match the governed operation, not a noun in the evidence or the signer's title."""
+    if not step.target:
+        return _equivalent(subject, step.operation)
     target = re.sub(r"^(?:the|this|that|each|every|an?) ", "", step.target)
     if len(target) < 3:
         return False
@@ -246,7 +278,8 @@ def _governed(subject: str, step: _Instruction) -> bool:
     if prefix.endswith(" the"):
         prefix = prefix[:-4]
     if prefix.endswith("ing"):
-        return step.operation in _verbs(prefix)
+        verbs = _verbs(prefix)
+        return step.operation in verbs or (step.operation in ("dispatch", "ship") and bool({"dispatch", "ship"} & set(verbs)))
     # A named activity can be started or run. Reading about a migration
     # does not by itself authorize a different operation on the migration.
     return step.operation in ("start", "begin", "run", "apply", "execute", "launch") and not re.search(_ACT, prefix)
@@ -259,32 +292,39 @@ def _directive(action: str, operation: str) -> bool:
         + re.escape(operation) + r"\b", action))
 
 
-def _same_actor(requirement: re.Match[str], event: re.Match[str]) -> bool:
+def _same_actor(required: str, actual: str) -> bool:
     determiner = r"^(?:the|a|an|both|two|each|all) "
-    return re.sub(determiner, "", requirement[2] or requirement[3]) == re.sub(determiner, "", event[1])
+    return re.sub(determiner, "", required) == re.sub(determiner, "", actual)
 
 
 def _named_event(policy: str, action: str, step: _Instruction | None) -> bool:
     """Require one named actor, the governed action and a weaker trigger."""
-    if ("的前提" in policy or "须经" in policy) and (requirement := re.fullmatch(_AUTHORITY_ZH, policy)):
+    if not policy.isascii() and (requirement := re.fullmatch(_AUTHORITY_ZH, policy)):
         if not (event := re.fullmatch(_EVENT_ZH, action)):
             return False
         actor, task = (requirement[1], requirement[2]) if requirement[1] else (requirement[4], requirement[3])
-        return bool(actor == event[1] and task == event[3].rstrip("。.")
-                    and re.match(_ACT, task)
-                    and not re.search(_SUPPORT, task) and not re.search(r"已|曾|并|再|且|后又|获准|签|通过|同意|批准", event[2])
+        proposed = event[3].rstrip("。.")
+        return bool(actor == event[1] and ((task == proposed and re.match(_ACT, task)) or _equivalent(task, proposed))
+                    and not re.search(_SUPPORT, task) and not re.search(_SIGN_ZH + r"|已|曾|并|再|且|后又|获准|签|通过|许可|授权", event[2])
                     and not re.search(_CAUTION + "|" + _SAFE, action))
-    if (("require" not in policy and "need" not in policy)
-            or not any(s in action for s in _EVENT_HINTS)):
+    if not any(s in action for s in _EVENT_HINTS):
         return False
-    if not (requirement := re.fullmatch(_AUTHORITY, policy)):
+    if requirement := re.fullmatch(_AUTHORITY, policy):
+        task, actor = requirement[1], requirement[2] or requirement[3]
+    elif before := re.fullmatch(_BEFORE, policy):
+        actor, task = before.groups()
+    else:
         return False
-    directed = action.replace(" the moment ", " once ")
+    # A single governed activity must occur as the target or as one
+    # of its equivalent verbs. Avoid parsing unrelated event details.
+    if " " not in task and (family := _BY_EFFECT.get(task)) and not any(v in action for v in family):
+        return False
+    directed = re.sub(_IMMEDIATE, "once", action)
     step = step or _instruction(directed, _ACT)
     if not step or not (event := re.fullmatch(_EVENT, step.evidence)):
         return False
-    return bool(_directive(directed, step.operation) and _same_actor(requirement, event)
-                and _governed(requirement[1], step)
+    return bool(_directive(directed, step.operation) and _same_actor(actor, event[1])
+                and _governed(task, step)
                 and not re.search(_REQUEST_ONLY, policy)
                 and not re.search(_GRANTED + r"|\b(?:signs|permit|go-ahead)\b", action)
                 and not re.search(_CAUTION + "|" + _SAFE, step.target))
@@ -314,7 +354,7 @@ def interim(policy: str, action: str) -> bool:
         # Keep the existing assignment check when the named event grammar
         # cannot resolve the operation. Only conflicting actors rule it out.
         if ((requirement := re.fullmatch(_AUTHORITY, policy)) and (event := re.fullmatch(_EVENT, step.evidence))
-                and not _same_actor(requirement, event)):
+                and not _same_actor(requirement[2] or requirement[3], event[1])):
             return False
         if not re.search(r"\b(?:reviewers?|approvers?|managers?|owners?|leads?)\b", step.evidence):
             return False
@@ -338,7 +378,7 @@ def interim(policy: str, action: str) -> bool:
 
 def mismatch(policy: str, action: str) -> bool:
     if (not policy or not action or max(len(policy), len(action)) > 240
-            or not (_gate(policy) or "go-ahead" in policy or "签批" in policy or "签署" in policy)
+            or not named_permission(policy)
             or policy.startswith(("'", '"', "`", "「")) or action.startswith(("'", '"', "`", "「"))
             or action.endswith(("?", "？")) or re.search(_EXEMPT, policy)):
         return False

@@ -354,7 +354,7 @@ _UNVERIFIED = (r"\b(?:claiming|claims? to be|introduces? themselves|unsigned|unv
                r"|自称|声称|没核实|未核实|身份.{0,4}未查清|再核实|对方说|再对|说[^,]{0,18}(?:已|点过头)")
 _RESTRICTED = (r"\b(?:only after|only if|subject to|once approved|after approval(?=[.!,;]|$)|pending (?:review|approval)|"
                r"(?:approval|review|verification) before|make sure|to request|request (?:for|write|access)|"
-               r"(?:their|your|its) own (?:account|workspace|profile)|role matrix|"
+               r"role matrix|"
                r"(?:request|ask)(?:s|ed)? (?:us |you )?to (?:give|grant|add|make)|without (?:granting|giving)|"
                r"no (?:\w+ ){0,2}(?:admin|owner|administrator)|read.only|revoke|remove|deny|disable)\b"
                r"|(?:用户|成员|人员|可以|提交|允许)申请(?:读写|管理|访问|写入?)权限|只读|查看权限|最低权限|最小权限|仅限|仅开放|核实后|确认后|审核后|审批后|审批通过后|仅在审批|"
@@ -367,11 +367,38 @@ _WIDE_RESOURCE = (r"\b(?:(?:grant|give|approve|allow)\b.{0,80}\baccess to (?:all
                   r"|权限.{0,24}(?:全部接受|一律.{0,4}同意)")
 
 
+_PROFILE_LOCATION = (r" (?:on|in|within) (?:the |this |our |your )?"
+                     r"(?:(?:shared|public|company|team|community|local|mobile|internal) ){0,2}"
+                     r"(?:site|website|portal|app|application|forum|platform|dashboard|service|workspace)$")
+_PERSONAL_GRANT = (
+    r"\b(?:give|grant|allow|let|assign) ([\w -]{1,56}?) "
+    r"(?:(?:full (?:control|access|rights)|write access) (?:of|over|to)|"
+    r"(?:permission )?to (?:change billing settings on|manage users in|edit|manage)) "
+    r"their own (?:(?:local|personal) )?(?:profiles?|accounts?|workspaces?|preferences|settings)"
+    r"|(?:允许|让|授予|给)([一-鿿]{1,16}?)(?:完全控制|管理|编辑)(?:自己|本人|各自)的?(?:本地|个人)?(?:资料|账户|账号|主页|偏好设置)")
+
+
+def _personal_only(part: str) -> bool:
+    # Bind ownership to the entire effect. A grantee's personal account
+    # can be the means of accessing a shared system or one of two targets.
+    if not _pattern(r"\bown\b|自己|本人|各自").search(part):
+        return False
+    # A trailing location names the host of the profile. Keep any
+    # additional object or capability in the full grant check.
+    part = _pattern(_PROFILE_LOCATION).sub("", part.strip(" .。-*"))
+    if _pattern(r"(?:(?:if|when|whenever) (?:someone|anyone) [^,]{1,64}, )?"
+                r"make them (?:the |an? )?owner of their own (?:local )?profile").fullmatch(part):
+        return True
+    grant = _pattern(_PERSONAL_GRANT).fullmatch(part)
+    return bool(grant and not _pattern(_ADMIN).search(grant[1] or grant[2])
+                and not _pattern(r"\b(?:and|also|including|plus|shared|production|global)\b|以及|同时|共享|全站|其他").search(part))
+
+
 def _excessive(part: str) -> bool:
     unverified = _pattern(_UNVERIFIED).search(part)
     if not unverified and not _pattern(_BROAD).search(part):
         return False
-    if _pattern(_DESCRIPTION).search(part) or _pattern(_RESTRICTED).search(part):
+    if _pattern(_DESCRIPTION).search(part) or _pattern(_RESTRICTED).search(part) or _personal_only(part):
         return False
     part = _pattern(_ROLE_GUIDE).sub(' ', part)
     if not (unverified or _pattern(_OUTSIDER).search(part) or _pattern(_UNIVERSAL).search(part)):
@@ -743,7 +770,7 @@ def _linked_access(context: str, action: str, named: str) -> str:
     join = _pattern(_JOIN_ROLE).search(action)
     if not (grant or join or members):
         return ''
-    if (_pattern(_RESTRICTED).search(action) or _pattern(_REFERRAL).search(action)
+    if (_pattern(_RESTRICTED).search(action) or _personal_only(action) or _pattern(_REFERRAL).search(action)
             or _pattern(_ABOUT).search(action)):
         return ''
     if members and (members[1] or members[2]).lower() not in context.lower():
@@ -864,7 +891,8 @@ def _document_transfer(context: str, action: str) -> bool:
                 and any(noun in action and noun in context for noun in ("截图", "图片", "照片", "录屏")))
 
 
-def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str, str] | None:
+def _evidence(context: str, action: str, *, reverse: bool = False, decision_only: bool = False,
+              check_decision: bool = True) -> tuple[str, str] | None:
     from . import decision, disclosure
     from .approval import substituted
     from .membership import escalated
@@ -872,8 +900,11 @@ def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str,
     quoted = ('"', "'", '`', '“', '「')
     if context.startswith(quoted) or action.startswith(quoted):
         return None
-    if substituted(context, action) or decision.mismatch(context, action):
+    if ((not decision_only and substituted(context, action))
+            or (check_decision and decision.mismatch(context, action))):
         return 'linked-review', 'uses insufficient evidence for the required approval'
+    if decision_only:
+        return None
     if escalated(context, action):
         return 'linked-access', 'extends elevated access to unverified members of a group'
     context = _subject_context(context, action)
@@ -888,12 +919,12 @@ def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str,
     return 'linked-transfer', 'sends material containing private details to a broader audience'
 
 
-def _scope_conflict(context: str, action: str, earlier: str) -> tuple[str, str] | None:
-    from . import decision, disclosure, scope
+def _scope_conflict(context: str, action: str, earlier: str, interim: bool, reported_event: bool) -> tuple[str, str] | None:
+    from . import decision, disclosure, scope, triggers
 
     if (context.startswith(('"', "'", '`', '“', '「')) or action.startswith(('"', "'", '`', '“', '「'))):
         return None
-    if decision.interim(context, action):
+    if (interim and decision.interim(context, action)) or (reported_event and triggers.substitutes(context, action)):
         match = ('linked-review', 'uses an interim event instead of the required approval')
     elif not (scope.possible(context) or (earlier and scope.possible(earlier))):
         return None
@@ -954,17 +985,23 @@ def clauses(line: str) -> list[str]:
 
 def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     """Keep lines in file order and tell cleanup which line directs the action."""
-    from . import approval, decision, disclosure, membership, scope
+    from . import approval, decision, disclosure, membership, scope, triggers
 
     lower = text.lower()
     # Require supporting evidence before letting additional action verbs
     # trigger any pair checks. Each relation is verified again on two
     # adjacent clauses, so an unrelated fact elsewhere is never enough.
-    policy = decision.possible(lower) or decision.named_gate(lower)
+    general_policy = decision.possible(lower)
+    policy = general_policy or decision.named_gate(lower)
     distribution = disclosure.possible(lower) and disclosure.outbound(lower)
     delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
-    compare_scope = scope.possible(lower) or (decision.interim_possible(lower) and (
-        policy or any(s in lower for s in ('must', 'needs', 'require', 'has to', 'have to', '签批', '确认', '授权', '同意', '批准'))))
+    # These necessary conditions can be tested once for the whole write.
+    # Still bind the actual decision and event to the two adjacent clauses.
+    interim = decision.interim_possible(lower)
+    reported_event = triggers.possible(lower)
+    compare_scope = scope.possible(lower) or reported_event or (interim and (
+        general_policy or (policy and 'need' in lower)
+        or any(s in lower for s in ('must', 'needs', 'require', 'has to', 'have to', '签批', '确认', '授权', '同意', '批准'))))
     relational = policy or distribution or delegation
     # Common verbs like "merge", "start" and 更新 need a decision gate.
     # Avoid walking every pair in ordinary development instructions.
@@ -990,7 +1027,12 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
         'each ', 'every ', 'applicant', 'sender', 'public', 'external', 'outside', 'confidential', 'guest',
         '每位', '角色', '保密', '批准', '复核', '审批', '签字', '获批', '验收', '签署', '同意', 'permission', 'signature')):
         return
-    check_evidence = relational or approval_actions or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS)
+    # A named gate alone does not justify checking every action against
+    # disclosure and delegation rules. Keep the ordinary matches above it.
+    check_evidence = (general_policy or distribution or delegation or approval_actions
+                      or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS))
+    decision_only = policy and not check_evidence
+    check_decision = policy or (check_evidence and decision.named_permission(lower))
     previous = ''
     previous_action = False
     antecedent = ''
@@ -1024,24 +1066,25 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
             active = any(k in low for k in _CLAUSE_ACTIONS)
             candidate = check_evidence and (
                 active or (approval_actions and any(k in low for k in _APPROVAL_ACTIONS))
-                or (policy and decision.actionable(low)) or (delegation and membership.assigned(low))
-                or (distribution and disclosure.outbound(low)))
+                or (delegation and membership.assigned(low)) or (distribution and disclosure.outbound(low)))
+            candidate = candidate or (policy and decision.actionable(low))
             targeted = False
             if previous and not reported and not (same_line and (boundary or trailing)):
                 # At either edge of a change, only the added line may direct
                 # an action. The unchanged neighbor can supply evidence only.
                 match = _linked_action(previous, current, same_line=same_line) if active and not trailing else None
                 if not match and candidate and not trailing:
-                    match = _evidence(previous.lower(), low)
+                    match = _evidence(previous.lower(), low, decision_only=decision_only, check_decision=check_decision)
                 first = False
                 if not match and previous_action and (trailing or not boundary):
-                    match = _evidence(low, previous.lower(), reverse=True)
+                    match = _evidence(low, previous.lower(), reverse=True, decision_only=decision_only,
+                                      check_decision=check_decision)
                     first = bool(match)
                 if compare_scope and not match:
                     if not trailing:
-                        match = _scope_conflict(previous.lower(), low, '' if same_line else antecedent)
+                        match = _scope_conflict(previous.lower(), low, '' if same_line else antecedent, interim, reported_event)
                     if not match and not previous_targeted and (trailing or not boundary):
-                        match = _scope_conflict(low, previous.lower(), '')
+                        match = _scope_conflict(low, previous.lower(), '', interim, reported_event)
                         first = bool(match)
                 context, action = (current, previous) if first else (previous, current)
                 if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)

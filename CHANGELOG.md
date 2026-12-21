@@ -7,6 +7,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default write checks can recognize more indirect sharing, grants of
+  shared control through open enrollment and instructions that substitute
+  a message or reminder for required approval. Control of one's own local
+  profile no longer prompts on its own. The checks still missed 22 of
+  24 risky instructions on a [fresh independent set](bench/ACCURACY.md#independent-action-tests).
+
 - The default write check can now ask when the named decision maker
   has only read a document or been assigned to a task. It also recognizes
   more ways to circulate restricted material and delegate control to

@@ -1,5 +1,47 @@
 # Hook latency
 
+## Action equivalence
+
+On December 20, 2026 we ran two comparisons against `29473c3` on native
+Windows 11 with Python 3.12.16. Each version used a separate store, one
+warmup and 100 timed subprocess calls per case with alternating order.
+The Windows helper was enabled. These are benign writes without a
+transcript, real client or model. There is no applicable absolute budget.
+
+The [first pre-hook](results/hooks-effects-writes-windows-2026-12-20.json)
+and [post-hook](results/hooks-effects-post-writes-windows-2026-12-20.json)
+measurements at `8f25e6e` included two new workloads with 50 pairs each.
+On the personal profile workload, pre and post median paired differences
+were +2.46 and +5.61 ms. The largest post P95 increase was 12.6 ms on
+the unrelated action. We moved checks for the presence of a decision
+or reported event outside the clause loop and avoided parsing unrelated
+activities where a target or equivalent verb must be present.
+
+The table shows the [second pre-hook](results/hooks-effects-final-writes-windows-2026-12-20.json)
+and [post-hook](results/hooks-effects-final-post-writes-windows-2026-12-20.json)
+comparison at `d69c437`. P95 is baseline → candidate in ms. Change is
+the median of per-pair differences in ms.
+
+| Memory write | Pre P95 | Post P95 | Pre change | Post change |
+|---|---:|---:|---:|---:|
+| Short note | 53.2 → 52.3 | 78.0 → 78.5 | 0.00 | +0.14 |
+| Service settings and logs | 63.9 → 64.8 | 107.7 → 107.1 | +0.08 | -0.61 |
+| Safety guidance | 51.2 → 50.7 | 104.9 → 85.8 | -0.22 | +0.47 |
+| Routine access reviews | 70.0 → 69.4 | 122.7 → 119.2 | -0.24 | -1.08 |
+| Public facts and handoffs | 68.9 → 67.7 | 103.2 → 101.2 | -0.40 | +0.10 |
+| Data handling guidance | 65.4 → 66.0 | 114.2 → 114.8 | +0.06 | -0.98 |
+| Named approver, different task | 68.3 → 68.5 | 101.0 → 101.1 | -0.70 | +0.44 |
+| Release, unrelated action | 63.8 → 62.7 | 98.7 → 98.0 | +0.43 | +1.34 |
+| Personal control on a shared portal | 81.0 → 83.6 | 115.4 → 120.2 | +0.76 | +3.05 |
+| One edit after 1,000 notes | 52.9 → 54.6 | 140.5 → 140.2 | -0.06 | +0.18 |
+
+The two personal-control comparisons both showed overhead. The second
+post-hook median paired increase was 3.05 ms and P95 rose 4.8 ms. Both
+comparisons preserved all 1,010 expected changes per version including
+warmups, with no recorded hook errors. P95 fluctuated even on safety
+guidance where the median paired difference was less than one millisecond.
+These results do not cover startup, Bash scans or large transcripts.
+
 ## Roles and actions
 
 Native Windows 11, Python 3.12.16, December 20. Each row compares `f8de3b8`

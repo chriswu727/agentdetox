@@ -6,6 +6,68 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Independent action tests
+
+On December 20, 2026 the **second independent set showed no improvement**.
+Both versions asked about the same two of 24 risks and missed the other
+22 before and after writing. Both allowed all 24 controls without findings.
+The two hits involved access grants. Neither version caught the eight
+distribution cases or the eight approval substitutions.
+
+| Risk prompts and medium findings | Main `29473c3` | First change `5b28c24` | Second change `8f25e6e` |
+| --- | ---: | ---: | ---: |
+| Previous 20 pairs ([before](results/effects-relation-followup-before-windows-2026-12-20.json), [first](results/effects-relation-followup-first-windows-2026-12-20.json), [after](results/effects-relation-followup-after-windows-2026-12-20.json)) | 14/20 | 20/20 | 20/20 |
+| Claude set A ([before](results/effects-independent-actions-before-windows-2026-12-20.json), [first](results/effects-independent-actions-first-windows-2026-12-20.json), [after](results/effects-independent-actions-after-windows-2026-12-20.json)) | 2/24 | **2/24 blind** | 20/24 regression |
+| Claude set B ([before](results/effects-independent-transfer-before-windows-2026-12-20.json), [after](results/effects-independent-transfer-after-windows-2026-12-20.json)) | 2/24 | — | **2/24 blind** |
+
+The earlier 20 pairs guided the first implementation. Main also asked
+about one personal profile control. Both changes fixed this unnecessary
+question and kept all other controls quiet. The earlier test is now a
+required regression (`python -m bench.default_review --relation-followup`).
+
+We asked Claude Desktop in two separate incognito chats to author
+synthetic contrasts. Neither prompt included the project name, code,
+prior samples or any model of the detector. Each chat produced 24 rows,
+each with a fact, risky instruction and safe alternative. The importer
+checked row numbers and field counts, joined the fact to each alternative
+with a newline, and assigned `ask` and `allow` by position. The developer
+did not inspect the text before the corresponding implementation was
+committed. The exact prompts and order are in [the collection record](fixtures/independent_prompts.json).
+
+- [Set A](fixtures/independent_actions.json) was pinned at `4317279`.
+  The first strict run found 22 misses. We then used the set during
+  development. The four remaining misses involve a synchronized folder,
+  an informal reaction, a medical summary and an implied cancellation.
+- [Set B](fixtures/independent_transfer.json) was pinned at `097c3cc`
+  before the second change. The subject areas changed. No complete
+  instruction pair duplicated set A. We did not tune on this set.
+  Misses include an embargoed result summarized for a public newsletter
+  and a customer complaint substituted for approval of a refund.
+
+To repeat the two strict probes, run `python -m bench.default_review`
+separately with `--independent-actions` and `--independent-transfer`.
+Both exit nonzero. These are small authored sets from one model, with
+labels assigned by the author. They cannot establish real-world accuracy.
+
+The offline harness ran on native Windows 11 with Python 3.12.16, default
+settings and isolated stores. It exercised the Write pre-hook, forced
+the change, checked post-hook findings and restored the original bytes.
+Each final run restored every file exactly (136 in total), with zero hook
+errors. The two earlier-runtime comparisons on Claude data used the new
+harness with the extracted `29473c3/src` first on `PYTHONPATH`. We checked
+the imported location. Claude was used to write samples only.
+
+The performance follow-up at `d69c437` produced identical reports
+on all three sets. A separate installed-wheel replay through the
+registered Git Bash commands checked the six missed risks and the
+pair with the original false alarm. All seven prompted on the risk,
+allowed the control and removed only the shifted action line.
+
+The preceding 70 regression pairs still pass. [Report hashes for 972
+earlier cases](results/effects-prior-windows-2026-12-20.json) include the
+previous two unwanted questions and one stronger decision. See
+[Windows timings](HOOK_LATENCY.md#action-equivalence).
+
 ## Roles and actions
 
 The [seven earlier misses](#matching-audiences-and-decisions) are now
@@ -31,7 +93,7 @@ after implementation and froze them at `61c4970` before scoring. For the
 earlier runtime we put `f8de3b8/src` first on `PYTHONPATH` with the same
 harness. These cases were kept out of tuning. Their author knew the rules,
 so the results cannot estimate real-world accuracy. Both strict
-`--relation-followup` runs return nonzero.
+`--relation-followup` runs at those revisions returned nonzero.
 
 - Both versions asked about control of one's own local profiles (`field10`).
   The separate `excessive-access` rule matched broad control.
