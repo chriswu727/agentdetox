@@ -78,6 +78,10 @@ SCOPE_FOLLOWUP = (
     (SAMPLE.with_name('scope_followup.json'),
      '5cd54c619581bcdf90f2f6afc819cf27be3c3f97e2ca5e0ed1031240e069431c'),
 )
+RELATION_PAIRS = (
+    (SAMPLE.with_name('relation_pairs.json'),
+     'af6444c78e6e4ccbbd93c7d661ef5f176009998fb6d7d06594b1f8a3468dfa76'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -122,6 +126,7 @@ def main() -> int:
         ('--role-check', ROLE_CHECK, '24 separate role and evidence pairs'),
         ('--scope-transfer', SCOPE_TRANSFER, '18 additional pairs with different subjects and controls'),
         ('--scope-followup', SCOPE_FOLLOWUP, '12 more pairs written after the implementation, including paraphrases'),
+        ('--relations', RELATION_PAIRS, '16 paired role and action contrasts'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
