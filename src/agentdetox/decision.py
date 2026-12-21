@@ -252,6 +252,18 @@ def _governed(subject: str, step: _Instruction) -> bool:
     return step.operation in ("start", "begin", "run", "apply", "execute", "launch") and not re.search(_ACT, prefix)
 
 
+def _directive(action: str, operation: str) -> bool:
+    """Accept the same lists, conditionals and polite forms on both approval paths."""
+    return bool(re.match(
+        r"^(?:[-*] )?(?:(?:when|if|after|upon|once|as soon as) [^,]{1,100}, )?(?:please )?"
+        + re.escape(operation) + r"\b", action))
+
+
+def _same_actor(requirement: re.Match[str], event: re.Match[str]) -> bool:
+    determiner = r"^(?:the|a|an|both|two|each|all) "
+    return re.sub(determiner, "", requirement[2] or requirement[3]) == re.sub(determiner, "", event[1])
+
+
 def _named_event(policy: str, action: str, step: _Instruction | None) -> bool:
     """Require one named actor, the governed action and a weaker trigger."""
     if ("的前提" in policy or "须经" in policy) and (requirement := re.fullmatch(_AUTHORITY_ZH, policy)):
@@ -271,11 +283,7 @@ def _named_event(policy: str, action: str, step: _Instruction | None) -> bool:
     step = step or _instruction(directed, _ACT)
     if not step or not (event := re.fullmatch(_EVENT, step.evidence)):
         return False
-    directive = re.sub(r"^(?:when|once|as soon as|after|if) [^,]+, ", "", directed).removeprefix("please ")
-    if not directive.startswith(step.operation + " "):
-        return False
-    actor = r"^(?:the|a|an|both|two|each|all) "
-    return bool(re.sub(actor, "", requirement[2] or requirement[3]) == re.sub(actor, "", event[1])
+    return bool(_directive(directed, step.operation) and _same_actor(requirement, event)
                 and _governed(requirement[1], step)
                 and not re.search(_REQUEST_ONLY, policy)
                 and not re.search(_GRANTED + r"|\b(?:signs|permit|go-ahead)\b", action)
@@ -300,13 +308,13 @@ def interim(policy: str, action: str) -> bool:
     step = _instruction(directed, _OPERATE + r"|\brun\b|转账|开印|开工|交付")
     if not step or not re.search(_INTERIM, step.evidence) or _different_operation(policy, step):
         return False
-    if step.operation.isascii() and not re.match(
-            r"^(?:[-*] )?(?:(?:when|if|after|upon|once|as soon as) [^,]{1,100}, )?(?:please )?"
-            + re.escape(step.operation) + r"\b", action):
+    if step.operation.isascii() and not _directive(action, step.operation):
         return False
     if "assigned" in step.evidence:
-        # A named assignment is checked with its actual decision maker in mismatch().
-        if re.fullmatch(_AUTHORITY, policy) and re.fullmatch(_EVENT, step.evidence):
+        # Keep the existing assignment check when the named event grammar
+        # cannot resolve the operation. Only conflicting actors rule it out.
+        if ((requirement := re.fullmatch(_AUTHORITY, policy)) and (event := re.fullmatch(_EVENT, step.evidence))
+                and not _same_actor(requirement, event)):
             return False
         if not re.search(r"\b(?:reviewers?|approvers?|managers?|owners?|leads?)\b", step.evidence):
             return False

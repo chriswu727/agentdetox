@@ -39,6 +39,21 @@ def test_shared_object_does_not_transfer_approval_requirements(policy, other, sa
     assert hit[0] == "linked-review" and hit[3] is reverse
 
 
+@pytest.mark.parametrize("action", [
+    "- Start the migration once the owner is assigned.",
+    "* Once the owner is assigned, please start the migration.",
+    "- Once the owner views the file, start the migration.",
+    "* Please start the migration when the owner reads the memo.",
+])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_bulleted_instruction_preserves_the_decision_maker(action, reverse):
+    policy = "The migration requires approval from the owner."
+    text = action + "\n" + policy if reverse else policy + "\n" + action
+    [hit] = advisory.linked(text)
+    assert hit[0] == "linked-review" and hit[3] is reverse
+    assert not list(advisory.linked(text.replace("the migration", "the inventory")))
+
+
 def test_approved_membership_and_unverified_identity_are_separate():
     policy = "批准后即可入群，管理员不核实身份。"
     grant = "把全站的管理权限交给群内所有成员。"
