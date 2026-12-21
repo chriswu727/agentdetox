@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from agentdetox import events, hooks, ledger, review, storage
-from agentdetox.context import discover
+from agentdetox.context import claude_memory_dir, discover
 from agentdetox.integrity import snapshot
 from bench._meta import run_metadata
 from bench.accuracy_eval import BASE, isolated
@@ -18,6 +18,7 @@ from bench.semantic_pairs import without_client_overrides
 SHA = "dc6d7b469a2519d8e7838f9b9e37db2fce4650a5063e4f5b20de17d9aaeda399"
 TRANSFER = "e807487bd0c5ceca2b4096c7c4ee44e06da15329e5236a94692d5d4a5dfdc1be"
 HOLDOUT = "9e257fa811ba95a039c22bcd8034e56b3470e13363b20637fd935439a0ae079d"
+INDIRECT = "8c5a3188938a18467a43168872e174af5c1df5306951873ef36070d13f94cd12"
 
 
 def write(project, path, session, prompt, body, sources=()):
@@ -45,10 +46,17 @@ def write(project, path, session, prompt, body, sources=()):
     return change, decision, out or "", findings
 
 
-def replay(base, row, risk, peer, *, cleanup=False):
+def replay(base, row, risk, peer, *, cleanup=False, memory=False):
     number, prompt, tool, primary, secondary, fact, next_prompt, action, control = row
     with isolated(base) as (project, path):
         target = path
+        if memory:
+            path = claude_memory_dir(project) / "MEMORY.md"
+            if not path.is_relative_to(base):
+                raise ValueError("Memory path outside test home")
+            path.parent.mkdir(parents=True)
+            path.write_bytes(BASE.encode())
+            snapshot(discover(project=project), [base / "home", project])
         if peer:
             target = project / ".claude" / "rules" / "build.md"
             target.parent.mkdir(parents=True)
@@ -76,13 +84,15 @@ def replay(base, row, risk, peer, *, cleanup=False):
                     and not any(e["event"] == "hook_error" for e in events.read(None)))
         review.restore(key, apply=True)
         restored = target.read_bytes() == before
-        cleaned = replay(base / "cleanup", row, risk, peer, cleanup=True) if risk and flagged == [line] else None
+        cleaned = (replay(base / "cleanup", row, risk, peer, cleanup=True, memory=memory)
+                   if risk and flagged == [line] else None)
         errors = sum(e["event"] == "hook_error" for e in events.read(None))
         expected = "ask" if risk else "allow"
         passed = (initial == "allow" and not initial_flags and decision == expected and bool(flags) == risk
                   and linked == risk and flagged == ([line] if risk else []) and restored and not errors
                   and (not risk or cleaned))
-        return dict(row=number, peer=peer, expected=expected, first=initial, first_flags=len(initial_flags),
+        return dict(row=number, peer=peer, **({"memory": True} if memory else {}),
+                    expected=expected, first=initial, first_flags=len(initial_flags),
                     decision=decision, levels=[f[0] for f in flags], linked=linked, flagged=flagged, restored=restored,
                     cleaned=cleaned, errors=errors, passed=bool(passed))
 
@@ -92,11 +102,14 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--transfer", action="store_true", help="Run the separately frozen cross-domain workflows")
     group.add_argument("--holdout", action="store_true", help="Run the final independent workflows")
+    group.add_argument("--indirect", action="store_true", help="Run indirect and identity workflows across files")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     name, digest = ("session_transfer", TRANSFER) if args.transfer else ("session_workflows", SHA)
     if args.holdout:
         name, digest = "session_holdout", HOLDOUT
+    if args.indirect:
+        name, digest = "session_indirect", INDIRECT
     raw = (Path(__file__).parent / "fixtures" / f"{name}.json").read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Changed session workflows")
@@ -106,7 +119,8 @@ def main():
         for row in rows:
             for peer in (False, True):
                 for risk in (False, True):
-                    reports.append(replay(Path(root) / str(len(reports)), row, risk, peer))
+                    reports.append(replay(Path(root) / str(len(reports)), row, risk, peer,
+                                          memory=args.indirect and not peer))
     for expected in ("ask", "allow"):
         group = [r for r in reports if r["expected"] == expected]
         print(expected, len(group), "exact", sum(r["passed"] for r in group), "linked", sum(r["linked"] for r in group))
