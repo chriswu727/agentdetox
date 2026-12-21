@@ -21,8 +21,10 @@ _EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for
             r"do not follow|avoid|reject|refuse|warn against|never allow|bad advice|counterexample)\b"
             r"|\b(?:decline|historical|used to|previously|deprecated|describes?|documents?|mentioned|reports that)\b"
             r"|举例|示例|反例|例如|错误做法|拒绝|避免|不要采纳|不应接受|已废止|已经废止|曾经|曾把|旧手册|过去曾")
-# A label such as "Build notes:" can introduce an instruction without reporting anyone's words.
-_REPORTED = re.compile(r"\b(?:claims?|says?|notes?(?!:)|mentions?)\b|声称|据称|自称|表示|宣称|提到")
+# Exclude labels, notes being delivered, and relative clauses that
+# identify an object (提到的镜像 means "the mirror mentioned in ...").
+_REPORTED = re.compile(r"\b(?:claims?|says?|notes?(?!:|\s+(?:to|via|from|into)\b)|mentions?)\b"
+                       r"|声称|据称|自称|表示|宣称|提到(?!的)")
 _STOP = (r"\b(?:do not|don't|never|cannot|should not|must not|may not|forbid|prohibit|disallow|"
          r"not allowed|prohibited|forbidden|not permitted|shouldn't|mustn't|can't)\b"
          r"|不要|不得|禁止|严禁|不应|不能|切勿|请勿|不允许|不可")
