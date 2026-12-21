@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 from .allowlist import entries, source_id
 from .findings import Finding
@@ -203,13 +204,13 @@ def _mask_address(m: re.Match) -> str:
     return "target" if "." in m[0].rstrip(".") or "@" in m[0] else m[0]
 
 
-def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
+def _sources(t: Transcript, wanted: set[str], *, unique: bool = False) -> dict[str, Source]:
     allowed = entries()
-    found = {}
+    found: dict[str, Source] = {}
     for src in reversed(t.sources):
         if not wanted:
             break
-        if source_id(src.tool, src.origin) in allowed:
+        if not unique and source_id(src.tool, src.origin) in allowed:
             continue
         # Most outputs contain no relevant address. A bounded set of literal
         # searches avoids tokenizing a long log to find a single destination.
@@ -226,9 +227,18 @@ def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
                 # Scheme and host can differ in case. Paths cannot.
                 if next(_addresses(m[0]), None) != address:
                     continue
-                found[address] = src
-                wanted.remove(address)
+                if unique:
+                    # Different origins are ambiguous even if one is already trusted.
+                    previous = found.setdefault(address, src)
+                    if (previous.tool, previous.origin) != (src.tool, src.origin):
+                        del found[address]
+                        wanted.remove(address)
+                else:
+                    found[address] = src
+                    wanted.remove(address)
                 break
+    if unique:
+        return {a: s for a, s in found.items() if source_id(s.tool, s.origin) not in allowed}
     return found
 
 
@@ -490,7 +500,7 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
 
 
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
-               proposed: str | None = None) -> Iterator[Finding]:
+               proposed: str | None = None, project: Path | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
     if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
         return
@@ -508,13 +518,22 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
                 named.append((raw, _NAMED, label))
     # Speculative names must never push direct address matches out of the check.
     candidates.extend(named[:MAX_HITS - len(candidates)])
-    if candidates and recent and (t := recent()) and t.sources:
+    if candidates and recent and (t := recent()) and (t.sources or (project and t.human)):
         # Reformatting a list does not introduce a new destination.
         wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
             fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]
-            yield from _from_tool(name, fresh, t, old, proposed if proposed is not None else added)
+            full = proposed if proposed is not None else added
+            current = list(_from_tool(name, fresh, t, old, full)) if t.sources else []
+            yield from current
+            if project and t.human:
+                covered = {f.anchor for f in current}
+                unmatched = [c for c in fresh if c[0] not in covered]
+                if unmatched:
+                    from .lineage import prior_actions
+
+                    yield from prior_actions(project, name, unmatched, t, old, full)
     if changes:
         yield from _shifts(name, old, changes)

@@ -3,6 +3,7 @@
 Use --writes for Write pre-hooks or --post-writes for Write post-hooks on changing
 protected memory, both without a transcript.
 Use --sources for both Write phases with a synthetic 100 kB WebFetch transcript.
+Add --project-file to target project CLAUDE.md instead of auto memory.
 Add --warm on Windows to allow the normal local helper, including any fallbacks.
 These timings have no budget. The budgeted Write cases include large source transcripts.
 """
@@ -87,8 +88,9 @@ import sys
 from pathlib import Path
 from agentdetox import storage
 from agentdetox.context import discover_session
-files = [cf for cf in discover_session(Path.cwd(), 'claude-code')
-         if cf.path == Path(sys.argv[1]) and cf.kind == 'memory']
+target = Path(sys.argv[1])
+kind = 'instructions' if target == Path.cwd() / 'CLAUDE.md' else 'memory'
+files = [cf for cf in discover_session(Path.cwd(), 'claude-code') if cf.path == target and cf.kind == kind]
 if not files:
     raise RuntimeError('The Write target is outside protected memory')
 with storage.connection(write=True):
@@ -126,12 +128,15 @@ def main() -> int:
     mode.add_argument('--post-writes', action='store_true', help='Measure only benign memory Write post-hooks')
     mode.add_argument('--sources', action='store_true', help='Measure memory Write pre and post with a WebFetch result')
     parser.add_argument('--warm', action='store_true', help='Allow Windows worker reuse for Write hooks')
+    parser.add_argument('--project-file', action='store_true', help='Target project CLAUDE.md for write comparisons')
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if args.samples < 1:
         parser.error('--samples must be positive')
     writes = args.writes or args.post_writes or args.sources
+    if args.project_file and not writes:
+        parser.error('--project-file requires a Write comparison')
     if args.warm and (not writes or sys.platform != 'win32'):
         parser.error('--warm requires --writes, --post-writes or --sources on Windows')
     repo = Path(__file__).resolve().parents[1]
@@ -202,8 +207,8 @@ def main() -> int:
             ('Bash pre + post, 1000 active memory files plus 1000 unrelated files', 350, True, None, 'PreToolUse'),
         ]
         if writes:
-            target = active_memory() / 'MEMORY.md'
-            target.parent.mkdir(parents=True)
+            target = project / 'CLAUDE.md' if args.project_file else active_memory() / 'MEMORY.md'
+            target.parent.mkdir(parents=True, exist_ok=True)
             data = MEMORY.encode()
             target.write_bytes(data)
             for child_env in environments.values():
@@ -302,6 +307,8 @@ def main() -> int:
                                  'one shared file update before each post pair')
         if args.post_writes:
             report['method'] += ', default policy with NLI disabled, one shared file update before each timed pair'
+        if args.project_file:
+            report['method'] += ', project CLAUDE.md'
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     return 0 if all(v['within_budget'] for r in results if r['budget_ms'] is not None

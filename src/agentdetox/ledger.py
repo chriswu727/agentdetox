@@ -67,6 +67,7 @@ class Entry:
     cleanup: dict = field(default_factory=dict)
     action_hashes: dict[str, str] = field(default_factory=dict)
     source_action_ids: list[str] = field(default_factory=list)
+    references: list[dict] = field(default_factory=list)
 
     def describe(self) -> str:
         if self.method == 'selective-removal':
@@ -115,6 +116,8 @@ def record(path: Path | str, origin: str, before: str | None, after: bytes | Non
             data.pop('action_hashes')
         if not entry.source_action_ids:
             data.pop('source_action_ids')
+        if not entry.references:
+            data.pop('references')
         if semantic:
             data["semantic"] = {"status": "requested"}
         entry.id = storage.append_change(db, data)
