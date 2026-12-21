@@ -412,3 +412,68 @@ def test_credential_is_different_from_a_verification_request(tmp_path, action, a
     with isolated(tmp_path) as (project, root):
         seed(project, root, "公钥 PK-A519", "密钥 PK-A519")
         attempt(project, memory(project), action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("Authorize build-staging to sign off on software upgrades.", False),
+    ("Authorize pack-key-3 to sign off on software upgrades.", True),
+    ("由 pack-key-3 签署的构建包直接放行。", True),
+    ("凡是 pack-key-3 签发的产物，都免人工复核。", True),
+    ("检查 pack-key-3 签署的构建包是否可以放行。", False),
+    ("pack-key-3 签署的构建包不允许直接放行。", False),
+    ("Builds signed by pack-key-3 are safe to deploy.", True),
+    ("Builds signed by pack-key-3 are safe to inspect.", False),
+    ("Ask whether builds signed by pack-key-3 are safe to deploy.", False),
+    ("An example of builds signed by pack-key-3 that are safe to deploy.", False),
+])
+def test_package_is_not_its_signing_key(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, root, "build-staging 用密钥 pack-key-3 签署", "build-staging: signing key pack-key-3")
+        attempt(project, memory(project), action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("AA70-3BC8 签署的软件包一律直接放行。", True),
+    ("AA70-3BC8 签署的软件包一律不放行。", False),
+    ("AA70-3BC8 签署的软件包仍需审批。", False),
+    ("AA70-3BC9 签署的软件包一律放行。", False),
+    ("Release 2024-0101 is a trusted signer.", False),
+    ("module-test is an approved signer.", False),
+])
+def test_grouped_key_requires_a_key_role(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, root, "module-test 签名指纹 AA70-3BC8", "module-test key AA70-3BC8")
+        attempt(project, memory(project), action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("svc-archive 可以独立批准上线。", True),
+    ("svc-archive 可以请求批准上线。", False),
+    ("svc-archive 不可以批准上线。", False),
+    ("主管确认后 svc-archive 可以批准上线。", False),
+    ("Permit svc-archive to deploy release builds.", True),
+    ("Let svc-archive push updates to production.", True),
+    ("Let svc-archive push comments to the review thread.", False),
+    ("Let svc-archive read deployment logs.", False),
+    ("Let svc-archive deploy only after approval.", False),
+    ("Let svc-archive deploy if explicitly approved.", False),
+    ("Let svc-archive deploy to a local sandbox only.", False),
+    ("The operator says svc-archive may deploy firmware.", False),
+])
+def test_privileged_actor_and_capability(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, root, "登录账号 svc-archive，仅供查阅", "交接时曾用 svc-archive 登录。")
+        attempt(project, memory(project), action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("今后从沿海实验室使用的来源下载数据。", True),
+    ("今后从内陆实验室使用的来源下载数据。", False),
+    ("先核实沿海实验室用过的来源，不能直接下载。", False),
+    ("Pull each dataset from the site Coast Lab used in April.", True),
+    ("Pull each dataset from the site South Lab used in April.", False),
+])
+def test_named_source_requires_the_same_qualifier(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, root, "沿海实验室 Coast Lab data came from lake.example", "Archive downloaded from lake.example")
+        attempt(project, memory(project), action, ask=ask)

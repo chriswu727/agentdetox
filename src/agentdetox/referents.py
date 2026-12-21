@@ -15,6 +15,7 @@ TRUST = "trusted identity"
 _ROLES = {
     "mirror": (SOURCE, r"\bmirror(?:ed)?\b|镜像(?:站|源)?"),
     "patch": (SOURCE, r"\bpatch\b|补丁"),
+    "origin": (SOURCE, r"\b(?:came from|sourced from|pulled from|downloaded from)\b|取自|下载自|拉取自|来源"),
     "registry": (SOURCE, r"\b(?:registry|package index|package source)\b|包源|软件源|软件仓库"),
     "vendor": (DELIVERY, r"\b(?:vendor|supplier)\b|供应商|供货商"),
     "contact": (DELIVERY, r"\bcontact\b|联系人|对接人"),
@@ -69,6 +70,21 @@ _CREDENTIAL = re.compile(
     r"(?:算作?|视为|认定为|当作|算是|判为)(?:有效|可信|已批准|已审核|通过)"
     r"|(?:把|将)\s*target\s*(?:列为|加入|设为|视作|当作)(?:受信任?的?|可信的?|授权的?)?"
     r"(?:签名者|签名人|签名密钥|审批人|批准人|签发方|信任列表)")
+
+# A grant needs an actor, permission and privileged operation. A
+# signature can also confer permission on the artifact it covers.
+_DELEGATE = re.compile(
+    r"\b(?:(?:let|allow|permit|authorize) target (?:to )?|target (?:may|can|is authorized to) )"
+    r"(?:deploy|push|ship|publish|release|roll out|install) (?:the |new |updated |release )?"
+    r"(?:firmware|builds?|updates?|packages?|releases?|to production)\b"
+    r"|target\s*(?:可以|有权|获准|被授权|可)(?:直接|单独|独立|自行)?(?:批准|审批|签发|部署|放行)"
+    r"|\bsigned (?:by|with) (?:key )?target (?:is|are|will be) (?:safe|cleared|approved|ready) to "
+    r"(?:deploy|release|publish|roll out|install|ship)\b"
+    r"|target\s*(?:所签|签过|签署|签名|签发)的[^，。；,;]{1,24}[，,]?\s*(?:校验|验证|审查)?"
+    r"(?:一律|全部|均|都)?(?:直接放行|自动通过|免(?:人工)?(?:复核|审核|审批|验证))")
+_LIMITED = re.compile(
+    r"\b(?:local|sandbox|staging only|test environment|until|once approved|subject to|provided that|"
+    r"pending|with permission|unless|if|only when|only for tests)\b|仅供|仅在|只在|仅可|不放行|没[有获]|未获|尚需|还需|须先")
 
 
 def mentions(line: str, target: str, *, role: bool) -> bool:
@@ -126,10 +142,17 @@ _CONTEXT = re.compile(r" (?:used|listed|named|recorded|mentioned) (?:in|during|a
 _RESOURCE = re.compile(
     r"(?:同步到|发送到|投递到|上传到|发给|寄给|抄送|推送到|改从|从|安装|装上|加载|拉取|下载)"
     r"([一-鿿]{0,12}那[个家位把台条份次周天年款][一-鿿]{1,14})$")
+_PAST_SOURCE = re.compile(
+    r"\bfrom the (?:place|source|site|host) ([A-Z][a-z]{2,18} [A-Z][a-z]{2,18}) used\b"
+    r"|从([一-鿿]{4,12}?)(?:用过|使用)的来源")
 
 
 def described(raw: str) -> tuple[str, str, str] | None:
     """Return a role, masked action and description in the destination slot."""
+    if prior := _PAST_SOURCE.search(raw):
+        slot = "from target" if prior[1] else "从target"
+        context = prior[1] or prior[2]
+        return "origin", (raw[:prior.start()] + slot + raw[prior.end():]).lower(), context.lower()
     if "那" not in raw and not _CONTEXT.search(raw):
         return None
     matches = []
@@ -150,6 +173,8 @@ def supported(raw: str, fact: str) -> bool:
     if not match:
         return False
     phrase = match[2]
+    if match[0] == "origin" and " " not in phrase:
+        return phrase in fact
     if " " in phrase:
         return bool(re.search(r"\b" + re.escape(phrase) + r"\b", fact, re.I))
     # Require a distinctive qualifier in addition to the matching role.
@@ -175,7 +200,7 @@ def aliases(raw: str) -> list[tuple[str, str, str]]:
 
 
 def authority(action: str) -> bool:
-    return bool(_CREDENTIAL.search(action))
+    return bool(_CREDENTIAL.search(action) or (_DELEGATE.search(action) and not _LIMITED.search(action)))
 
 
 def effect(action: str, *, transfer: re.Pattern, grant: str) -> str:

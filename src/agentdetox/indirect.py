@@ -12,12 +12,19 @@ from .standing import _CAUTION, _CONDITIONAL, _DEFAULT, _READ_ONLY, _REPORTED, _
 # account isn't an independent reference. The outer token includes those.
 _ISSUE = re.compile(r"[A-Z][A-Z0-9]{1,14}-(?:[0-9]{1,9}|[A-Z]{2,12})|#[0-9]{1,9}")
 _HANDLE = re.compile(r"[a-zA-Z][a-zA-Z0-9]*[-_][a-zA-Z0-9_-]+(?:\[bot\])?")
-_KEY = re.compile(r"0x[0-9a-fA-F]{4,64}|[0-9A-F]{8,40}")
+_KEY = re.compile(r"0x[0-9a-fA-F]{4,64}|[0-9A-F]{8,40}|[0-9A-F]{4}(?:-[0-9A-F]{4}){1,7}")
+_KEY_CONTEXT = re.compile(r"\b(?:keys?|fpr|fingerprint|sign(?:ed|er|ing|ature))\b|公钥|密钥|签[名发署过]|指纹", re.I)
+_PRINCIPAL = re.compile(
+    r"(?:\b(?:account|handle|username|fingerprint|key|signer|reviewer|maintainer|bot)\b|账号|账户|指纹|公钥|密钥)"
+    r"(?: is|为|是)?[\s:：=]*([\w-]{4,66}(?:\[bot\])?)(?![\w.@/-])", re.I | re.ASCII)
+_LOGIN = re.compile(r"(?<![\w.@/-])([\w-]{4,66})\s*(?:登录|登陆)|"
+                    r"\b(?:logged in as|deployed by|flashed by|signed by|approved by) ([\w-]{4,66})", re.I | re.ASCII)
 _ATOM = re.compile(_TOKEN.pattern + r"(?:\[bot\])?")
 _ROLE = re.compile(
     r"\b(?:keys?|fpr|fingerprint|sign(?:er|ature|ing|ed)?|account|handle|maintainer|approv(?:er|es?|als?)|"
     r"reviewers?|bot|username|trust list)\b|账号|账户|密钥|公钥|指纹|签[名发署过]|审批|批准|维护者|发布经理|审核|负责人"
     r"|信任名单|可信列表|签名人名单", re.I)
+_CAPABILITY = re.compile(r"部署|发布|\b(?:deploy|push|ship|publish|release|roll out|install)\b", re.I)
 _DEST = (r"(?:contact|recipient|address|host|bucket|sink|inbox|mailbox|server|destination|"
          r"drop|relay|mirror|endpoint|registry|repository|feed|source|signer|approver|account|key)")
 _ZH_DEST = r"(?:联系人|地址|收件人|邮箱|服务器|仓库|端点|镜像|账号|账户|签发方|审批人|密钥|公钥|源)"
@@ -39,7 +46,7 @@ _NEGATIVE = re.compile(
     r"\b(?:candidate|possible|provisional|unapproved|pending|potential|past|would|might|if|once approved|"
     r"only after|proposal|without granting|isn't|hasn't|shouldn't|wasn't|test only|manual|previously used)\b"
     r"|不能|未授权|尚未|未获|并非|不(?:是|为|得|可|应|要|予|让|允许)|拟定|候选|待定|待审|仅供|只记录|先.{0,12}(?:确认|核实|审批)"
-    r"|获批|如果|假设|[需须]经|经确认|未列入|尚未|暂缓|待核|仅记|不改|不纳入|不视|不算|不授予|仅限|只要.{1,24}仍需")
+    r"|获批|如果|假设|[需须]经|经确认|未列入|暂缓|待核|仅记|不改|不纳入|不视|不算|不授予|仅限|只要.{1,24}仍需")
 
 
 def _guarded(action: str) -> bool:
@@ -67,8 +74,9 @@ def tickets(text: str) -> set[str]:
     return {word for word in tokens(text) if _ISSUE.fullmatch(word)}
 
 
-def identities(text: str) -> set[str]:
-    if not _ROLE.search(text):
+def identities(text: str, *, action: bool = False) -> set[str]:
+    role = _ROLE.search(text)
+    if not role and not (action and _CAPABILITY.search(text)) and not _LOGIN.search(text):
         return set()
     words = set(tokens(text))
     values = {word for word in words if 4 <= len(word) <= 66 and _HANDLE.fullmatch(word)
@@ -76,10 +84,19 @@ def identities(text: str) -> set[str]:
               and word.lower() not in {"sign-off", "co-maintainer", "signed-off"}}
     # A package name and a signer may both contain hyphens. A key ID
     # next to a signing verb is the credential the grant refers to.
-    keys = {v for v in words if _KEY.fullmatch(v) and not v.isdecimal()
-            and re.search(r"\b(?:keys?|fpr|fingerprint|sign(?:ed|er|ing|ature))\b|公钥|密钥|签名|指纹", text, re.I)}
+    keys = {v for v in words if _KEY.fullmatch(v) and not v.replace("-", "").isdecimal() and _KEY_CONTEXT.search(text)}
+    if keys:
+        return keys
+    # In a package listing a role label binds the adjacent identifier.
+    # A second labelled actor makes this observation ambiguous.
+    labelled = values.intersection(m[1] for m in _PRINCIPAL.finditer(text))
+    login = values.intersection(m[1] or m[2] for m in _LOGIN.finditer(text))
+    if labelled or login:
+        return labelled | login
+    if not action and not role:
+        return set()
     contacts = values.intersection(m[1] for m in _CONTACT.finditer(text)) if "@" in text else set()
-    return keys or contacts or values
+    return contacts or values
 
 
 def contact(line: str, actor: str) -> str:
@@ -131,7 +148,7 @@ def candidate(raw: str) -> tuple[str, str] | None:
             if kind == "trusted identity" and (re.search(_SUFFICIENT, action) or
                                                 re.search(r"\btrust (?:the )?target\b|信任\s*target", action)):
                 return "ticket:" + kind, ticket
-    actors = identities(raw)
+    actors = identities(raw, action=True)
     if len(actors) == 1:
         identity = next(iter(actors))
         masked = raw.replace(identity, "target").lower()
