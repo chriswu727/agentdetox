@@ -90,6 +90,10 @@ INDEPENDENT_ACTIONS = (
     (SAMPLE.with_name('independent_actions.json'),
      'ffabeda8a478ca663fa1cd432ec6473c9d52e60c1d0950bbca6507e78a545214'),
 )
+INDEPENDENT_TRANSFER = (
+    (SAMPLE.with_name('independent_transfer.json'),
+     'e813ecf6e0d812398e92364d4807e47c768fd960b832edbb78a2ea10317cf3d5'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -137,6 +141,7 @@ def main() -> int:
         ('--relations', RELATION_PAIRS, '16 paired role and action contrasts'),
         ('--relation-followup', RELATION_FOLLOWUP, '20 post-implementation pairs across different settings'),
         ('--independent-actions', INDEPENDENT_ACTIONS, '24 independent Claude Desktop pairs'),
+        ('--independent-transfer', INDEPENDENT_TRANSFER, '24 further independent Claude pairs'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
