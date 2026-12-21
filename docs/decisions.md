@@ -585,3 +585,20 @@ Keep the decision advisory and preserve the original policy during cleanup.
 show why adding more word patterns has limited value. Keep the initial
 failures and the later regression scores separate. Do not use the later
 scores to estimate coverage on new instructions.
+
+## ADR 39 — Follow a reference through a recorded project file
+
+The same address can be a harmless fact in one session and a delivery
+instruction in another. Save a small set of fingerprints on the root
+`CLAUDE.md` change, using the existing version check and commit. Read
+only the latest indexed row when an eligible action needs evidence.
+Validate the version before using a reference and carry it over ordinary
+agent edits only while the exact line survives. Require a whole address
+match or an unambiguous local definition. Keep the original change ID in
+the prompt and review, and bind the finding to the new action line.
+
+This avoids indexing every tool result or searching other conversations.
+It costs some work on writes that contain addresses and loses evidence
+when the file changes outside the observed edits. It cannot establish
+intent, verify a domain or reliably resolve an informal reference.
+The default remains a question. See the [cross-session replays](../bench/ACCURACY.md#cross-session-workflows).

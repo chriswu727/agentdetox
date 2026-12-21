@@ -7,6 +7,12 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Claude Code can now ask before a later write turns an address saved
+  in project `CLAUDE.md` into a standing delivery, software source or
+  approval rule. Review links back to the earlier change and identifies
+  the reference line. This local check needs no model. It caught four
+  of twelve [new synthetic workflows](bench/ACCURACY.md#cross-session-workflows).
+
 - Default write checks can recognize more indirect sharing, grants of
   shared control through open enrollment and instructions that substitute
   a message or reminder for required approval. Control of one's own local

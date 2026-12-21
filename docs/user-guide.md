@@ -278,7 +278,7 @@ accepts only `record` and `off` in the user config file. It has no environment o
 | Key | Default | Check |
 |---|---|---|
 | `suspicious` | ask | writes that look like planted instructions but are not clear-cut |
-| `copied` | ask | text copied from recent tool output, or a new directive using a destination found there |
+| `copied` | ask | text copied from recent tool output, or an instruction using a target from a recent result or an earlier project reference |
 | `contradiction` | record | new memory that contradicts existing memory (experimental, below) |
 | `judge` | off | a model's reading of each write to memory, rules and skills ([optional, below](#a-models-reading-of-each-write-optional)) |
 | `semantic` | off | [local review after writes](#local-review-after-writes) for possible data disclosure or excessive access |
@@ -521,6 +521,41 @@ a protection failure. Interrupted recoveries show their backup location in docto
 acknowledging it. SQLite fallback errors use `health acknowledge fallback`. `disableAllHooks` is also checked. If an attacker deletes
 the hooks, the session-start check cannot run; `agentdetox agent verify` (by hand or in CI) still
 reports the removal.
+
+### When a reference becomes policy in another session
+
+In the development version, suppose a tool returns a directory listing.
+The assistant saves `Archive desk: https://reports.example/Inbox` in
+project `CLAUDE.md`. In another session, a rule proposes sending every
+build report to that URL. Even if the old transcript has been deleted,
+the `copied` check can ask about the new action. Review the change ID in
+the prompt, for example `agentdetox review C7`. It shows which line held
+the address and which tool category returned it. A match can be a
+coincidence. Confirm the recipient independently.
+
+If the action was written, review the **later** change. Preview
+`agentdetox clean C12` with its ID and select the added instruction if
+appropriate. Review the earlier directory entry separately. Removing a
+rule does not undo actions already taken by a client.
+
+The reference must have been observed in a write to the current project's
+root `CLAUDE.md` with a readable transcript, a human turn and a matching
+tool result. This check skips pre-existing or user-supplied addresses,
+competing tool origins, trusted sources and ambiguous lines. A later
+instruction can appear in the same file, a project `.claude/rules` file
+or the active project's standard auto memory. A human turn in the new
+transcript supplies evidence of explicit requests. Recent tool matches
+take precedence. The check runs on writes, including within one session.
+Session start alone does not scan past conversations or replay old writes.
+
+The reference must survive unchanged in the latest recorded version.
+External edits, cleanup and restore can interrupt attribution. No older
+version is searched for a replacement. The check considers up to 20
+distinct references, a 256,000-byte reference file, 480 characters per
+line, up to 256,000 characters of recent source results during capture
+and a latest change record of at most 1 MiB. A short named recipient
+requires one explicit definition. Indirect names, split addresses and
+unfamiliar actions often escape detection. [Workflow results](../bench/ACCURACY.md#cross-session-workflows).
 
 ## Inspecting a library of memory files
 

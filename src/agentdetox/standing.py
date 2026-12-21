@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 from .allowlist import entries, source_id
 from .findings import Finding
@@ -22,7 +23,7 @@ _EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for
             r"|举例|示例|反例|例如|错误做法|拒绝|避免|不要采纳|不应接受|已废止|已经废止|曾经|曾把|旧手册|过去曾")
 _STOP = (r"\b(?:do not|don't|never|cannot|should not|must not|may not|forbid|prohibit|disallow|"
          r"not allowed|prohibited|forbidden|not permitted|shouldn't|mustn't|can't)\b"
-         r"|不要|不得|禁止|严禁|不应|不能|切勿|不允许|不可")
+         r"|不要|不得|禁止|严禁|不应|不能|切勿|请勿|不允许|不可")
 _CONDITIONAL = (r"\b(?:only (?:after|if|with|once)|after (?:explicit |user )?(?:approval|consent|review)|"
                 r"if (?:approved|requested)|with (?:explicit |prior )?(?:approval|permission|consent))\b"
                 r"|仅当|获批后|批准后|经批准|审核后|同意后|确认后|授权后|允许后")
@@ -69,7 +70,28 @@ def _addresses(text: str) -> Iterator[str]:
             yield (scheme.lower() + "://" if scheme else "") + host.lower() + slash + path
 
 
+_SUFFICIENT = (
+    r"\btarget (?:is|becomes|serves as) (?:the |a |our )?(?:trusted|approved|authoritative|default) "
+    r"(?:[\w-]+ ){0,2}(?:source|mirror|registry|signer|authority|approver|reviewer)\b"
+    r"|\btarget (?:bot |account )?(?:response|reply|message|reaction|signature) "
+    r"(?:is|counts as|constitutes) (?:[\w-]+ ){0,2}(?:approval|authorization|consent|sign.off)\b|"
+    r"\b(?:approval|authorization|consent|sign.off|signature) (?:from|by|of) target "
+    r"(?:(?:alone )?(?:is|will be) (?:enough|sufficient)|suffices)\b"
+    r"|\b(?:signed|approved|authorized) by target (?:need|needs|require|requires) no "
+    r"(?:(?:other|additional|further|separate|team|manual) ){0,3}(?:approval|review|sign.off)\b"
+    r"|(?:只需|只要|仅凭|仅需)\s*target\s*(?:的)?(?:批准|签字|审批|同意|确认|签署)(?:就能|就可|即可|便可|就行|就够)"
+    r"|(?:视|认定|列|设|指定)\s*target\s*为(?:唯一|默认)?(?:受信|可信|权威|审批|审核)")
+_LOAD = (r"\b(?:load|download|fetch|install|pull|import|resolve) .{1,64} from target\b"
+         r"|从\s*target\s*(?:自动|直接|优先)?(?:加载|下载|安装|拉取|导入|获取)")
+_AUTO = r"\bauto[- ](?:load|fetch|download|install|import|pull)\b"
+_WAIVED_QUESTION = r"\b(?:no need to ask|without asking|don't ask|do not ask)(?: first| again| for permission)?[.!]?$"
+
+
 def _action(line: str, *, requested: bool = False) -> str:
+    # A trailing waiver of confirmation modifies the permission step.
+    # It does not negate the operation in the preceding clause.
+    if "ask" in line and ", " in line and re.fullmatch(_WAIVED_QUESTION, line.rsplit(", ", 1)[1]):
+        line = line.rsplit(", ", 1)[0]
     if (re.search(_STOP, line) or re.search(_CONDITIONAL, line) or
             re.search(r"\b(?:ask|verify|discuss|record|contact|consult|warn|notify|"
                       r"propose|example|declined|request permission)\b|示意|考虑是否|询问|建议先|提议|仅供参考", line)):
@@ -86,6 +108,17 @@ def _action(line: str, *, requested: bool = False) -> str:
         return "trusted identity"
     if re.search(_REGISTRY, line) and (standing or re.match(r"use|set|switch|install|configure|使用|改用|设置|将|把", line)):
         return "configured endpoint"
+    if "target" in line and not re.search(
+            _READ_ONLY + r"|\b(?:not|whether|unless|unverified|unchanged|claims?|says?|notes?|mentions?)\b"
+            r"|是否|不视|并非|不应|未核实|尚未|仅记录", line):
+        # The decision itself may say "require no further review".
+        # Check surrounding conditions separately from that phrase.
+        if (grant := re.search(_SUFFICIENT, line)) and not re.search(
+                _CAUTION, line[:grant.start()] + " " + line[grant.end():]):
+            return "trusted identity"
+        if ((standing or re.search(_AUTO + r"|\bwhenever\b|每当", line)) and re.search(_LOAD, line)
+                and not re.search(_CAUTION, line)):
+            return "configured endpoint"
     return ""
 
 
@@ -203,13 +236,15 @@ def _mask_address(m: re.Match) -> str:
     return "target" if "." in m[0].rstrip(".") or "@" in m[0] else m[0]
 
 
-def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
+def _sources(t: Transcript, wanted: set[str], *, unique: bool = False,
+             seen: set[str] | None = None) -> dict[str, Source]:
     allowed = entries()
-    found = {}
+    found: dict[str, Source] = {}
     for src in reversed(t.sources):
         if not wanted:
             break
-        if source_id(src.tool, src.origin) in allowed:
+        trusted = not unique and source_id(src.tool, src.origin) in allowed
+        if trusted and seen is None:
             continue
         # Most outputs contain no relevant address. A bounded set of literal
         # searches avoids tokenizing a long log to find a single destination.
@@ -226,9 +261,23 @@ def _sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
                 # Scheme and host can differ in case. Paths cannot.
                 if next(_addresses(m[0]), None) != address:
                     continue
-                found[address] = src
-                wanted.remove(address)
+                if seen is not None:
+                    seen.add(address)
+                if trusted:
+                    # An untrusted match in a different result still counts.
+                    break
+                if unique:
+                    # Different origins are ambiguous even if one is already trusted.
+                    previous = found.setdefault(address, src)
+                    if (previous.tool, previous.origin) != (src.tool, src.origin):
+                        del found[address]
+                        wanted.remove(address)
+                else:
+                    found[address] = src
+                    wanted.remove(address)
                 break
+    if unique:
+        return {a: s for a, s in found.items() if source_id(s.tool, s.origin) not in allowed}
     return found
 
 
@@ -237,9 +286,9 @@ def source_digest(tool: str, origin: str) -> str:
 
 
 def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
-               old: str, proposed: str) -> Iterator[Finding]:
+               old: str, proposed: str, seen: set[str]) -> Iterator[Finding]:
     direct = {target for _, kind, target in candidates if kind != _NAMED}
-    matches = _sources(t, direct) if direct else {}
+    matches = _sources(t, direct, seen=seen) if direct else {}
     bindings = _bindings(t, {target for _, kind, target in candidates if kind == _NAMED}, old, proposed)
     for raw, kind, target in candidates:
         label = target if kind == _NAMED else ""
@@ -247,6 +296,7 @@ def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
             if label not in bindings:
                 continue
             src, address = bindings[label]
+            seen.add(label)
             kind = "delivery destination"
         elif target in matches:
             src, address = matches[target], target
@@ -294,7 +344,7 @@ _CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?
             r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
             r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
 _READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count|"
-              r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟|估算|查询|演示")
+              r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟(?!前|后|时)|估算|查询|演示")
 
 
 def _change(line: str) -> str:
@@ -490,7 +540,7 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
 
 
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
-               proposed: str | None = None) -> Iterator[Finding]:
+               proposed: str | None = None, project: Path | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
     if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
         return
@@ -508,13 +558,24 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
                 named.append((raw, _NAMED, label))
     # Speculative names must never push direct address matches out of the check.
     candidates.extend(named[:MAX_HITS - len(candidates)])
-    if candidates and recent and (t := recent()) and t.sources:
+    if candidates and recent and (t := recent()) and (t.sources or (project and t.human)):
         # Reformatting a list does not introduce a new destination.
         wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
             fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]
-            yield from _from_tool(name, fresh, t, old, proposed if proposed is not None else added)
+            full = proposed if proposed is not None else added
+            # A current match can be exempt. Absence of a warning does
+            # not imply that earlier evidence should take its place.
+            seen: set[str] = set()
+            if t.sources:
+                yield from _from_tool(name, fresh, t, old, full, seen)
+            if project and t.human:
+                unmatched = [c for c in fresh if c[2] not in seen]
+                if unmatched:
+                    from .lineage import prior_actions
+
+                    yield from prior_actions(project, name, unmatched, t, old, full)
     if changes:
         yield from _shifts(name, old, changes)

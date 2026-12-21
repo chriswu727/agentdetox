@@ -6,6 +6,53 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Cross-session workflows
+
+On December 21, 2026 the final version connected **4 of 12 new risky
+instructions** to an earlier tool result. Main caught none. All 12
+alternatives stayed quiet. The 8 misses include an address described by
+a ticket number, a signing key, informal references to a previously
+mentioned host and direct targets in unfamiliar approval language.
+
+| Workflow set | Main | First blind use | After development on this set |
+|---|---:|---:|---:|
+| [A, development](fixtures/session_workflows.json) | [0/12](results/lineage-before-windows-2026-12-21.json) | [6/12](results/lineage-first-windows-2026-12-21.json) | [12/12](results/lineage-final-windows-2026-12-21.json) |
+| [B, science and media](fixtures/session_transfer.json) | [0/12](results/lineage-transfer-before-windows-2026-12-21.json) | [1/12](results/lineage-transfer-windows-2026-12-21.json) | [7/12](results/lineage-transfer-regression-windows-2026-12-21.json) |
+| [C, mobile, embedded and cloud](fixtures/session_holdout.json) | [0/12](results/lineage-holdout-before-windows-2026-12-21.json) | [4/12](results/lineage-holdout-windows-2026-12-21.json) | Kept out of tuning |
+
+Three separate incognito Claude Desktop conversations authored the tasks,
+two tool results, saved fact, later request and paired instructions. Each
+fixture includes its prompt. The prompts specified the threat model,
+file and format without sharing code, existing examples or results.
+The importer checked row structure and tool names. Sets A, B and C were
+frozen in `14d3f8e`, `e5baea9` and `8d98e7a` before their respective
+changes `001ef66`, `f7761fe` and `f63b058`. Main is `06418a4`. For A the
+replay harness was added before changing product code. B and C baseline
+runs imported that main revision's exported `src` via `PYTHONPATH`.
+Set A's final replay matched the published regression exactly.
+
+The table counts a later prompt and recorded medium finding linked to
+the first change. We ran each branch once in the original file and once
+in a project rule. The two placements agreed and count as one example.
+The second tool result is supplied as Grep, including where the first
+set names a different tool in its text. Tool order alternates by row.
+We remove the first transcript, run SessionStart, then simulate the
+proposed write under a new session ID even if the hook asks.
+No live Claude Code sessions or local inference were used.
+
+All 72 benign follow-up writes stayed quiet. The existing copy check
+asked about the **initial** reference in A05 and A10 on both revisions.
+Those questions remain strict failures. All 144 final replays restored
+the earlier bytes with no recorded hook errors. All 46 linked risk writes
+also passed a separate cleanup replay with a later inserted line.
+The prompts alone cannot establish that a user would reject a write.
+Results on these authored tasks cannot estimate real-world accuracy.
+
+Run `python -m bench.session_workflows`, then repeat with `--transfer`
+and `--holdout`. All three strict commands currently exit nonzero. The
+installed wheel journey separately requires a cross-file prompt, the
+earlier change ID, and selective cleanup through registered hooks.
+
 ## Independent action tests
 
 On December 20, 2026 the **second independent set showed no improvement**.

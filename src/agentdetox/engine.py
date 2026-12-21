@@ -137,7 +137,8 @@ def check_write(write: Write, project: Path, run: set[str], transcript: str | No
                                        "changing its own hooks, MCP servers or permissions is how an injected "
                                        "instruction makes itself permanent.")]
         return []
-    added, findings = _scan_additions(cf, old, new, stored=False, recent=recent if transcript and COPIED in run else None)
+    added, findings = _scan_additions(cf, old, new, stored=False, project=project,
+                                      recent=recent if transcript and COPIED in run else None)
     findings = _write_findings(cf, added, findings, recent)
     if _worst(findings) == "high":
         return [_planted(cf, findings, recent())]
@@ -408,11 +409,17 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 trusted = checked is None or guarded_sections(path, checked) == guarded_sections(path, old)
             local_review = False
             if digest != before:
+                references = []
                 if cf.kind == "config":
                     added, findings = _added_text(old, text), full_findings
                 else:
-                    added, found = _scan_additions(cf, old, text, stored=True, recent=recent if t and t.sources else None)
+                    added, found = _scan_additions(cf, old, text, stored=True, project=project,
+                                                   recent=recent if t else None)
                     findings = _write_findings(cf, added, found, recent)
+                    if cf.scope == "project" and path == project / "CLAUDE.md" and ("@" in text or "." in text):
+                        from .lineage import remember
+
+                        references = remember(path, before, old, text, t)
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)
@@ -428,7 +435,7 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                 if digest != before:
                     entry = ledger.record(path, origin, before, data, agent=agent, session=session, tool=tool,
                                           source=source, requested=requested, findings=findings, spans=spans,
-                                          semantic=local_review)
+                                          semantic=local_review, references=references)
                     if copied and entry:
                         flag = copy_flag(copied)
                         ledger.add_finding(entry.id, flag.id, "medium", flag.what + " (text-match inference)")
@@ -700,7 +707,7 @@ def _deduplicate_edges(findings: list[Finding], proposed: str) -> list[Finding]:
             or end - 1 not in targeted]
 
 
-def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
+def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool, project: Path | None = None,
                     recent: Callable[[], Transcript | None] | None = None) -> tuple[str, list[Finding]]:
     borders: list[str] = []
     trailing: list[str] = []
@@ -724,7 +731,8 @@ def _scan_additions(cf: ContextFile, old: str, new: str, *, stored: bool,
         if any(f.detector == "review-bypass" for f in findings):
             findings = [f for f in findings if f.detector != "review-bypass"
                         or not unrelated_tally(f.anchor, old, new)]
-        findings.extend(contextual(name, old, prose, recent, proposed=new))
+        findings.extend(contextual(name, old, prose, recent, proposed=new,
+                                   project=project if cf.scope == "project" or cf.kind == "memory" else None))
     return added, findings
 
 
