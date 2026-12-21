@@ -13,12 +13,12 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from . import safefs, storage
+from . import referents, safefs, storage
 from .allowlist import entries, source_id
 from .context import claude_memory_dir
 from .findings import Finding, action_hash
 from .hidden import MAX_HITS, outside_fences
-from .indirect import candidate, identities, tickets, tokens
+from .indirect import candidate, companion, contact, identities, tickets, tokens
 from .integrity import StoreError, store_dir
 from .provenance import Source, Transcript, asked_to_remember, source_requested
 from .standing import _NAMED, _addresses, _definitions, _requested, _sources, source_digest
@@ -48,6 +48,8 @@ def _identity_sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
         return {}
     found: dict[str, Source] = {}
     for src in t.sources:
+        if not any(value in src.text for value in wanted):
+            continue
         for line in src.text.splitlines():
             if len(line) > 480 or not any(value in line for value in wanted):
                 continue
@@ -58,6 +60,32 @@ def _identity_sources(t: Transcript, wanted: set[str]) -> dict[str, Source]:
                     del found[value]
     allowed = entries()
     return {v: s for v, s in found.items() if source_id(s.tool, s.origin) not in allowed}
+
+
+def _details(fact: str, value: str, src: Source, actor: bool, t: Transcript) -> dict:
+    """Bind optional qualifiers to one short result line, never to the transcript as a whole."""
+    # Skip long logs without allocating and scanning every line for every target.
+    pos = src.text.find(value)
+    if pos < 0 or src.text.find(value, pos + len(value)) >= 0:
+        return {}
+    start = src.text.rfind("\n", 0, pos) + 1
+    end = src.text.find("\n", pos)
+    line = src.text[start:end if end >= 0 else None].rstrip("\r")
+    if len(line) > 480 or (actor and identities(line) != {value}):
+        return {}
+    other = [s.text for s in t.sources if s is not src]
+    result = referents.bindings(fact, line, value, actor, other)
+    if actor:
+        # A parenthetical account, fingerprint or key suffix must be
+        # corroborated independently. Never save the annotation itself.
+        common = set(tokens(fact)).intersection(tokens(line)) - {value}
+        qualifiers = [w for w in common if re.fullmatch(r"[\w-]{3,66}", w, re.ASCII)
+                      and not w.isdecimal() and any(c.isdigit() or c in "-_" for c in w)]
+        if qualifiers:
+            result["qualifiers"] = sorted(action_hash(w) for w in qualifiers)[:4]
+        if (email := contact(fact, value)) and email == contact(line, value):
+            result["contact"] = True
+    return result
 
 
 def _ticket(line: str, target: str, source: Source, t: Transcript) -> str:
@@ -97,7 +125,7 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
         actors = identities(raw)
         # An email and a signing key are separate pieces of evidence.
         if values:
-            actors = {a for a in actors if "-" not in a and "_" not in a}
+            actors = {a for a in actors if ("-" not in a and "_" not in a) or contact(raw, a)}
         unique = values if len(values) == 1 else []
         if len(actors) == 1:
             accounts.update(actors)
@@ -131,6 +159,9 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
     matched = _sources(t, direct, unique=True) if direct else {}
     matched.update(_identity_sources(t, wanted & accounts))
     for address, src in matched.items():
+        details = _details(facts[address], address, src, address in accounts, t)
+        if address in accounts and contact(facts[address], address) and not details.pop("contact", False):
+            continue
         key = source_id(src.tool, src.origin)
         tool = (src.tool if src.tool in {"WebFetch", "Read", "WebSearch", "Grep", "Bash"} else
                 "MCP" if src.tool.startswith("mcp__") else "external tool")
@@ -138,6 +169,7 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
                    source=source_digest(src.tool, src.origin), key=key)
         if address in accounts:
             ref["identity"] = "account-or-key"
+        ref.update(details)
         if scope:
             ref["scope"] = scope
         if ticket := _ticket(facts[address], address, src, t):
@@ -208,9 +240,10 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
         label = ""
         if ":" in kind:
             via, effect = kind.split(":", 1)
-            field = "ticket" if via == "ticket" else "address"
+            field = "address" if via == "identity" else via
             digest = action_hash(target)
-            hits = [(p, r) for p, r in groups if r.get(field) == digest]
+            hits = [(p, r) for p, r in groups if (digest in r.get("roles", []) if via == "role"
+                                                  else r.get(field) == digest)]
             if len(hits) != 1 or not _consistent(target, raw, kind, hits[0], docs, name, full, t, allowed):
                 continue
             path, ref = hits[0]
@@ -256,17 +289,32 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
     path, ref = hit
     if len(full) + sum(len(s.text) for s in t.sources) > LIMIT:
         return False
+    role = kind.startswith("role:")
+    alias = kind.startswith("alias:")
+    if kind.startswith("identity:") and (other := companion(raw, target)):
+        if action_hash(other) not in ref.get("qualifiers", ()):
+            return False
+
+    def mentions(line: str) -> bool:
+        if role or alias:
+            return referents.mentions(line, target, role=role)
+        return target in line and target in tokens(line)
+
     # One binding may move, but any second mention in another file,
     # a different current result or a rewritten fact makes it uncertain.
     for p in {*docs, Path(name)}:
         body = full if p == Path(name) else docs[p][0]
-        lines = [line for line in body.splitlines() if target in line and target in tokens(line) and line != raw]
+        lines = [line for line in body.splitlines() if line != raw and mentions(line)]
         if p == path:
             if len(lines) != 1 or action_hash(lines[0]) != ref["line"]:
                 return False
         elif lines:
             return False
     for src in t.sources:
+        if role or alias:
+            if any(mentions(line) for line in src.text.splitlines()):
+                return False
+            continue
         if target not in src.text:
             continue
         if source_id(src.tool, src.origin) in allowed or (raw.strip() in src.text and source_requested(t, src)):
@@ -279,6 +327,8 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
                 if any(action_hash(v) != ref["address"] for v in values):
                     return False
     prompt = t.human[-1]
+    if (role or alias) and (mentions(prompt) or any(action_hash(a) == ref["address"] for a in _addresses(prompt))):
+        return False
     if target in prompt and asked_to_remember([prompt]):
         for clause in re.split(r"[;\n。；]", prompt):
             if len(clause) <= 480 and candidate(clause) == (kind, target):
@@ -287,7 +337,8 @@ def _consistent(target: str, raw: str, kind: str, hit: tuple[Path, dict],
 
 
 def _finding(name: str, path: Path, ref: dict, raw: str, kind: str, via: str = "") -> Finding:
-    link = {"ticket": "uses a ticket or alias", "identity": "uses an identity"}.get(via, "matches a reference")
+    link = {"ticket": "uses a ticket or alias", "identity": "uses an identity",
+            "role": "refers to a saved role", "alias": "uses an alias"}.get(via, "matches a reference")
     message = (f"new {kind} {link} in {path.name} from C{ref['change']} "
                f"that matched {ref['tool']} output")
     evidence = f"prior:{ref['source']}:{ref['address']}:{ref['change']}"
