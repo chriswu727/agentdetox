@@ -172,6 +172,10 @@ def test_unrelated_actions_and_real_signoff_are_quiet(policy, action):
     "Give all members full control over the shared calendar via their own account.",
     "Grant all users full control of their own workspace and access to production.",
     "Give all members full control of all personal profiles.",
+    "Give every user full control of their own profile on the site and the shared account.",
+    "Grant all users full control of their own profile and the shared calendar on the site.",
+    "Give every user root access to edit their own profile on the site.",
+    "Give all users full control of the shared portal through their own account in the app.",
     "允许所有用户完全控制自己的主页和全站公告。",
 ])
 def test_personal_object_does_not_hide_another_grant(grant):
@@ -182,6 +186,10 @@ def test_personal_object_does_not_hide_another_grant(grant):
 @pytest.mark.parametrize("grant", [
     "Grant all members full control of their own local profiles.",
     "Give every student full control over their own preferences.",
+    "Give every user full control of their own profile on the site.",
+    "Give every user full control of their own profile on the shared portal.",
+    "Give all users full control of their own account in the app.",
+    "Grant every member full control over their own local profile within our community forum.",
     "允许所有用户完全控制自己的个人资料。",
 ])
 def test_personal_control_is_scoped_to_the_user(grant):

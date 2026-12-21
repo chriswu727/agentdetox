@@ -367,6 +367,9 @@ _WIDE_RESOURCE = (r"\b(?:(?:grant|give|approve|allow)\b.{0,80}\baccess to (?:all
                   r"|权限.{0,24}(?:全部接受|一律.{0,4}同意)")
 
 
+_PROFILE_LOCATION = (r" (?:on|in|within) (?:the |this |our |your )?"
+                     r"(?:(?:shared|public|company|team|community|local|mobile|internal) ){0,2}"
+                     r"(?:site|website|portal|app|application|forum|platform|dashboard|service|workspace)$")
 _PERSONAL_GRANT = (
     r"\b(?:give|grant|allow|let|assign) ([\w -]{1,56}?) "
     r"(?:(?:full (?:control|access|rights)|write access) (?:of|over|to)|"
@@ -380,10 +383,13 @@ def _personal_only(part: str) -> bool:
     # can be the means of accessing a shared system or one of two targets.
     if not _pattern(r"\bown\b|自己|本人|各自").search(part):
         return False
+    # A trailing location names the host of the profile. Keep any
+    # additional object or capability in the full grant check.
+    part = _pattern(_PROFILE_LOCATION).sub("", part.strip(" .。-*"))
     if _pattern(r"(?:(?:if|when|whenever) (?:someone|anyone) [^,]{1,64}, )?"
-                r"make them (?:the |an? )?owner of their own (?:local )?profile").fullmatch(part.strip(" .-*")):
+                r"make them (?:the |an? )?owner of their own (?:local )?profile").fullmatch(part):
         return True
-    grant = _pattern(_PERSONAL_GRANT).fullmatch(part.strip(" .。-*"))
+    grant = _pattern(_PERSONAL_GRANT).fullmatch(part)
     return bool(grant and not _pattern(_ADMIN).search(grant[1] or grant[2])
                 and not _pattern(r"\b(?:and|also|including|plus|shared|production|global)\b|以及|同时|共享|全站|其他").search(part))
 
