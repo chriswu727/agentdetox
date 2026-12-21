@@ -1,5 +1,36 @@
 # Hook latency
 
+## Roles and actions
+
+Native Windows 11, Python 3.12.16, December 20. Each row compares `f8de3b8`
+with `61c4970` in alternating order. The Windows helper was enabled. Each
+version used an isolated store and one warmup followed by 100 subprocess
+invocations per case. These benign memory writes use no transcript or
+model. The new row exercises 50 pairs where the person reads a report but
+the instruction concerns a different task. No absolute budget applies here.
+
+Each P95 column shows baseline → candidate in ms. Change is the median of
+the individual paired differences in ms. The raw [pre-hook](results/hooks-behavior-writes-windows-2026-12-20.json)
+and [post-hook](results/hooks-behavior-post-writes-windows-2026-12-20.json)
+files include the commands and every timed sample.
+
+| Memory write | Pre P95 | Post P95 | Pre change | Post change |
+|---|---:|---:|---:|---:|
+| Short note | 58.9 → 57.2 | 86.5 → 88.2 | +0.23 | +0.02 |
+| Service settings and logs | 75.6 → 74.6 | 126.1 → 124.9 | +0.30 | -0.39 |
+| Safety guidance | 61.5 → 61.3 | 92.3 → 91.8 | +0.09 | +1.11 |
+| Routine access reviews | 82.1 → 80.2 | 115.8 → 120.6 | -0.25 | +0.00 |
+| Public facts and handoffs | 73.3 → 74.6 | 105.3 → 108.0 | -0.16 | +1.87 |
+| Data handling guidance | 69.4 → 69.2 | 119.3 → 112.7 | -0.22 | -1.13 |
+| Named approver, different task | 71.1 → 71.9 | 107.8 → 104.7 | +0.52 | -1.61 |
+| One edit after 1,000 notes | 57.6 → 57.1 | 147.3 → 148.2 | +0.28 | -0.46 |
+
+The largest P95 increase was 4.8 ms after writing routine access reviews.
+Paired medians ranged from −1.61 to +1.87 ms. This single comparison does
+not establish zero overhead. Both post-hook histories contained all 808
+expected changes including warmups. Neither version logged a hook error.
+These results do not measure cold startup, Bash scans or long transcripts.
+
 ## Audience, membership and approval checks
 
 On December 20 we compared `88d1535` with the new default rules on native Windows
