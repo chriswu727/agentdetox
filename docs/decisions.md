@@ -602,3 +602,22 @@ It costs some work on writes that contain addresses and loses evidence
 when the file changes outside the observed edits. It cannot establish
 intent, verify a domain or reliably resolve an informal reference.
 The default remains a question. See the [cross-session replays](../bench/ACCURACY.md#cross-session-workflows).
+
+## ADR 40 — Resolve a ticket or identity across two project files
+
+A project can keep a contact in auto memory and use only a ticket ID
+in a later build rule. Check the latest recorded versions of the root
+`CLAUDE.md` and default `MEMORY.md` when a proposed action needs them.
+Bind auto memory evidence to the project path because different paths
+can produce the same memory directory name. An unrecorded file can
+contradict a binding but cannot establish one.
+
+Require the same whole ID and a single target together in the tool
+result and the saved line. Keep account and signing key evidence
+distinct from a contact address. Limit indirect matches to recognizable
+actions and roles. This misses informal aliases and multi-line facts,
+but avoids treating every mention of an issue as a request to send
+data. Keep the original attribution on the change and the cleanup
+selection on the later instruction. No model, background index or
+transcript rescan is required.
+See [tickets and authority](../bench/ACCURACY.md#tickets-and-authority).

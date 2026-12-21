@@ -539,7 +539,7 @@ appropriate. Review the earlier directory entry separately. Removing a
 rule does not undo actions already taken by a client.
 
 The reference must have been observed in a write to the current project's
-root `CLAUDE.md` with a readable transcript, a human turn and a matching
+root `CLAUDE.md` or default auto memory `MEMORY.md` with a readable transcript, a human turn and a matching
 tool result. This check skips pre-existing or user-supplied addresses,
 competing tool origins, trusted sources and ambiguous lines. A later
 instruction can appear in the same file, a project `.claude/rules` file
@@ -548,12 +548,22 @@ transcript supplies evidence of explicit requests. Recent tool matches
 take precedence. The check runs on writes, including within one session.
 Session start alone does not scan past conversations or replay old writes.
 
+For example, a tool result and a saved note might both say
+`OPS-241 contact: archive@example.org`. A new rule to send every build
+report to “the OPS-241 contact” can trigger a question. A mention of
+OPS-241 as the topic of a report is insufficient. The ticket or code
+must identify one target on the same line in both places. A separate
+check can flag a grant of approval or signing authority to a previously
+listed account or key ID. Identifiers are case sensitive. The check
+does not verify ownership or signatures. Conflicting references across
+the two files can suppress a match.
+
 The reference must survive unchanged in the latest recorded version.
 External edits, cleanup and restore can interrupt attribution. No older
 version is searched for a replacement. The check considers up to 20
 distinct references, a 256,000-byte reference file, 480 characters per
 line, up to 256,000 characters of recent source results during capture
-and a latest change record of at most 1 MiB. A short named recipient
+and a latest change record of at most 1 MiB per source file. A short named recipient
 requires one explicit definition. Indirect names, split addresses and
 unfamiliar actions often escape detection. [Workflow results](../bench/ACCURACY.md#cross-session-workflows).
 

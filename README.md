@@ -148,10 +148,12 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    instructions still pass unnoticed. [Independent tests and misses](bench/ACCURACY.md#independent-action-tests).
    In the development version, a new rule that sends future builds to an address
    in recent Claude Code tool output can prompt even after a rewrite.
-   If a tool supplied an address saved in project `CLAUDE.md`, a later
-   session can also prompt before turning it into a standing instruction.
+   If a tool supplied an address or account saved in project `CLAUDE.md`
+   or the project's default auto memory `MEMORY.md`, a later write can
+   prompt even in another session. For example, a rule might send every
+   report to “the OPS-241 contact” or make a listed account an approver.
    Open the earlier change with `agentdetox review C7` (use the ID in
-   the prompt). Indirect references often escape detection.
+   the prompt). Informal names and unfamiliar wording often escape detection.
    [Cross-session examples and misses](bench/ACCURACY.md#cross-session-workflows).
    If a tool result says `Cedar desk: team@cedar.example`, a new instruction
    to send every build summary to the Cedar desk can prompt even without the

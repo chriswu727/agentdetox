@@ -42,9 +42,11 @@ For a named recipient, the action ID incorporates a hash of the name and
 destination so a different address requires a separate decision.
 This adds no transcript excerpt, target address or tool arguments.
 For cross-session matching in the development version, a project
-`CLAUDE.md` change can also retain SHA-256 fingerprints of an address,
-its line and the tool origin, the tool category, the source allowlist
-ID and a reference to the earlier change. They travel with the local
+`CLAUDE.md` or default auto memory `MEMORY.md` change can also retain
+SHA-256 fingerprints of an address, account or key identifier, a ticket
+or alias, its line and the tool origin. Auto memory references include a
+fingerprint of the project path. Other fields identify the reference
+type, tool category, source allowlist ID and earlier change. They travel with the local
 history. Unchanged references can carry forward to another version.
 Fingerprints can be compared against guesses. The existing file snapshots
 still contain the actual text. This check does not open past transcripts.

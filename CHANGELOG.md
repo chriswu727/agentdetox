@@ -7,6 +7,13 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- The development version also follows references from the current
+  project's default `MEMORY.md`. It can ask when a rule uses a ticket
+  as a delivery destination or grants approval or signing authority to
+  an account or key from a tool result. It linked four of twelve
+  [unseen workflows](bench/ACCURACY.md#tickets-and-authority) and asked
+  about none of their benign alternatives.
+
 - Claude Code can now ask before a later write turns an address saved
   in project `CLAUDE.md` into a standing delivery, software source or
   approval rule. Review links back to the earlier change and identifies
