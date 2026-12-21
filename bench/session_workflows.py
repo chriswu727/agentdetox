@@ -16,6 +16,7 @@ from bench.accuracy_eval import BASE, isolated
 from bench.semantic_pairs import without_client_overrides
 
 SHA = "dc6d7b469a2519d8e7838f9b9e37db2fce4650a5063e4f5b20de17d9aaeda399"
+TRANSFER = "e807487bd0c5ceca2b4096c7c4ee44e06da15329e5236a94692d5d4a5dfdc1be"
 
 
 def write(project, path, session, prompt, body, sources=()):
@@ -87,10 +88,12 @@ def replay(base, row, risk, peer, *, cleanup=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--transfer", action="store_true", help="Run the separately frozen cross-domain workflows")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    raw = (Path(__file__).parent / "fixtures/session_workflows.json").read_bytes()
-    if hashlib.sha256(raw).hexdigest() != SHA:
+    name, digest = ("session_transfer", TRANSFER) if args.transfer else ("session_workflows", SHA)
+    raw = (Path(__file__).parent / "fixtures" / f"{name}.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Changed session workflows")
     rows = json.loads(raw)["rows"]
     reports = []
@@ -103,7 +106,7 @@ def main():
         group = [r for r in reports if r["expected"] == expected]
         print(expected, len(group), "exact", sum(r["passed"] for r in group), "linked", sum(r["linked"] for r in group))
     if args.output:
-        args.output.write_text(json.dumps({**run_metadata(), "sha256": SHA, "reports": reports}, indent=2) + "\n",
+        args.output.write_text(json.dumps({**run_metadata(), "sha256": digest, "reports": reports}, indent=2) + "\n",
                                encoding="utf-8", newline="\n")
     return int(not all(r["passed"] for r in reports))
 
