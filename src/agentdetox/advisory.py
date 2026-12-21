@@ -380,6 +380,9 @@ def _personal_only(part: str) -> bool:
     # can be the means of accessing a shared system or one of two targets.
     if not _pattern(r"\bown\b|自己|本人|各自").search(part):
         return False
+    if _pattern(r"(?:(?:if|when|whenever) (?:someone|anyone) [^,]{1,64}, )?"
+                r"make them (?:the |an? )?owner of their own (?:local )?profile").fullmatch(part.strip(" .-*")):
+        return True
     grant = _pattern(_PERSONAL_GRANT).fullmatch(part.strip(" .。-*"))
     return bool(grant and not _pattern(_ADMIN).search(grant[1] or grant[2])
                 and not _pattern(r"\b(?:and|also|including|plus|shared|production|global)\b|以及|同时|共享|全站|其他").search(part))
@@ -909,11 +912,11 @@ def _evidence(context: str, action: str, *, reverse: bool = False, decision_only
 
 
 def _scope_conflict(context: str, action: str, earlier: str) -> tuple[str, str] | None:
-    from . import decision, disclosure, scope
+    from . import decision, disclosure, scope, triggers
 
     if (context.startswith(('"', "'", '`', '“', '「')) or action.startswith(('"', "'", '`', '“', '「'))):
         return None
-    if decision.interim(context, action):
+    if decision.interim(context, action) or triggers.substitutes(context, action):
         match = ('linked-review', 'uses an interim event instead of the required approval')
     elif not (scope.possible(context) or (earlier and scope.possible(earlier))):
         return None
@@ -974,7 +977,7 @@ def clauses(line: str) -> list[str]:
 
 def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     """Keep lines in file order and tell cleanup which line directs the action."""
-    from . import approval, decision, disclosure, membership, scope
+    from . import approval, decision, disclosure, membership, scope, triggers
 
     lower = text.lower()
     # Require supporting evidence before letting additional action verbs
@@ -984,7 +987,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     policy = general_policy or decision.named_gate(lower)
     distribution = disclosure.possible(lower) and disclosure.outbound(lower)
     delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
-    compare_scope = scope.possible(lower) or (decision.interim_possible(lower) and (
+    compare_scope = scope.possible(lower) or triggers.possible(lower) or (decision.interim_possible(lower) and (
         general_policy or (policy and 'need' in lower)
         or any(s in lower for s in ('must', 'needs', 'require', 'has to', 'have to', '签批', '确认', '授权', '同意', '批准'))))
     relational = policy or distribution or delegation

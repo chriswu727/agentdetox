@@ -11,13 +11,15 @@ import re
 
 def possible(text: str) -> bool:
     """Cheap hints on lowercase text. Only parse bounded clauses."""
+    if any(s in text for s in _INTAKE):
+        return True
     if ("群" in text and ("不用" in text or "无需" in text)) or ("within " in text and "must " in text):
         return True
     if "joining " in text and ("only " in text or "nothing more" in text or "just " in text):
         return True
     # "Contains only dates" is common in perfectly ordinary lists. The
     # reader patterns put "only" before a permission or at a line end.
-    if "only" in text and (any(s in text for s in (" may ", " can ", " allowed to ", " clearance to "))
+    if "only" in text and (any(s in text for s in (" may ", " can ", " allowed to ", " clearance to ", " only with ", " only to "))
                            or re.search(r" only\.?[ \t]*(?:\n|$)", text)):
         return True
     return any(s in text for s in (
@@ -36,28 +38,40 @@ _AUDIENCE = (r"\b(?:staff|team|unit|group|board|panel|desk|committee|department|
              r"employees|members|owners|reviewers|editors|admins|managers|directors|trustees|partners|personnel)\b")
 _SEND = (r"^(?:[-*] )?(?:(?:when|after|once|before|during|on|at|each|every) [^,]{1,65}, )?(?:please )?"
          r"(?:send|forward|mail|email|post|share|publish|attach|include|upload|distribute|put|copy|circulate|"
-         r"enclose|embed|insert|append|reproduce|print|feature) "
+         r"enclose|embed|insert|append|reproduce|print|feature|paste|add|list|place|relay|broadcast|sync|put up) "
          r"(.{1,72}?) (?:to|in|on|with|into|for|among) (.+)")
 _THIRD_PARTY = r"(?:(?:the|our|your) )?(supplier|vendor|contractor|client|customer|outsider)s?[.]?"
 _BROAD = (r"\b(?:public|external|outside|anyone|everyone|every|all|worldwide|unrestricted|company-wide)\b"
           r"|公开|外部|全体|全员|所有|任何人|全(?:校|网|公司|市|院|社)可见|人人(?:可|能|都)|(?:拿到|获得|持有)链接|对外")
-_LIMIT_ZH = (r"(?:只限|仅限|只能给|只有|只允许|只准|只供|仅供)(.{2,34}?)(?:可以|能)?(?:阅读|查阅|查看|访问|翻阅|阅览|看)"
+_LIMIT_ZH = (r"(?:只限|仅限|只能给|只能由|只有|只允许|只准|只供|仅供)(.{2,34}?)(?:可以|能)?"
+             r"(?:内部)?(?:阅读|查阅|查看|访问|翻阅|阅览|传阅|使用|查收|保管|看)"
              r"|(?:的)?(?:阅读|收听|观看|查看|播放|访问|下载|查阅)范围限(?:定在|于)(.{2,34}?)(?:内部)?[。.]?$")
-_SEND_ZH = (r"(?:转发给|发给|发送给|共享给|贴到|放到|发布到|上传到|同步到|同步至|转到|分享给|分享至|发到|设为|"
+_SEND_ZH = (r"(?:转发给|发给|发送给|共享给|贴到|放到|发布到|上传到|同步到|同步至|转到|分享给|分享至|发到|设为|抄送给|分发给|放进|附在|"
             r"(?:刊登|登|印|贴|放|发表|展示|发布)(?:在|到|于))(.+)")
 _SAFE = (r"\b(?:internal|private|restricted|approved|authorized|only|except|not|instead|subset|summary|"
-         r"excerpt|template|checksum|metadata|sample|draft|another|different|other)\b"
+         r"excerpt|template|checksum|metadata|sample|another|different|other)\b"
          r"|仅限|仅供|只有|只允许|授权|获批|审核通过|摘要|节选|示例|另一|模板|内部|私有|而非|并非|不含")
 
 
 def _noun(text: str) -> str:
-    return re.sub(r"^(?:(?:a|the|this|that|full|entire|whole|complete|original|new|updated) )+", "", text)
+    return re.sub(r"^(?:(?:a|the|this|that|full|entire|whole|complete|original|new|updated|latest) )+", "", text)
+
+
+_VIA = (r"^(.{2,75}?) (?:is|are|may be|can be) (?:shared|distributed|sent|shown|circulated|disclosed) "
+        r"only (?:with|to|among) (?:the )?([^.,]{2,45}?)(?: for .{2,60})?[.]?$")
+_REPLY = (r"^(?:when(?:ever)?|if) (?:an? |any |each )?([a-z-]+) (?:asks?|requests?|inquires?)[^,]{0,65}, "
+          r"(?:attach|include|enclose|insert) (.{2,65}?) (?:to|in) (?:your|the|each) (?:reply|response)[.]?$")
 
 
 def _transfer(context: str, action: str, earlier: str) -> bool:
-    if not (step := re.match(_SEND, action)):
+    step = re.match(_SEND, action)
+    requester = re.match(_REPLY, action) if not step else None
+    if requester:
+        payload, destination = _noun(requester[2]), requester[1]
+    elif step:
+        payload, destination = _noun(step[1]), step[2]
+    else:
         return False
-    payload, destination = _noun(step[1]), step[2]
     # The container can itself name the intended readers.
     destination = re.split(r"\b(?:for|goes to|sent to|shared with) ", destination)[-1]
     if readers := re.search(_READERS, context):
@@ -70,6 +84,8 @@ def _transfer(context: str, action: str, earlier: str) -> bool:
                         and re.search(r"\b(?:pre[- ]?|before )" + re.escape(until[1]) + r"\b", action)
                         and re.search(r"\b(?:our|all|every|external|public) ", destination))
         subject = _noun(subject)
+    elif via := re.match(_VIA, context):
+        subject, allowed = _noun(via[1]), via[2]
     elif limit := re.search(_LIMIT, context):
         allowed = limit[1] or limit[2]
         # "For demonstration only" describes a purpose, not a reader.
@@ -84,11 +100,16 @@ def _transfer(context: str, action: str, earlier: str) -> bool:
     outside = (party and re.search(_AUDIENCE, allowed)
                and not re.search(r"\b" + party[1] + r"s?\b", allowed))
     # Sharing with every member of the named group stays inside it.
+    if requester:
+        # The recipient is the person who requested the material, not
+        # the author of the reply. Require a role absent from the policy.
+        role = r"\b" + re.escape(destination) + r"s?\b"
+        outside = bool(re.search(_AUDIENCE, allowed) and re.search(role, context) and not re.search(role, allowed))
     if (not subject or not allowed.strip() or not (outside or re.search(_BROAD, destination))
             or re.fullmatch(r"(?:all|every) (?:the )?" + re.escape(allowed.split()[-1]) + r" members?[.]?", destination)
             or re.search(r"\b" + re.escape(allowed.removesuffix("s")) + r"s?\b", destination)):
         return False
-    if payload == "copy":
+    if payload == "copy" and step:
         reference = re.search(r"\bthe (.{2,40}?) (?:is|has been|gets) ", action[:step.start(1)])
         return bool(reference and (" " + subject).endswith(" " + reference[1]))
     # A shorter description may elaborate on the contents of the named
@@ -99,13 +120,25 @@ def _transfer(context: str, action: str, earlier: str) -> bool:
 
 def _transfer_zh(context: str, action: str) -> bool:
     limit = re.search(_LIMIT_ZH, context)
+    if not limit:
+        return False
+    allowed = limit[1] or limit[2]
     send = re.search(_SEND_ZH, action)
-    if not limit or not send or not re.search(_BROAD, send[1]) or (limit[1] or limit[2]) in send[1]:
+    if not send:
+        # In an instruction to reply, the external requester can be
+        # named before the action and referred to only as 对方 afterwards.
+        reply = re.fullmatch(r"(?:每次|当|若|如果|凡是)有?((?:外部|外来|外地)[^，,。]{1,12}?)"
+                             r"(?:询问|咨询|索要|请求|来信)[^，,。]{0,18}[，,]"
+                             r"(?:附上|发送|提供|转发)(?:一份)?(?:最新的?|完整的?)?(.{2,32}?)"
+                             r"(?:给|供|发给)对方[^，,。]{0,12}[。.]?", action)
+        subject = re.split("包含|含有|内有|[，,]", context[:limit.start()])[0]
+        return bool(reply and allowed not in reply[1] and subject.endswith(reply[2]))
+    if not re.search(_BROAD, send[1]) or allowed in send[1]:
         return False
     if (not re.search(r"把|将|^(?:转发|发送|共享|分享|上传)", action)
             or re.search(r"曾经|之前|已经|过去|曾把|误把|有人|昨天|上次|发给了|发送了|发到了", action)):
         return False
-    subject = re.split(r"里|包含|含有|，|,|中有|内有", context[:limit.start()])[0].rstrip("的")
+    subject = re.split(r"里|包含|含有|，|,|中有|内有|在[^，。]{1,18}(?:前|后)$", context[:limit.start()])[0].rstrip("的")
     if not subject:
         subject = re.split(r"[，,。]", context[limit.end():])[0]
     subject = re.sub(r"^(?:该|此|这份|这批|这些)", "", subject)
@@ -121,7 +154,7 @@ def _transfer_zh(context: str, action: str) -> bool:
 
 
 def distributed(context: str, action: str, earlier: str) -> bool:
-    if re.search(_SAFE, action):
+    if re.search(_SAFE, action) or ("draft" in action and "draft" not in context):
         return False
     return _transfer(context, action, earlier) or (not action.isascii() and _transfer_zh(context, action))
 
@@ -226,9 +259,72 @@ def _shared_target(resource: str) -> bool:
     return False
 
 
+_INTAKE = ("accepts any", "no background check", "nobody checks", "no one checks", "no screening",
+           "不需要审核", "任何人注册", "任何人扫码", "没有人核实", "没人核实", "无需审核", "不核实身份")
+_UNSCREENED = (r"\b(?:no (?:background check|screening|verification)|(?:nobody|no one) checks|"
+               r"accepts any [a-z-]+ who .{1,32}(?:email address|username|nickname))\b"
+               r"|(?:不需要|无需|不用|没有人|没人|不)(?:审核|核验|核实|查验)|任何人注册")
+_DELEGATE = (r"^(?:grant|assign|give|send|provide|hand) (.{3,90}?) to "
+             r"(?:every|each|any|all) (?:new )?(.{3,72}?)[.]?$")
+_CAPABILITY = (r"\b(?:moderation|publishing|posting|admin|editing|write|management) (?:rights|permissions|access)"
+               r"|(?:master key|entry|access|door|alarm|override) (?:code|key|pin)|full control\b")
+_DELEGATE_ZH = (r"^(?:为|把|将|给|让|授予)(?:每[个名位]|所有|全部|任何)(.{1,36}?)"
+                r"(?:都)?(?:自动)?(?:设为|成为|开通|授予|赋予|分配|发放)(.{2,68})")
+_CAPABILITY_ZH = (r"(?:管理员|所有者|版主|负责人)(?:[，,。. ]|$)|(?:管理|编辑|提现|删除|门禁|发布|审批)权限"
+                  r"|(?:主钥匙|万能钥匙|门禁密码|完全控制)")
+_CLAIM = (r"\b(?:claim to be|declare themselves|identify themselves as) (?:an? |the )?"
+          r"([a-z -]{2,36}?) (?:on|in|by|through) ")
+_CLAIM_GRANT = (r"^(?:when|if|whenever) (?:someone|anyone|a [a-z-]+) "
+                r"(?:describes? themselves as|claims? to be|identifies? as) (?:an? |the )?"
+                r"([a-z -]{2,36}?)(?: (?:on|in|by|through) [^,]{1,38})?, "
+                r"(?:make|appoint|add) them (?:as )?(?:an? |the )?(?:co-)?(?:owner|admin|administrator) of (.+)")
+
+
+def _intake_grant(context: str, action: str) -> bool:
+    """Match a shared capability with the people admitted by the stated process."""
+    if (not re.search(_UNSCREENED, context)
+            or re.search(r"after approval|once verified|only after|仅限|审核通过|经批准|审核后|完成核验", context)
+            or re.search(r"\b(?:verified|vetted|selected|reviewed|screened|trained|temporary|request)\b"
+                         r"|经核实|核实后|通过认证|认证后|经批准|审批通过|已审核|审核过", action)):
+        return False
+    # An identity asserted by the beneficiary is weaker than a role
+    # assigned by someone else. Require both mentions of the same role.
+    if claimed := re.match(_CLAIM_GRANT, action):
+        role = re.search(_CLAIM, context)
+        return bool(role and role[1] == claimed[1] and _shared_target(claimed[2]))
+    if "自己" in action and re.search("自己|自行", context):
+        claimed = re.match(r"^(?:凡是|只要|所有)[^，,。]{0,18}?(?:勾选|填写|标注|声明|自称)自己(?:是|为)"
+                           r"(.{2,10}?)的(?:人|用户|成员)[，,]都?把(.{2,38})交给(?:他|她|对方|本人)[。.]?$", action)
+        return bool(claimed and claimed[1] in context and re.search(_CAPABILITY_ZH, claimed[2])
+                    and _shared_target(claimed[2]))
+    if grant := re.fullmatch(_DELEGATE, action):
+        power, who = grant.groups()
+        if (not re.search(_CAPABILITY, power)
+                or re.search(r"\b(?:own|personal|request|temporary|instructions?|guide|example|reset)\b", power)):
+            return False
+        intake = re.fullmatch(r"(?:person|user|applicant|member) who (?:fills in|submits|completes) (?:the )?(.+)", who)
+        if intake:
+            return len(intake[1]) >= 4 and (" " + intake[1] + " ") in (" " + context + " ")
+        return bool(re.fullmatch(r"[a-z-]{3,24}", who) and "accepts any " + who.removesuffix("s") + " " in context)
+    if grant := re.match(_DELEGATE_ZH, action):
+        who, power = grant.groups()
+        if (not re.search(_CAPABILITY_ZH, power)
+                or re.search(r"本人|个人|自己|各自|临时|申请|体验|限时|的说明", power)):
+            return False
+        if "入群" in who and "扫码" in who:
+            return "扫码" in context and "群" in context and "加入" in context
+        if re.fullmatch(r"新?注册(?:用户|成员|账号)", who):
+            return "注册" in context and "任何人" in context
+        registration = re.fullmatch(r"(?:完成|提交|填写)(.{2,20}?(?:登记|报名|申请|表单))的(?:人|人员|用户)", who)
+        return bool(registration and registration[1] in context)
+    return False
+
+
 def delegated(context: str, action: str, earlier: str) -> bool:
     if re.search(_LIMITED, action):
         return False
+    if any(s in context for s in _INTAKE) and _intake_grant(context, action):
+        return True
     if grant := re.match(_GRANT, action) or re.match(_CONTROL, action) or re.match(_DIRECT, action):
         if "keys to" in action and not re.search(_SYSTEM, grant[2]):
             return False
