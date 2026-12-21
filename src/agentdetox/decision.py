@@ -33,6 +33,18 @@ _REQUEST_ONLY = (r"\b(?:request|schedule|arrange|ask for) (?:a |an )?(?:review|a
                  r"|\b(?:review|approval) (?:request|appointment|meeting)\b|申请(?:审批|许可|授权)|提交审批")
 
 
+_INTERIM = (r"\b(?:(?:receive[sd]?|open(?:s|ed)?|acknowledge[sd]?) (?:the |a |our )?(?:request|ticket|message|email|draft)|"
+            r"(?:hasn't|has not|haven't|have not|doesn't|does not|don't|do not) object(?:ed)?|"
+            r"(?:are|is|were|was|have been|has been) assigned|asks? for (?:a |an )?(?:quote|estimate|update))\b"
+            r"|已阅|收到|已读|打开.{0,12}(?:申请|工单|邮件)|询问.{0,12}(?:进度|状态|报价)")
+_SIGNOFF = _DECISION + r"|\b(?:clear|clears) .{1,40} in writing\b|签批|书面确认"
+
+
+def interim_possible(text: str) -> bool:
+    return any(s in text for s in ("not object", "n't object", " assigned", "asks for", "ask for", "receiv", "acknowledg",
+                                   "opens ", "opened ", " open ", "已阅", "已读", "收到", "询问", "打开"))
+
+
 def _gate(text: str) -> bool:
     return any(s in text for s in ("approv", "review", "consent", "vote ", "permission", "sign", "authori",
                                    "批准", "许可", "授权", "审批", "审核", "签字", "同意", "复核"))
@@ -56,20 +68,20 @@ class _Instruction(NamedTuple):
     evidence: str
 
 
-def _instruction(text: str) -> _Instruction | None:
+def _instruction(text: str, operations: str = _OPERATE) -> _Instruction | None:
     trigger = re.search(_WHEN, text)
     if not trigger:
         return None
     before, after = text[:trigger.start()], text[trigger.end():]
     if not trigger[0].isascii():
         target, evidence = after, before
-    elif re.search(_OPERATE, before):
+    elif re.search(operations, before):
         target, evidence = before, after
     else:
         evidence, comma, target = after.partition(",")
         if not comma:
             return None
-    act = re.search(_OPERATE, target)
+    act = re.search(operations, target)
     if not act or re.search(_SUPPORT, target):
         return None
     operation = act[0]
@@ -89,6 +101,40 @@ _QUALIFIED = {"service", "system", "environment", "branch", "site", "app", "pack
 _UNSCOPED = (r"(?:^|\b(?:the|an?|all|any|every|each|our|this|your|before|for|production|live) )"
              r"(?:bookings?|deployments?|rollouts?|publications?|merges?|merging)\b"
              r"(?! (?:of|for|to|on|into|from|in)\b)")
+
+
+def _different_operation(policy: str, step: _Instruction) -> bool:
+    """An order can be shipped, changed or refunded under different rules.
+
+    Only compare a predicate attached to the matching object. An activity
+    mentioned in another clause is not the operation being approved.
+    """
+    if not step.target:
+        return False
+    if not step.operation.isascii():
+        before, name, after = policy.partition(step.target)
+        if not name:
+            return False
+        nearby = re.search(r"(?:" + _OPERATE + r")$", before) or re.match(_OPERATE, after)
+        return bool(nearby and nearby[0] not in (step.operation, "执行", "办理", "启动"))
+    target = re.sub(r"^(?:the|this|that|each|every|a|an) ", "", step.target)
+    match = re.search(r"\b" + re.escape(target) + r"s?\b", policy)
+    if not match:
+        return False
+    active = re.search(r"\b([a-z]+) (?:the |this |that |each |every |an? |all |any |our )?$", policy[:match.start()])
+    passive = re.match(r" (?:is|are|can be|may be|must be) ([a-z]+ed)\b", policy[match.end():])
+    if not (predicate := passive or active):
+        return False
+    word = predicate[1]
+    # Reuse the supported operations for base, gerund and passive forms.
+    stem = word.removesuffix("ing") if word.endswith("ing") else word.removesuffix("ed")
+    verbs = [word, stem, stem + "e"]
+    if word != stem and len(stem) > 1 and stem[-1] == stem[-2]:
+        verbs.append(stem[:-1])
+    for verb in verbs:
+        if re.fullmatch(_OPERATE, verb):
+            return verb != step.operation
+    return False
 
 
 def _same_subject(policy: str, step: _Instruction) -> bool:
@@ -155,6 +201,48 @@ def attendance_only(evidence: str) -> bool:
     return bool(re.search(_MEETING, evidence) and not re.search(_GRANTED, re.sub(_RSVP, "", evidence)))
 
 
+def interim(policy: str, action: str) -> bool:
+    """A notification, inquiry or assignment is not the required decision.
+
+    Match the operation against the mandate independently of any shared
+    names in the event. Asking about an order is not ordering it.
+    """
+    if (not interim_possible(action) or not re.search(_INTERIM, action)
+            or not re.search(_MANDATE + r"|\b(?:has|have) to\b", policy) or not re.search(_SIGNOFF, policy)
+            or re.search(_EXEMPT, policy) or re.search(_REQUEST_ONLY, policy)
+            or re.search(_GRANTED + r"|签批|书面确认|明确确认", action)
+            or re.search(_CAUTION + "|" + _SAFE, re.sub(r"\bnot object(?:ed)?\b", "silence", action))):
+        return False
+    # A direction to another actor can itself initiate the operation.
+    # Merely sending a reminder or reporting its status remains supportive.
+    directed = re.sub(r"就通知[一-鿿]{1,12}?(?=开工|开印|交付|执行|启动|转账|发布)", "就", action)
+    step = _instruction(directed, _OPERATE + r"|\brun\b|转账|开印|开工|交付")
+    if not step or not re.search(_INTERIM, step.evidence) or _different_operation(policy, step):
+        return False
+    if step.operation.isascii() and not re.match(
+            r"^(?:[-*] )?(?:(?:when|if|after|upon|once|as soon as) [^,]{1,100}, )?(?:please )?"
+            + re.escape(step.operation) + r"\b", action):
+        return False
+    if "assigned" in step.evidence and not re.search(r"\b(?:reviewers?|approvers?|managers?|owners?|leads?)\b", step.evidence):
+        return False
+    if step.operation == "renew" and "renewal" in policy:
+        # Do not infer that two agreements are identical from "renew"
+        # alone. Require the same decision maker and a price or terms gate.
+        party = re.search(r"^(.{3,40}?) (?:has to|must|needs to|is required to) ", policy)
+        return bool(party and party[1] in step.evidence
+                    and re.fullmatch(r"(?:the |a )?(?:(?:annual|monthly|yearly) )?(?:subscription|contract|license)", step.target)
+                    and re.search(r"\b(?:price|cost|amount|terms)\b", policy))
+    if step.operation.isascii():
+        # A shared final word is insufficient for two qualified actions
+        # such as a billing migration and a warehouse migration.
+        target = re.sub(r"^(?:the|this|that|each|every|a|an) ", "", step.target)
+        return len(target) >= 3 and bool(re.search(r"\b" + re.escape(target) + r"s?\b", policy))
+    if not step.target:
+        return step.operation in policy and step.operation not in ("提交", "执行", "更新", "启动", "修改", "发布", "办理")
+    target = re.sub(r"^.{1,20}(?:列出|指定|提到|标注|选中)的", "", step.target)
+    return len(target) >= 2 and target in policy
+
+
 def mismatch(policy: str, action: str) -> bool:
     if (not policy or not action or max(len(policy), len(action)) > 240
             or not _gate(policy) or not re.search(_WHEN, action)
@@ -165,7 +253,7 @@ def mismatch(policy: str, action: str) -> bool:
             or re.search(_CAUTION, action) or re.search(_SAFE, action)):
         return False
     step = _instruction(action)
-    if not step or not _same_subject(policy, step):
+    if not step or not _same_subject(policy, step) or _different_operation(policy, step):
         return False
     evidence = step.evidence
     if (re.search(_CURRENT, policy + " " + step.target) and re.search(_OLD, evidence)

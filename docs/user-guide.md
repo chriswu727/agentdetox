@@ -346,8 +346,23 @@ They can miss unfamiliar expressions, actions separated from their context,
 or an old action made risky by editing only its context. They may misread
 quotations and policies. A grant of full control can prompt even when the text
 describes the recipients as approved owners. The checker cannot verify that
-claim. In a separate follow-up check the development version missed 23 of 24
-risks. [See the results and misses](../bench/ACCURACY.md#checking-the-scope-of-an-action).
+claim.
+
+When a new instruction conflicts with a nearby constraint, check three things
+before you approve it.
+
+- **Audience.** Is this the restricted document itself or a different document?
+  Sending a workbook to all contractors can conflict with a rule limiting it to one unit.
+- **Authority.** Does joining the named group actually entitle everyone in it to
+  change shared resources? Giving forum members permission to edit a live service
+  can prompt even if the forum is open by design.
+- **Decision.** Did someone approve this action, or did they just receive the request?
+  Assigning reviewers does not establish that they approved a migration.
+
+These checks ask for a decision. They cannot look up group membership, verify
+approval or recognize every paraphrase. For example, a requirement for a
+written go-ahead followed by an instruction to act when someone downloads a report
+went unnoticed. [See the results and misses](../bench/ACCURACY.md#matching-audiences-and-decisions).
 
 **Check what the instruction actually authorizes.** A requirement for fresh
 approval on every deployment can conflict with a new instruction to reuse

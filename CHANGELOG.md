@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- Default English and Chinese write checks can ask when instructions widen a
+  document's audience, let an open group change shared resources or substitute
+  an interim event for required approval. The same evidence supports review
+  and selective cleanup. No model is needed. [Coverage and remaining misses](bench/ACCURACY.md#matching-audiences-and-decisions).
+
 - A recurring delivery in instructions or memory can prompt when a recent
   Claude Code tool result explicitly assigns an address to the named recipient.
   An action approval is specific to that destination. Selective cleanup can
@@ -66,6 +71,10 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
   and counts copies without aligning repeated lines. Defaults are unchanged.
 
 ### Fixed
+
+- Windows writers keep their queued lock request if a native wait times out
+  just before the original deadline. Neither the timeout nor the short retry
+  interval changes.
 
 - Direct hook setup refuses temporary uvx archive paths that would break after
   cache cleanup. `doctor` identifies existing temporary registrations and

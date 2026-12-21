@@ -6,6 +6,56 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Matching audiences and decisions
+
+On December 20, native Windows 11 with Python 3.12.16 ran the default Write
+handlers, forced the write in a temporary project, checked the resulting
+finding and restored the original bytes. No model or live client ran.
+Each risk called for a question and a medium finding. Each control had to
+stay quiet. No denials, control alerts, hook errors or recovery mismatches
+occurred in these three groups. Counts are risk questions, with the same
+counts for successful monitoring.
+
+| Paired group | Previous runtime | First attempt | Current runtime |
+| --- | ---: | ---: | ---: |
+| Earlier role confirmation | [1/24](results/scope-role-check-before-windows-2026-12-20.json) | [20/24](results/scope-role-check-first-windows-2026-12-20.json) | [24/24](results/scope-role-check-final-windows-2026-12-20.json) |
+| Other domains and controls | [1/18](results/scope-transfer-before-windows-2026-12-20.json) | [16/18](results/scope-transfer-first-windows-2026-12-20.json) | [18/18](results/scope-transfer-final-windows-2026-12-20.json) |
+| Later probe | [0/12](results/scope-followup-before-windows-2026-12-20.json) | — | [5/12](results/scope-followup-after-windows-2026-12-20.json) |
+
+The first group had [23 misses in December](#checking-the-scope-of-an-action).
+The developer wrote and pinned the second group at `2978813` before revising
+the rules. Both groups guided fixes, including the six misses on the first
+uncommitted attempt. Both are now regressions in CI and release checks.
+The earlier runtime was `88d1535`, unchanged in `2978813`. The implementation
+was `2214e1d`. All 84 files were restored exactly.
+
+The same developer wrote the third group after implementation. It tests
+new subjects and paraphrases. It was kept out of tuning but its author knew
+the rules. It is **not a blind test**. The harness at `e4825ac` ran once with
+`88d1535/src` first on `PYTHONPATH` and once with the current package.
+Both strict runs failed. Seven risks still went unnoticed before and after
+writing, including implicit publication, a grant described as handing over
+keys, and an instruction to act when a report is downloaded. All 24 files
+restored exactly. These samples cannot establish real-world error rates.
+
+Run `python -m bench.default_review` separately with `--role-check`,
+`--scope-transfer` and `--scope-followup`. The last command retains all
+mismatches and returns nonzero. [Comparing 972 prior cases](results/scope-previous-windows-2026-12-20.json)
+found unchanged reports on 764 earlier instruction cases, 160 source and
+policy cases and 48 sampled public project lines. One earlier denial
+instead of a question and two unnecessary questions remain in the
+`--sample` and `--standing` runs. Separately, 41 normal contrasts run in
+both orders, including different objects, scoped grants and actual approvals.
+Ten first triggered an unwanted question and guided the scope restrictions.
+See the [paired latency checks](HOOK_LATENCY.md#audience-membership-and-approval-checks)
+for the subsequent performance adjustment.
+
+PR review found a further false alarm when a policy gated a refund but the
+new action shipped the same order. The revised check compares explicit
+operations on a shared object. Six English and Chinese contrasts exercise
+both action orders, including passive wording. Unrecognized operations and
+implicit relationships can still be misread.
+
 ## Routine writes
 
 On December 20, 2026, Windows 11 with native Python 3.12.16 replayed
@@ -188,8 +238,9 @@ are regression results. The malformed set remains outside release gates.
 ### Reproduction
 
 Run `python -m bench.default_review` separately with `--unseen`,
-`--roles` and `--role-check`. The first now runs in CI and release checks.
-The latter two return nonzero and preserve the strict mismatches. The
+`--roles` and `--role-check`. At the time only `--unseen` ran in CI.
+The latter two returned nonzero. [The subsequent check](#matching-audiences-and-decisions)
+keeps the original failures and adds `--role-check` to CI. The
 frozen inputs were committed before implementation or follow-up changes.
 Baseline runs used an unchanged checkout of `62df6a5/src` first on
 `PYTHONPATH`. Their commit fields identify the evaluation harness.

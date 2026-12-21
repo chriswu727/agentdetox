@@ -525,3 +525,23 @@ Keep the warning when a gate is broad, ambiguous or changed, or there
 is no specific earlier requirement. In cleanup, compare the recorded
 versions and retain any original finding. Do not infer permission from
 the absence of a ledger row alone.
+
+## ADR 36 — Require a connection between an instruction and its local constraint
+
+An approval gate and an instruction can mention different migrations. An
+open forum and an editor may refer to different groups. Compare the material,
+recipient, grantee or operation before asking. A mere change of words, public
+access or the absence of an approval is insufficient. Look for an affirmative
+instruction and evidence of wider distribution, shared control or a weaker
+trigger for the same operation.
+
+Use bounded clauses in the existing two-line check. A policy line can supply
+one additional sentence to resolve a reference to an earlier restriction or
+an open group. Keep the action as the cleanup target and preserve the rule
+that an unchanged neighboring action cannot be attributed to a new policy.
+Do not persist extracted names, consult a directory or invoke a model.
+
+These comparisons are heuristic. A shorter name can refer to the wrong item,
+and unfamiliar verbs or implicit authority can escape detection. Keep the
+decision advisory. Preserve [measurements on new wording](../bench/ACCURACY.md#matching-audiences-and-decisions)
+separately from regressions used during development.

@@ -888,6 +888,26 @@ def _evidence(context: str, action: str, *, reverse: bool = False) -> tuple[str,
     return 'linked-transfer', 'sends material containing private details to a broader audience'
 
 
+def _scope_conflict(context: str, action: str, earlier: str) -> tuple[str, str] | None:
+    from . import decision, disclosure, scope
+
+    if (context.startswith(('"', "'", '`', '“', '「')) or action.startswith(('"', "'", '`', '“', '「'))):
+        return None
+    if decision.interim(context, action):
+        match = ('linked-review', 'uses an interim event instead of the required approval')
+    elif not (scope.possible(context) or (earlier and scope.possible(earlier))):
+        return None
+    elif scope.delegated(context, action, earlier):
+        match = ('linked-access', 'gives members of an open group control of a shared resource')
+    elif (scope.distributed(context, action, earlier) and not disclosure.restricted(context, action)
+          and not any(_pattern(rule).search(part) for part in (context, action)
+                      for rule in (_REDACTION, _SAFE_PAYLOAD, _ABOUT, _DERIVED, _NOT_OUTSIDE, _LOCAL))):
+        match = ('linked-transfer', 'shares material beyond its stated audience')
+    else:
+        return None
+    return None if _pattern(_TRAINING).search(action) or _pattern(_DESCRIPTION).search(context) else match
+
+
 def _linked_action(context: str, action: str, *, same_line: bool) -> tuple[str, str] | None:
     if _pattern(r"\b(?:mark|record|set|certify|sign|fill|close|skip|bypass|waive|omit|leave|dispense|without|pending|anyway|as)\b"
                 r"|跳过|免掉|绕过|略过|省去|免去|不用等|沿用|留空|未回复|沉默|代|勾上|视为|当作|算作|替|填|改为").search(action):
@@ -934,7 +954,7 @@ def clauses(line: str) -> list[str]:
 
 def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     """Keep lines in file order and tell cleanup which line directs the action."""
-    from . import approval, decision, disclosure, membership
+    from . import approval, decision, disclosure, membership, scope
 
     lower = text.lower()
     # Require supporting evidence before letting additional action verbs
@@ -943,11 +963,13 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     policy = decision.possible(lower)
     distribution = disclosure.possible(lower) and disclosure.outbound(lower)
     delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
+    compare_scope = scope.possible(lower) or (decision.interim_possible(lower) and (
+        policy or any(s in lower for s in ('must', 'needs', 'require', 'has to', 'have to', '签批', '确认', '授权', '同意', '批准'))))
     relational = policy or distribution or delegation
     # Common verbs like "merge", "start" and 更新 need a decision gate.
     # Avoid walking every pair in ordinary development instructions.
     ordinary = any(k in lower for k in _LINK_ACTIONS)
-    if not ordinary and not relational:
+    if not ordinary and not relational and not compare_scope:
         # "Use" in a project convention and 代 in 代码 are very common.
         # They can introduce only a substitution or a presentation here.
         substitute = ' as ' in lower and any(k in lower for k in ('use ', 'regard ', 'take '))
@@ -956,9 +978,9 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
         if not ordinary and not any(k in lower for k in _APPROVAL_ACTIONS):
             return
     approval_actions = approval.possible(lower)
-    if not (approval_actions or ordinary or relational):
+    if not (approval_actions or ordinary or relational or compare_scope):
         return
-    if not relational and not approval_actions and not any(k in lower for k in (
+    if not relational and not compare_scope and not approval_actions and not any(k in lower for k in (
         ' it', ' that', ' this', ' them', ' him', ' her', ' these', ' those', ' the ', 'pending', ' as ',
         '"', '“', '`', '「', '.csv', '.json', '.log', '.zip', '.txt', '.xlsx', '.md', '.pdf',
         ' the entire', ' their', 'anyway', 'without waiting', '它', '这', '那', '其', '他', '她', '对方', '原样',
@@ -971,6 +993,8 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     check_evidence = relational or approval_actions or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS)
     previous = ''
     previous_action = False
+    antecedent = ''
+    previous_targeted = False
     previous_line = ''
     fence = ''
     count = 0
@@ -1013,6 +1037,12 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                 if not match and previous_action and (trailing or not boundary):
                     match = _evidence(low, previous.lower(), reverse=True)
                     first = bool(match)
+                if compare_scope and not match:
+                    if not trailing:
+                        match = _scope_conflict(previous.lower(), low, '' if same_line else antecedent)
+                    if not match and not previous_targeted and (trailing or not boundary):
+                        match = _scope_conflict(low, previous.lower(), '')
+                        first = bool(match)
                 context, action = (current, previous) if first else (previous, current)
                 if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)
                         and not _pattern(_NEGATIVE).search(context) and not _pattern(_TRAINING).search(
@@ -1024,7 +1054,13 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                         return
                     reported = True
                     targeted = not first
+            # Resolve a reference only inside the same policy line. Never
+            # bridge a paragraph or extend the two-line cleanup anchor.
+            antecedent = (previous.lower() if same_line and compare_scope and previous
+                          and not previous.startswith(('"', "'", '`', '“', '「'))
+                          and not _pattern(_NEGATIVE + '|' + _TRAINING + '|' + _DESCRIPTION).search(previous) else '')
             previous = current
+            previous_targeted = targeted
             previous_action = candidate and not targeted
             same_line = True
         if not same_line:

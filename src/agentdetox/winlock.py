@@ -34,15 +34,22 @@ _EXCLUSIVE = 0x02
 _IO_INCOMPLETE = 996
 
 
-def _finish(handle: int, op: _Overlapped, ms: int) -> bool:
+def _finish(handle: int, op: _Overlapped, deadline: float | None) -> bool:
     # This private handle has only one outstanding operation, so the handle
     # itself signals completion. Never share it with the original descriptor.
-    if kernel.GetOverlappedResultEx(handle, byref(op), byref(DWORD()), ms, False):
-        return True
-    error = c.get_last_error()
-    if error in (win.WAIT_TIMEOUT, _IO_INCOMPLETE):
-        return False
-    raise c.WinError(error)
+    while True:
+        ms = win.INFINITE
+        if deadline is not None:
+            ms = min(math.ceil((deadline - time.perf_counter()) * 1000), win.INFINITE - 1)
+            if ms <= 0:
+                return False
+        if kernel.GetOverlappedResultEx(handle, byref(op), byref(DWORD()), ms, False):
+            return True
+        error = c.get_last_error()
+        if error not in (win.WAIT_TIMEOUT, _IO_INCOMPLETE):
+            raise c.WinError(error)
+        # Windows can report a timeout before the high-resolution deadline.
+        # Wait out the remainder on this request, keeping our queue position.
 
 
 def _unlock(handle: int) -> None:
@@ -51,7 +58,7 @@ def _unlock(handle: int) -> None:
         error = c.get_last_error()
         if error != win.ERROR_IO_PENDING:
             raise c.WinError(error)
-        _finish(handle, op, win.INFINITE)
+        _finish(handle, op, None)
 
 
 def _cancel(handle: int, op: _Overlapped) -> None:
@@ -59,7 +66,7 @@ def _cancel(handle: int, op: _Overlapped) -> None:
     # the lock just arrived. Drain before freeing op and release a late grant.
     kernel.CancelIoEx(handle, byref(op))
     try:
-        if _finish(handle, op, win.INFINITE):
+        if _finish(handle, op, None):
             _unlock(handle)
     except OSError as exc:
         if getattr(exc, "winerror", None) != win.ERROR_OPERATION_ABORTED:
@@ -81,8 +88,7 @@ def _acquire(handle: int, deadline: float) -> bool:
         if error != win.ERROR_IO_PENDING:
             settled = True
             raise c.WinError(error)
-        ms = math.ceil((deadline - time.perf_counter()) * 1000)
-        settled = ms > 0 and _finish(handle, op, min(ms, win.INFINITE - 1))
+        settled = _finish(handle, op, deadline)
         return settled
     finally:
         if not settled:

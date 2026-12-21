@@ -266,6 +266,33 @@ def test_hook_reads_the_event_as_utf8_whatever_the_locale(monkeypatch):
 
 
 @pytest.mark.skipif(os.name != "nt", reason="native Windows byte-range lock")
+@pytest.mark.parametrize("granted", [True, False])
+def test_early_timeout_waits_on_same_request_until_deadline(monkeypatch, granted):
+    from types import SimpleNamespace
+
+    from agentdetox import winlock
+
+    # Two exact binary intervals. The first OS wait reports a timeout
+    # with a fraction of a millisecond left on the monotonic clock.
+    ticks = iter([0.0, 0.5 - 1 / 4096, 0.5])
+    monkeypatch.setattr(winlock, "time", SimpleNamespace(perf_counter=lambda: next(ticks)))
+    op = winlock._Overlapped()
+    waits = []
+
+    def wait(handle, pointer, result, ms, alertable):
+        assert handle == 42 and pointer._obj is op
+        waits.append(ms)
+        if granted and len(waits) == 2:
+            return True
+        winlock.c.set_last_error(winlock.win.WAIT_TIMEOUT)
+        return False
+
+    monkeypatch.setattr(winlock.kernel, "GetOverlappedResultEx", wait)
+    assert winlock._finish(42, op, 0.5) is granted
+    assert waits == [500, 1]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="native Windows byte-range lock")
 @pytest.mark.parametrize("late", [False, True], ids=["granted", "grant-during-cancel"])
 def test_queued_lock_shares_the_legacy_byte_and_releases_it(monkeypatch, late):
     from agentdetox import integrity, winlock
@@ -276,16 +303,16 @@ def test_queued_lock_shares_the_legacy_byte_and_releases_it(monkeypatch, late):
     assert compat.try_lock(legacy)
     finish = winlock._finish
 
-    def handoff(handle, op, ms):
+    def handoff(handle, op, deadline):
         nonlocal legacy
         if legacy is not None:
             # Release only once the request is pending. Simulate a timeout
             # racing a real grant, so CancelIoEx has nothing left to cancel.
             compat.release(legacy)
             legacy = None
-            assert finish(handle, op, ms)
+            assert finish(handle, op, deadline)
             return not late
-        return finish(handle, op, ms)
+        return finish(handle, op, deadline)
 
     monkeypatch.setattr(winlock, "_finish", handoff)
     try:
@@ -325,9 +352,9 @@ def test_interrupt_immediately_after_lock_submission_drains_request(monkeypatch)
         assert not submit(*args)
         raise KeyboardInterrupt
 
-    def observe(handle, op, ms):
+    def observe(handle, op, deadline):
         try:
-            return finish(handle, op, ms)
+            return finish(handle, op, deadline)
         except OSError as exc:
             drained.append(exc.winerror)
             raise
