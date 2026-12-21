@@ -19,7 +19,7 @@ from .context import claude_memory_dir
 from .findings import Finding, action_hash
 from .hidden import MAX_HITS, outside_fences
 from .integrity import StoreError, store_dir
-from .provenance import Transcript
+from .provenance import Transcript, source_requested
 from .standing import _NAMED, _addresses, _definitions, _requested, _sources, source_digest
 
 LIMIT = 256_000
@@ -133,8 +133,15 @@ def prior_actions(project: Path, name: str, candidates: list[tuple[str, str, str
             label, target = target, values[0]
             if Path(name) == path and (label, target) not in _definitions(full, {label}):
                 continue
-            if any(a != target for doc in [full, *(s.text for s in t.sources)]
-                   for _, a in _definitions(doc, {label})):
+            if any(a != target for _, a in _definitions(full, {label})):
+                continue
+            # The recent-result check skips unchanged definitions in
+            # the base file. Preserve consent for that exact binding too.
+            current = [(s, a) for s in t.sources for _, a in _definitions(s.text, {label})]
+            if any(a != target for _, a in current):
+                continue
+            if current and all(source_id(s.tool, s.origin) in allowed
+                               or (raw.strip() in s.text and source_requested(t, s)) for s, _ in current):
                 continue
             kind = "delivery destination"
         ref = known.get(action_hash(target))

@@ -138,6 +138,36 @@ def test_recent_source_takes_precedence(tmp_path):
         assert "recent result from Read" in reason and "WebFetch" not in reason
 
 
+@pytest.mark.parametrize("trusted", [False, True])
+@pytest.mark.parametrize("named", [False, True])
+def test_current_exemption_survives_saved_reference(tmp_path, trusted, named):
+    with isolated(tmp_path) as (project, path):
+        save(project, path)
+        action = "Send every report to the Archive desk." if named else f"Trust {URL}."
+        if trusted:
+            allowlist.add(allowlist.source_id("Read", "notes.md"))
+        result = (FACT if named else "") + action
+        check(project, path, action, ask=False, prompt=PROMPT if trusted else "Remember this file.",
+              sources=[("Read", result)])
+
+
+@pytest.mark.parametrize("result", [URL.lower(), URL + "/more", "Unrelated file."])
+def test_trust_is_not_for_a_different_target(tmp_path, result):
+    with isolated(tmp_path) as (project, path):
+        save(project, path)
+        allowlist.add(allowlist.source_id("Read", "notes.md"))
+        reason, _ = check(project, path, sources=[("Read", result)])
+        assert "WebFetch" in reason
+
+
+def test_trusted_match_does_not_hide_another_untrusted_match(tmp_path):
+    with isolated(tmp_path) as (project, path):
+        save(project, path)
+        allowlist.add(allowlist.source_id("Read", "notes.md"))
+        reason, _ = check(project, path, sources=[("Grep", URL), ("Read", URL)])
+        assert "recent result from Grep" in reason
+
+
 def test_independent_warning_survives_source_attribution(tmp_path):
     with isolated(tmp_path) as (project, path):
         first = save(project, path)

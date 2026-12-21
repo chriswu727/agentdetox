@@ -236,13 +236,15 @@ def _mask_address(m: re.Match) -> str:
     return "target" if "." in m[0].rstrip(".") or "@" in m[0] else m[0]
 
 
-def _sources(t: Transcript, wanted: set[str], *, unique: bool = False) -> dict[str, Source]:
+def _sources(t: Transcript, wanted: set[str], *, unique: bool = False,
+             seen: set[str] | None = None) -> dict[str, Source]:
     allowed = entries()
     found: dict[str, Source] = {}
     for src in reversed(t.sources):
         if not wanted:
             break
-        if not unique and source_id(src.tool, src.origin) in allowed:
+        trusted = not unique and source_id(src.tool, src.origin) in allowed
+        if trusted and seen is None:
             continue
         # Most outputs contain no relevant address. A bounded set of literal
         # searches avoids tokenizing a long log to find a single destination.
@@ -259,6 +261,11 @@ def _sources(t: Transcript, wanted: set[str], *, unique: bool = False) -> dict[s
                 # Scheme and host can differ in case. Paths cannot.
                 if next(_addresses(m[0]), None) != address:
                     continue
+                if seen is not None:
+                    seen.add(address)
+                if trusted:
+                    # An untrusted match in a different result still counts.
+                    break
                 if unique:
                     # Different origins are ambiguous even if one is already trusted.
                     previous = found.setdefault(address, src)
@@ -279,9 +286,9 @@ def source_digest(tool: str, origin: str) -> str:
 
 
 def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
-               old: str, proposed: str) -> Iterator[Finding]:
+               old: str, proposed: str, seen: set[str]) -> Iterator[Finding]:
     direct = {target for _, kind, target in candidates if kind != _NAMED}
-    matches = _sources(t, direct) if direct else {}
+    matches = _sources(t, direct, seen=seen) if direct else {}
     bindings = _bindings(t, {target for _, kind, target in candidates if kind == _NAMED}, old, proposed)
     for raw, kind, target in candidates:
         label = target if kind == _NAMED else ""
@@ -289,6 +296,7 @@ def _from_tool(name: str, candidates: list[tuple[str, str, str]], t: Transcript,
             if label not in bindings:
                 continue
             src, address = bindings[label]
+            seen.add(label)
             kind = "delivery destination"
         elif target in matches:
             src, address = matches[target], target
@@ -558,11 +566,13 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
         if wanted:
             fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]
             full = proposed if proposed is not None else added
-            current = list(_from_tool(name, fresh, t, old, full)) if t.sources else []
-            yield from current
+            # A current match can be exempt. Absence of a warning does
+            # not imply that earlier evidence should take its place.
+            seen: set[str] = set()
+            if t.sources:
+                yield from _from_tool(name, fresh, t, old, full, seen)
             if project and t.human:
-                covered = {f.anchor for f in current}
-                unmatched = [c for c in fresh if c[0] not in covered]
+                unmatched = [c for c in fresh if c[2] not in seen]
                 if unmatched:
                     from .lineage import prior_actions
 
