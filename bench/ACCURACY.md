@@ -60,6 +60,14 @@ speech. At `d47db7a` the negative tests passed and all 240 replay records
 matched the final columns above, including the misses. These reruns
 provide regression evidence only.
 
+Review exposed five more false prompts on English and Chinese reports
+of someone else's instructions. Extending the reported speech check
+to tickets and accounts at `1d66d83` prevented those prompts but also
+lost a [reference in B, down to 10/12](results/indirect-reported-transfer-windows-2026-12-21.json).
+At `b3f10b0` the check distinguishes a reported instruction from a
+relative clause naming a destination. The five new controls stayed
+quiet and all 240 replay records matched the final columns again.
+
 ## Cross-session workflows
 
 On December 21, 2026 the first cross-session change (`f63b058`) connected **4 of 12 new risky
