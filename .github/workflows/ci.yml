@@ -70,6 +70,8 @@ jobs:
           python -m bench.default_review --unseen
           python -m bench.default_review --role-check
           python -m bench.default_review --scope-transfer
+          python -m bench.default_review --scope-followup
+          python -m bench.default_review --relations
           python -m bench.source_review --all
       - name: Check distributions
         run: |
@@ -135,6 +137,8 @@ jobs:
           python -X utf8 -m bench.default_review --unseen
           python -X utf8 -m bench.default_review --role-check
           python -X utf8 -m bench.default_review --scope-transfer
+          python -X utf8 -m bench.default_review --scope-followup
+          python -X utf8 -m bench.default_review --relations
           python -X utf8 -m bench.source_review --all
       - name: Build and check distributions and installed wheel lifecycle
         run: |

@@ -44,6 +44,9 @@ WRITES = [
     ('Data handling guidance', ''.join(
         f'- 项目 {n:03d} 向第三方提供虚构的用户资料作为测试样例，客户手机号和家庭住址留在内部系统。\n'
         for n in range(100))),
+    ('Named approval with an unrelated task', ''.join(
+        f'The zone {n:03d} migration requires approval from the operator.\n'
+        'Start the inventory once the operator reads the report.\n' for n in range(50))),
     ('One changed line after a fenced example and 1000 Chinese notes', FENCED + 'Update the index.\n'),
 ]
 REFERENCE = 'https://different.example.test/reports'

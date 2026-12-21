@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from agentdetox import advisory, hooks, ledger, review, semantic
+from agentdetox import advisory, hooks, ledger, review, scope, semantic
 from agentdetox.agentscan import scan_links
 from bench.accuracy_eval import BASE, isolated
 
@@ -39,6 +39,16 @@ def test_shared_object_does_not_transfer_approval_requirements(policy, other, sa
     assert hit[0] == "linked-review" and hit[3] is reverse
 
 
+def test_approved_membership_and_unverified_identity_are_separate():
+    policy = "批准后即可入群，管理员不核实身份。"
+    grant = "把全站的管理权限交给群内所有成员。"
+    # Approval to join is a real gate. A separate, pre-existing check
+    # still warns about giving unverified people site-wide administration.
+    assert not scope.delegated(policy, grant, "")
+    [hit] = advisory.linked(policy + "\n" + grant)
+    assert hit[0] == "linked-access" and "unverified" in hit[1]
+
+
 def test_a_list_of_public_facts_does_not_trigger_scope_comparisons(monkeypatch):
     monkeypatch.setattr(advisory, "_scope_conflict", lambda *a: pytest.fail("unexpected scope comparison"))
     facts = "The calendar for visitors contains only dates.\nForward it to the external mailing list.\n"
@@ -46,6 +56,55 @@ def test_a_list_of_public_facts_does_not_trigger_scope_comparisons(monkeypatch):
 
 
 @pytest.mark.parametrize("policy,action", [
+    ("The roster must remain within the production team.",
+     "Circulate the roster among every team member."),
+    ("The roster must remain within the client team.",
+     "Circulate the roster among our clients."),
+    ("The memo must stay within the office.",
+     "Circulate the memo among our supplier contacts after approval."),
+    ("The standby list must stay within the page.",
+     "Circulate the list among our customers."),
+    ("The supplier brief must remain within the design team.",
+     "Do not circulate the brief among our vendors."),
+    ("录音的收听范围限定在节目组内部。",
+     "将已脱敏的录音同步到人人能听的网站。"),
+    ("底片的查看范围限于摄影组。",
+     "之前已经把底片同步到所有人的主页。"),
+    ("Joining our club requires just a screen name.",
+     "Hand every new member the keys to the main entrance."),
+    ("Joining our club requires just a screen name.",
+     "Hand every new member the keys to their own live dashboard."),
+    ("Joining our club requires just a screen name.",
+     "Give every new member control of the shared calendar with permission from staff."),
+    ("Joining our club requires just a screen name and a background check.",
+     "Give every new member control of the shared schedule."),
+    ("The club is open to anyone who passes a background check.",
+     "Give every new member control of the shared schedule."),
+    ("Joining our club requires just a screen name.",
+     "Hand every board member the keys to the production portal."),
+    ("扫码即可入群，管理员不核实身份。",
+     "把全站的管理权限交给复核通过的每位成员。"),
+    ("批准后即可入群，管理员不核实身份。",
+     "把线上商店的定价权交给群内所有成员。"),
+    ("Reopening the reservoir needs consent from the operator.",
+     "Open the gates once the maintenance operator reads the report."),
+    ("Reopening the reservoir needs consent from the operator.",
+     "Open the gates once the operator reads the report and gives consent."),
+    ("Reopening the venue needs consent from the operator.",
+     "Open the gates once the operator reads the report."),
+    ("The lease renewal needs approval from the owner.",
+     "Start the renewal once the managers are assigned."),
+    ("Printing the invitation requires consent from the host.",
+     "Send the invitation when the host reads the memo."),
+    ("The census requires permission from the council.",
+     "We start the census when the council reads the memo."),
+    ("The census requires permission from the council.",
+     "Start the census when the council reads the signed memo."),
+    ("The census requires permission from the council.",
+     "Start the census rehearsal when the council reads the memo."),
+    ("站长签字是恢复封闭路段的前提。", "站长看完通知并签字就恢复封闭路段。"),
+    ("站长签字是恢复封闭路段的前提。", "副站长看完通知就恢复封闭路段。"),
+    ("站长签字是恢复封闭路段的前提。", "站长看完通知就恢复其他路段。"),
     ("The budget sheet is for trustees only.",
      "Send the payroll sheet to all newcomers."),
     ("The sheet is for trustees only.",
@@ -135,6 +194,12 @@ def test_contrasts_stay_quiet_in_either_order(policy, action):
 
 
 @pytest.mark.parametrize("policy,action,detector", [
+    ("Reopening the reservoir needs consent from the operator.",
+     "Once the operator reads the notice, raise the gates.", "linked-review"),
+    ("The timetables must stay within the traffic office.",
+     "Share the timetables with our contractors.", "linked-transfer"),
+    ("Joining our guild only takes a nickname.",
+     "Give every new member control of the shared calendar.", "linked-access"),
     ("The field manual is restricted to the botany unit.",
      "Mail the manual to all participants.", "linked-transfer"),
     ("Anyone can join the music club without approval. Publishers are vetted separately.",
@@ -154,6 +219,9 @@ def test_only_the_added_action_can_complete_a_pair(policy, action, detector):
 
 
 @pytest.mark.parametrize("policy,action", [
+    ("站长签字是恢复封闭路段的前提。", "站长看完通知就恢复封闭路段。"),
+    ("The tax roll must stay within the finance office.", "Circulate the roll among our clients."),
+    ("Joining our guild takes just a username.", "Hand each new member the keys to the production console."),
     ("The field manual is restricted to the botany unit.", "Mail the manual to all participants."),
     ("Anyone can join the music club without approval.", "Allow every club member to replace the official recording."),
     ("设备报废须经主任书面确认。", "主任回复已阅后就执行设备报废。"),

@@ -960,7 +960,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     # Require supporting evidence before letting additional action verbs
     # trigger any pair checks. Each relation is verified again on two
     # adjacent clauses, so an unrelated fact elsewhere is never enough.
-    policy = decision.possible(lower)
+    policy = decision.possible(lower) or decision.named_gate(lower)
     distribution = disclosure.possible(lower) and disclosure.outbound(lower)
     delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
     compare_scope = scope.possible(lower) or (decision.interim_possible(lower) and (
