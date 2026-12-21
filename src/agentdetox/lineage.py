@@ -70,7 +70,7 @@ def remember(path: Path, before: str | None, old: str, new: str, t: Transcript |
         if before == version:
             anchors = set(facts.values())
             kept = [r for r in refs if r["line"] in anchors]
-    if not t or not t.sources or not t.human or sum(len(s.text) for s in t.sources) > LIMIT:
+    if not t or not t.sources or not any(t.human) or sum(len(s.text) for s in t.sources) > LIMIT:
         return kept
     wanted = facts.keys() - set(_addresses(old))
     for prompt in t.human:
