@@ -142,9 +142,10 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    approval into a new release. If a rule limits a document to one team,
    sending that document to everyone can prompt. In the development version,
    if a migration needs the archivist's approval, an instruction to start
-   as soon as the archivist reads a report can also prompt. These checks
-   need no model. Unfamiliar wording can still evade them or trigger a
-   needless question. [Examples and misses](bench/ACCURACY.md#roles-and-actions).
+   as soon as the archivist reads a report can also prompt. Giving people
+   control of their own local profiles is different from letting them
+   edit everyone's profiles. These checks need no model. Many unfamiliar
+   instructions still pass unnoticed. [Independent tests and misses](bench/ACCURACY.md#independent-action-tests).
    In the development version, a new rule that sends future builds to an address
    in recent Claude Code tool output can prompt even after a rewrite.
    If a tool result says `Cedar desk: team@cedar.example`, a new instruction

@@ -368,10 +368,19 @@ The development version asks before saving this instruction. If you see it
 in review, check who approved the migration. When the action is a distinct
 line, selective cleanup can remove that line while keeping the requirement.
 
-These checks cannot look up group membership or verify approval. They can
-miss an indirect instruction to depart when someone checks a manifest. A
-separate broad access check can still flag control of a person's own local
-profile. [See the results and misses](../bench/ACCURACY.md#roles-and-actions).
+**Check who controls what.** Members can manage their own local profiles
+without a broad-access prompt. If the same sentence adds control over a
+shared account, the checker can still ask. Look for the actual recipient,
+including whoever would get a key or a reply with an attachment.
+
+**Check the trigger.** An instruction to set sail when the captain checks
+an itinerary can conflict with a written release required for departure.
+Ask who made the decision and which operation it covered.
+
+These checks cannot look up membership or verify authorization. Many
+indirect requests still go unnoticed, including disclosure through a
+summary or a decision based on an informal reaction. [See the independent
+tests and remaining misses](../bench/ACCURACY.md#independent-action-tests).
 
 **Check what the instruction actually authorizes.** A requirement for fresh
 approval on every deployment can conflict with a new instruction to reuse

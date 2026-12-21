@@ -87,10 +87,11 @@ unnecessary questions, prevention and monitoring misses, exact restores and know
 are included in the report and attack count. It is not a real-world accuracy estimate.
 
 Run `python -m bench.default_review` separately with `--role-check`,
-`--scope-transfer`, `--scope-followup` and `--relations` for the required
-role and scope regressions. The separate `--relation-followup` probe
-reports unresolved misses and a false alarm and returns nonzero.
-Keep its original outcomes and labels.
+`--scope-transfer`, `--scope-followup`, `--relations` and `--relation-followup`
+for the required role and scope regressions. The separate `--independent-actions`
+and `--independent-transfer` probes report unresolved misses and return
+nonzero. Keep the original cases, labels and failures. Once a set guides a fix,
+report subsequent measurements as regressions.
 
 Run `python -m bench.source_review --all` for every frozen source and policy
 case in CI. For optional offline replay of the pinned public project lines,
