@@ -354,7 +354,8 @@ def detail(change_id: str, restoring: bool = False) -> str:
     for ref in references:
         if number := locations.get(ref["line"]):
             origin = ref.get("change", row["id"])
-            lines.append(printable(f"  line {number} · address matches {ref['tool']} output at C{origin}. "
+            subject = "identity" if ref.get("identity") else "address"
+            lines.append(printable(f"  line {number} · {subject} matches {ref['tool']} output at C{origin}. "
                                    "This does not establish permission to use it."))
     local = data.get('semantic')
     if local:

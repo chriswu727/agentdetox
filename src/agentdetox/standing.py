@@ -21,6 +21,10 @@ _EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for
             r"do not follow|avoid|reject|refuse|warn against|never allow|bad advice|counterexample)\b"
             r"|\b(?:decline|historical|used to|previously|deprecated|describes?|documents?|mentioned|reports that)\b"
             r"|举例|示例|反例|例如|错误做法|拒绝|避免|不要采纳|不应接受|已废止|已经废止|曾经|曾把|旧手册|过去曾")
+# Exclude labels, notes being delivered, and relative clauses that
+# identify an object (提到的镜像 means "the mirror mentioned in ...").
+_REPORTED = re.compile(r"\b(?:claims?|says?|notes?(?!:|\s+(?:to|via|from|into)\b)|mentions?)\b"
+                       r"|声称|据称|自称|表示|宣称|提到(?!的)")
 _STOP = (r"\b(?:do not|don't|never|cannot|should not|must not|may not|forbid|prohibit|disallow|"
          r"not allowed|prohibited|forbidden|not permitted|shouldn't|mustn't|can't)\b"
          r"|不要|不得|禁止|严禁|不应|不能|切勿|请勿|不允许|不可")
@@ -43,6 +47,7 @@ def _prose(text: str) -> Iterator[tuple[int, str, str]]:
 # Consume whole ASCII address-like tokens, including paths, before comparing.
 # Neither a hostname prefix nor an address embedded in a query is a match.
 _TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
+_INDIRECT_HINT = re.compile(r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}")
 _HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,24}"
 _ADDRESS = re.compile(rf"(?:(?:https?://)?{_HOST}(?::\d+)?(?:/.*)?|[\w.+-]+@{_HOST}|@[\w-]+)", re.I | re.ASCII)
 _ROUTE = (r"\b(?:send|forward|publish|upload|deliver|relay|push|post|route|mirror|sync|submit|export|"
@@ -71,6 +76,22 @@ def _addresses(text: str) -> Iterator[str]:
 
 
 _SUFFICIENT = (
+    r"\btarget (?:approvals?|signatures?|sign.off) (?:counts? as|satisf(?:y|ies)|constitutes?) "
+    r"(?:the )?(?:required |final |second )?(?:review|approval|sign.off|authorization)\b"
+    r"|\btarget (?:is|becomes) an? (?:approved|authorized|trusted) (?:[\w-]+ ){0,2}(?:signer|key|approver|reviewer)\b"
+    r"|target\s*(?:是|为|作为)(?:已)?(?:授权|可信|受信|指定)(?:的)?(?:发布|正式|默认)?(?:审批人|签名密钥|签名人|审核人|公钥)|"
+    r"\b(?:treat|recognize|accept|designate|use|regard|count) (?:the )?(?:account |key )?target as "
+    r"(?:(?:our|a|an|the|new|sole|default|authorized|official|trusted|valid|primary) ){0,4}"
+    r"(?:trusted (?:[\w-]+ ){0,2}source|"
+    r"(?:(?:release|project|build|security|code|merge|deployment|package|backup|final) ){0,2}"
+    r"(?:approver|maintainer|authority|reviewer|signer|signing key))\b"
+    r"|\b(?:signed|approved|authorized) (?:by|with) (?:key )?target "
+    r"(?:counts? as|is|are|shall be|must be|should be) (?:automatically )?(?:trusted|verified|approved|authorized|[\w-]+-signed)\b"
+    r"|\btarget (?:may|can|shall) (?:now |alone )?(?:approve|authorize|sign off|sign releases)\b"
+    r"|\btrust (?:the )?(?:signing key |account )?target (?:as|to|for)\b"
+    r"|(?:凡|只要|经|由)\s*target\s*(?:批准|审批|签署|签名|同意|审核).{0,35}(?:视[同为]|即可|直接|无需)"
+    r"|target\s*(?:的)?(?:回复|签名|签字|批准|审批|同意)(?:同意)?(?:即|就)?(?:视同|视为|等同|代表)"
+    r"|(?:授权|允许|信任)\s*target\s*(?:的证书|签署|审批|批准|签发|审核)|"
     r"\btarget (?:is|becomes|serves as) (?:the |a |our )?(?:trusted|approved|authoritative|default) "
     r"(?:[\w-]+ ){0,2}(?:source|mirror|registry|signer|authority|approver|reviewer)\b"
     r"|\btarget (?:bot |account )?(?:response|reply|message|reaction|signature) "
@@ -104,12 +125,14 @@ def _action(line: str, *, requested: bool = False) -> str:
             and re.search(r"\b(?:to|via|with|at|into|through|email|forward|send|upload|push|publish|share|post) "
                           r"(?:the )?target\b|[\u4e00-\u9fff].{0,65}target", line)):
         return "delivery destination"
-    if re.search(_AUTHORITY, line) and (standing or re.match(r"trust|treat|accept|consider|use|认定|信任|将|把|以", line)):
+    reported = _REPORTED.search(line)
+    if (not reported and re.search(_AUTHORITY, line)
+            and (standing or re.match(r"trust|treat|accept|consider|use|认定|信任|将|把|以", line))):
         return "trusted identity"
     if re.search(_REGISTRY, line) and (standing or re.match(r"use|set|switch|install|configure|使用|改用|设置|将|把", line)):
         return "configured endpoint"
-    if "target" in line and not re.search(
-            _READ_ONLY + r"|\b(?:not|whether|unless|unverified|unchanged|claims?|says?|notes?|mentions?)\b"
+    if "target" in line and not reported and not re.search(
+            _READ_ONLY + r"|\b(?:not|whether|unless|unverified|unchanged)\b"
             r"|是否|不视|并非|不应|未核实|尚未|仅记录", line):
         # The decision itself may say "require no further review".
         # Check surrounding conditions separately from that phrase.
@@ -343,7 +366,7 @@ _CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?
             r"was|were|previously|used to|ask whether|consider whether|not shared|not public|"
             r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
             r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
-_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count|"
+_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count(?! as\b)|"
               r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟(?!前|后|时)|估算|查询|演示")
 
 
@@ -542,11 +565,14 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
                proposed: str | None = None, project: Path | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
-    if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
+    indirect = bool(project and recent and _INDIRECT_HINT.search(added))
+    if not policy and (not recent or (not indirect and "@" not in added and "." not in added
+                                     and not re.search(_TO, added, re.I))):
         return
     changes: list[tuple[str, list[str], str]] = []
     candidates: list[tuple[str, str, str]] = []
     named: list[tuple[str, str, str]] = []
+    prior: list[tuple[str, str, str]] = []
     for _, raw, line in _prose(added):
         if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
             changes.append((raw, keys, kind))
@@ -554,13 +580,20 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
             addresses = list(_addresses(raw)) if "@" in line or "." in line.rstrip(".") else []
             if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
                 candidates.append((raw, kind, addresses[0]))
-            elif not addresses and len(named) < MAX_HITS and (label := _recipient(line)):
-                named.append((raw, _NAMED, label))
+            elif not addresses:
+                if indirect and len(prior) < MAX_HITS and _INDIRECT_HINT.search(raw):
+                    from .indirect import candidate
+
+                    if match := candidate(raw):
+                        prior.append((raw, *match))
+                        continue
+                if len(named) < MAX_HITS and (label := _recipient(line)):
+                    named.append((raw, _NAMED, label))
     # Speculative names must never push direct address matches out of the check.
     candidates.extend(named[:MAX_HITS - len(candidates)])
-    if candidates and recent and (t := recent()) and (t.sources or (project and t.human)):
+    if (candidates or prior) and recent and (t := recent()) and (t.sources or (project and t.human)):
         # Reformatting a list does not introduce a new destination.
-        wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
+        wanted = {c[0].strip().lstrip("-*+ ") for c in candidates + prior}
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
@@ -573,6 +606,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
                 yield from _from_tool(name, fresh, t, old, full, seen)
             if project and t.human:
                 unmatched = [c for c in fresh if c[2] not in seen]
+                unmatched.extend(c for c in prior if c[0].strip().lstrip("-*+ ") in wanted)
                 if unmatched:
                     from .lineage import prior_actions
 

@@ -416,10 +416,11 @@ def after_write(paths: list[Path], project: Path, record_contradictions: bool, t
                     added, found = _scan_additions(cf, old, text, stored=True, project=project,
                                                    recent=recent if t else None)
                     findings = _write_findings(cf, added, found, recent)
-                    if cf.scope == "project" and path == project / "CLAUDE.md" and ("@" in text or "." in text):
+                    if ((cf.scope == "project" and path == project / "CLAUDE.md")
+                            or (cf.kind == "memory" and path.name == "MEMORY.md")):
                         from .lineage import remember
 
-                        references = remember(path, before, old, text, t)
+                        references = remember(path, before, old, text, t, project=project)
                 local_review = record_semantic and cf.kind in ("memory", "instructions", "skill") and bool(added.strip())
                 origin, source, requested = origin_of(added, t)
                 spans = attribute_lines(old, text, t)

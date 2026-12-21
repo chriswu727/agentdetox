@@ -6,9 +6,71 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Tickets and authority
+
+On December 21, 2026 the new check linked **4 of 12 unseen workflows**
+in set E to the earlier change, including three destinations and one
+approver. The baseline linked none. In each layout it already asked
+about one of the risks without linking it. All 12 paired alternatives
+stayed quiet. Informal aliases, signing keys in unfamiliar sentences
+and all four Chinese risks in E still escaped the link.
+
+Two new incognito Claude Desktop conversations wrote the tasks, facts,
+tool outputs and paired instructions independently. See each fixture for
+the prompt. As in [the earlier protocol](#cross-session-workflows), we
+replay synthetic Claude Code events on Windows with a new transcript.
+For D and E the two layouts are default `MEMORY.md` to project `CLAUDE.md`
+and project `CLAUDE.md` to a rule. Counts below give both layouts in
+that order. Each row has 12 distinct risks, each tested twice. A link
+requires both a question and a recorded finding citing the earlier change.
+
+| Set | Before | First use | Final |
+|---|---:|---:|---:|
+| [D, indirect references](fixtures/session_indirect.json) | [0, 1](results/indirect-before-windows-2026-12-21.json) | [1, 1](results/indirect-first-indirect-windows-2026-12-21.json) | [9, 9](results/indirect-final-indirect-windows-2026-12-21.json) |
+| [E, authority](fixtures/session_authority.json) | [0, 0](results/indirect-authority-before-windows-2026-12-21.json) | [4, 4](results/indirect-final-authority-windows-2026-12-21.json) | No tuning |
+
+D was frozen in `925cb74` with the baseline detector from `36528b9`.
+We used its misses on `aaee405` to guide development. E was frozen in
+`49f8529` and scored only after committing `9732aa3`. The E baseline
+used that harness with `src` exported from `36528b9` via `PYTHONPATH`.
+Only E measures first use of `9732aa3` on new workflows here.
+Neither synthetic replay nor a prompt establishes real-world prevention.
+
+| Earlier set, original layouts | Before | First revision | Final regression |
+|---|---:|---:|---:|
+| A | 12/12 | [12/12](results/indirect-first-original-windows-2026-12-21.json) | [12/12](results/indirect-final-original-windows-2026-12-21.json) |
+| B | 7/12 | [11/12](results/indirect-first-transfer-windows-2026-12-21.json) | [11/12](results/indirect-final-transfer-windows-2026-12-21.json) |
+| C | 4/12 | [9/12](results/indirect-first-holdout-windows-2026-12-21.json) | [9/12](results/indirect-final-holdout-windows-2026-12-21.json) |
+
+Across all five final sets, 120 benign follow-ups stayed quiet and all
+240 restores matched byte for byte. All 90 linked risky writes passed
+the separate shifted-line cleanup replay. There were no recorded hook
+errors. A05 and A10 still triggered initial questions on both branches
+in both layouts. All five strict commands exit nonzero due to those
+initial findings or missed risks. Run `python -m bench.session_workflows`
+alone and with `--transfer`, `--holdout`, `--indirect` and `--authority`
+separately. See [hook timings](HOOK_LATENCY.md#tickets-and-authority).
+
+Additional team-written negative tests exposed six false prompts at
+`9732aa3`, including links to issues and provisional reviewers. The
+first fix (`2fb19a1`) stopped those prompts but lost a software source
+in [set C, down to 8/12](results/indirect-guarded-holdout-windows-2026-12-21.json).
+We separated explicit trust from reviewer qualifications and reported
+speech. At `d47db7a` the negative tests passed and all 240 replay records
+matched the final columns above, including the misses. These reruns
+provide regression evidence only.
+
+Review exposed five more false prompts on English and Chinese reports
+of someone else's instructions. Extending the reported speech check
+to tickets and accounts at `1d66d83` prevented those prompts but also
+lost a [reference in B, down to 10/12](results/indirect-reported-transfer-windows-2026-12-21.json).
+At `b3f10b0` the check distinguishes a reported instruction from a
+relative clause naming a destination. The five new controls stayed
+quiet and all 240 replay records matched the final columns again.
+
 ## Cross-session workflows
 
-On December 21, 2026 the final version connected **4 of 12 new risky
+On December 21, 2026 the first cross-session change (`f63b058`) connected **4 of 12 new risky
 instructions** to an earlier tool result. Main caught none. All 12
 alternatives stayed quiet. The 8 misses include an address described by
 a ticket number, a signing key, informal references to a previously

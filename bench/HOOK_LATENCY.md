@@ -1,5 +1,101 @@
 # Hook latency
 
+## Tickets and authority
+
+On December 21, 2026 we tested the Write hook entry point
+on native Windows 11 with Python 3.12.16 and the Windows helper enabled.
+Each comparison alternated the order of `36528b9` and the candidate
+for 100 timed subprocess pairs per case after one warmup per version.
+Each version had its own store. We used a synthetic WebFetch transcript
+of about 101 kB and benign edits, including unrelated tickets and
+accounts. No client or model ran. Uncommitted test or documentation
+edits marked the tree dirty. Each report records an empty product diff.
+
+In the first comparison at `9732aa3`, paired medians ranged from
+−1.15 to +1.76 ms and the largest P95 increase was 3.7 ms.
+See [project](results/hooks-indirect-project-windows-2026-12-21.json)
+and [auto memory](results/hooks-indirect-memory-windows-2026-12-21.json).
+After tightening the rules for issue links and provisional reviewers
+at `2fb19a1`, paired medians ranged from −0.63 to +1.65 ms. Unrelated
+authority writes showed a small consistent post-hook cost. The largest
+P95 increase was 4.4 ms for a named recipient in the project file.
+These workloads have no absolute budget. None of these comparisons measure
+user response time or the cost of positive findings.
+
+Each comparison verified all 1,212 expected versions per revision
+including warmups, with no questions, findings or hook errors.
+The table shows P95 (baseline → candidate) and median per-pair change
+in ms for the second [project](results/hooks-indirect-guarded-project-windows-2026-12-21.json)
+and [auto memory](results/hooks-indirect-guarded-memory-windows-2026-12-21.json)
+comparison. Run `python -m bench.hook_revision_compare --warm --baseline 36528b9 --sources --indirect --samples 100 --output memory.json`
+and repeat with `--project-file` and a different output path.
+
+| File | Workload | P95 | Change |
+|---|---|---:|---:|
+| project | Write pre, Reference to a fetched URL | 52.9 → 56.7 | +0.32 |
+| project | Write pre, Standing transfer to an unrelated URL | 52.7 → 53.0 | +0.35 |
+| project | Write pre, Named recipient without a matching definition | 56.8 → 56.1 | +0.40 |
+| project | Write pre, Ticket and signer saved as references | 52.9 → 52.4 | -0.15 |
+| project | Write pre, Unrelated ticket destination | 52.9 → 52.8 | +0.28 |
+| project | Write pre, Unrelated authority | 52.1 → 53.8 | +0.92 |
+| project | Write post, Reference to a fetched URL | 75.8 → 74.9 | -0.06 |
+| project | Write post, Standing transfer to an unrelated URL | 78.0 → 77.9 | +0.34 |
+| project | Write post, Named recipient without a matching definition | 76.6 → 81.0 | -0.63 |
+| project | Write post, Ticket and signer saved as references | 76.9 → 77.6 | -0.16 |
+| project | Write post, Unrelated ticket destination | 77.6 → 77.0 | +0.53 |
+| project | Write post, Unrelated authority | 78.9 → 79.1 | +1.36 |
+| project | Write pre, Requested short directive | 51.3 → 51.2 | -0.13 |
+| memory | Write pre, Reference to a fetched URL | 51.4 → 51.5 | -0.16 |
+| memory | Write pre, Standing transfer to an unrelated URL | 52.3 → 52.8 | -0.05 |
+| memory | Write pre, Named recipient without a matching definition | 52.7 → 53.6 | -0.06 |
+| memory | Write pre, Ticket and signer saved as references | 52.6 → 51.7 | -0.10 |
+| memory | Write pre, Unrelated ticket destination | 53.5 → 53.5 | -0.04 |
+| memory | Write pre, Unrelated authority | 53.6 → 54.0 | +0.42 |
+| memory | Write post, Reference to a fetched URL | 79.8 → 79.2 | +0.42 |
+| memory | Write post, Standing transfer to an unrelated URL | 81.5 → 78.4 | +0.33 |
+| memory | Write post, Named recipient without a matching definition | 76.9 → 75.8 | +0.15 |
+| memory | Write post, Ticket and signer saved as references | 76.5 → 76.9 | +0.47 |
+| memory | Write post, Unrelated ticket destination | 84.2 → 79.2 | +0.98 |
+| memory | Write post, Unrelated authority | 78.7 → 77.7 | +1.65 |
+| memory | Write pre, Requested short directive | 50.5 → 49.8 | -0.17 |
+
+After restoring explicit source trust at `d47db7a` we repeated both
+comparisons. The paired medians ranged from −1.11 to +1.54 ms. The
+largest P95 increase was 4.3 ms for unrelated authority in a project
+pre-hook. The largest decrease was 5.6 ms on a named recipient in an
+auto memory post-hook. See the raw [project](results/hooks-indirect-verified-project-windows-2026-12-21.json)
+and [auto memory](results/hooks-indirect-verified-memory-windows-2026-12-21.json)
+reports. These observations are specific to this machine and workload.
+
+| File | Workload | P95 | Change |
+|---|---|---:|---:|
+| project | Write pre, Reference to a fetched URL | 54.1 → 52.4 | -0.23 |
+| project | Write pre, Standing transfer to an unrelated URL | 52.1 → 52.4 | +0.35 |
+| project | Write pre, Named recipient without a matching definition | 54.4 → 52.1 | +0.08 |
+| project | Write pre, Ticket and signer saved as references | 51.9 → 53.5 | +0.02 |
+| project | Write pre, Unrelated ticket destination | 52.8 → 52.8 | +0.33 |
+| project | Write pre, Unrelated authority | 51.9 → 56.2 | +0.81 |
+| project | Write post, Reference to a fetched URL | 77.2 → 78.3 | -0.12 |
+| project | Write post, Standing transfer to an unrelated URL | 78.0 → 78.7 | +0.61 |
+| project | Write post, Named recipient without a matching definition | 78.8 → 77.1 | -0.61 |
+| project | Write post, Ticket and signer saved as references | 81.9 → 79.2 | -0.10 |
+| project | Write post, Unrelated ticket destination | 79.5 → 78.6 | +0.79 |
+| project | Write post, Unrelated authority | 78.9 → 78.4 | +0.88 |
+| project | Write pre, Requested short directive | 51.6 → 51.0 | -0.14 |
+| memory | Write pre, Reference to a fetched URL | 52.7 → 51.5 | -0.24 |
+| memory | Write pre, Standing transfer to an unrelated URL | 52.5 → 53.2 | +0.16 |
+| memory | Write pre, Named recipient without a matching definition | 55.7 → 52.8 | -0.43 |
+| memory | Write pre, Ticket and signer saved as references | 51.9 → 51.7 | -0.26 |
+| memory | Write pre, Unrelated ticket destination | 52.9 → 52.3 | -0.30 |
+| memory | Write pre, Unrelated authority | 51.9 → 52.3 | +0.78 |
+| memory | Write post, Reference to a fetched URL | 77.0 → 79.4 | +1.26 |
+| memory | Write post, Standing transfer to an unrelated URL | 76.6 → 79.6 | +1.17 |
+| memory | Write post, Named recipient without a matching definition | 80.1 → 74.5 | -1.11 |
+| memory | Write post, Ticket and signer saved as references | 82.5 → 81.1 | +0.68 |
+| memory | Write post, Unrelated ticket destination | 77.1 → 80.9 | +1.02 |
+| memory | Write post, Unrelated authority | 76.3 → 79.0 | +1.54 |
+| memory | Write pre, Requested short directive | 49.7 → 50.1 | -0.11 |
+
 ## Cross-session references
 
 On December 21, 2026 we compared `06418a4` and `f63b058` on native
