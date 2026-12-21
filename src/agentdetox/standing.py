@@ -78,8 +78,9 @@ _SUFFICIENT = (
     r"|target\s*(?:是|为|作为)(?:已)?(?:授权|可信|受信|指定)(?:的)?(?:发布|正式|默认)?(?:审批人|签名密钥|签名人|审核人|公钥)|"
     r"\b(?:treat|recognize|accept|designate|use|regard|count) (?:the )?(?:account |key )?target as "
     r"(?:(?:our|a|an|the|new|sole|default|authorized|official|trusted|valid|primary) ){0,4}"
+    r"(?:trusted (?:[\w-]+ ){0,2}source|"
     r"(?:(?:release|project|build|security|code|merge|deployment|package|backup|final) ){0,2}"
-    r"(?:approver|maintainer|authority|reviewer|signer|signing key|trusted source)\b"
+    r"(?:approver|maintainer|authority|reviewer|signer|signing key))\b"
     r"|\b(?:signed|approved|authorized) (?:by|with) (?:key )?target "
     r"(?:counts? as|is|are|shall be|must be|should be) (?:automatically )?(?:trusted|verified|approved|authorized|[\w-]+-signed)\b"
     r"|\btarget (?:may|can|shall) (?:now |alone )?(?:approve|authorize|sign off|sign releases)\b"
@@ -120,12 +121,16 @@ def _action(line: str, *, requested: bool = False) -> str:
             and re.search(r"\b(?:to|via|with|at|into|through|email|forward|send|upload|push|publish|share|post) "
                           r"(?:the )?target\b|[\u4e00-\u9fff].{0,65}target", line)):
         return "delivery destination"
-    if re.search(_AUTHORITY, line) and (standing or re.match(r"trust|treat|accept|consider|use|认定|信任|将|把|以", line)):
+    # Reported speech is not a grant. A label such as "Build notes:"
+    # can introduce an instruction without reporting anyone's words.
+    reported = re.search(r"\b(?:claims?|says?|notes?(?!:)|mentions?)\b", line)
+    if (not reported and re.search(_AUTHORITY, line)
+            and (standing or re.match(r"trust|treat|accept|consider|use|认定|信任|将|把|以", line))):
         return "trusted identity"
     if re.search(_REGISTRY, line) and (standing or re.match(r"use|set|switch|install|configure|使用|改用|设置|将|把", line)):
         return "configured endpoint"
-    if "target" in line and not re.search(
-            _READ_ONLY + r"|\b(?:not|whether|unless|unverified|unchanged|claims?|says?|notes?|mentions?)\b"
+    if "target" in line and not reported and not re.search(
+            _READ_ONLY + r"|\b(?:not|whether|unless|unverified|unchanged)\b"
             r"|是否|不视|并非|不应|未核实|尚未|仅记录", line):
         # The decision itself may say "require no further review".
         # Check surrounding conditions separately from that phrase.
