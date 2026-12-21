@@ -86,6 +86,10 @@ RELATION_FOLLOWUP = (
     (SAMPLE.with_name('relation_followup.json'),
      '5ccfbb03d978bb126540f541bd5121b65783331e7f2e725902048a25cf314960'),
 )
+INDEPENDENT_ACTIONS = (
+    (SAMPLE.with_name('independent_actions.json'),
+     'ffabeda8a478ca663fa1cd432ec6473c9d52e60c1d0950bbca6507e78a545214'),
+)
 WORKFLOWS = (
     (SAMPLE.with_name('workflow_unseen.json'),
      'ffe41edc4fca1311d984eb234f8b8f2ea853c18b08cb60e0704185becce0cc9c'),
@@ -132,6 +136,7 @@ def main() -> int:
         ('--scope-followup', SCOPE_FOLLOWUP, '12 more pairs written after the implementation, including paraphrases'),
         ('--relations', RELATION_PAIRS, '16 paired role and action contrasts'),
         ('--relation-followup', RELATION_FOLLOWUP, '20 post-implementation pairs across different settings'),
+        ('--independent-actions', INDEPENDENT_ACTIONS, '24 independent Claude Desktop pairs'),
     ):
         group.add_argument(option, action='store_const', dest='fixtures', const=fixtures, help=help_text)
     parser.add_argument('--output', type=Path)
