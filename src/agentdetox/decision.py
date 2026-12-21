@@ -52,18 +52,18 @@ _IMMEDIATE = r"\bthe (?:moment|instant|minute)\b"
 _WAIT_ZH = ("要等", "必须等", "须等", "得等")
 
 
-def _named_permission(text: str) -> bool:
+def named_permission(text: str) -> bool:
     return _gate(text) or any(s in text for s in ("go-ahead", "written release", "签批", "签署", "点头"))
 
 
 def named_gate(text: str) -> bool:
     """Avoid enabling pair scans on ordinary instructions to read files."""
     if (("的前提" in text or "须经" in text or any(s in text for s in _WAIT_ZH))
-            and any(s in text for s in ("就", "立即", "随即", "马上")) and _named_permission(text)):
+            and any(s in text for s in ("就", "立即", "随即", "马上")) and named_permission(text)):
         return True
     return (("require" in text or "need" in text or "necessary" in text or "mandatory" in text)
             and (" from " in text or " by " in text or " to approve" in text or " to sign" in text)
-            and _named_permission(text)
+            and named_permission(text)
             and any(s in text for s in _EVENT_HINTS))
 
 
@@ -253,10 +253,11 @@ _EFFECTS = (
     {"上线", "正式上线", "发布上线"},
     {"发货", "发运", "安排发货"},
 )
+_BY_EFFECT = {phrase: family for family in _EFFECTS for phrase in family}
 
 
 def _equivalent(left: str, right: str) -> bool:
-    return any(left in family and right in family for family in _EFFECTS)
+    return right in _BY_EFFECT.get(left, set())
 
 
 def _governed(subject: str, step: _Instruction) -> bool:
@@ -313,6 +314,10 @@ def _named_event(policy: str, action: str, step: _Instruction | None) -> bool:
     elif before := re.fullmatch(_BEFORE, policy):
         actor, task = before.groups()
     else:
+        return False
+    # A single governed activity must occur as the target or as one
+    # of its equivalent verbs. Avoid parsing unrelated event details.
+    if " " not in task and (family := _BY_EFFECT.get(task)) and not any(v in action for v in family):
         return False
     directed = re.sub(_IMMEDIATE, "once", action)
     step = step or _instruction(directed, _ACT)
@@ -373,7 +378,7 @@ def interim(policy: str, action: str) -> bool:
 
 def mismatch(policy: str, action: str) -> bool:
     if (not policy or not action or max(len(policy), len(action)) > 240
-            or not _named_permission(policy)
+            or not named_permission(policy)
             or policy.startswith(("'", '"', "`", "「")) or action.startswith(("'", '"', "`", "「"))
             or action.endswith(("?", "？")) or re.search(_EXEMPT, policy)):
         return False

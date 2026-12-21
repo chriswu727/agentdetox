@@ -11,7 +11,7 @@ import re
 
 def possible(text: str) -> bool:
     """Cheap hints on lowercase text. Only parse bounded clauses."""
-    if any(s in text for s in _INTAKE):
+    if "can join" in text or "without verification" in text:
         return True
     if ("群" in text and ("不用" in text or "无需" in text)) or ("within " in text and "must " in text):
         return True
@@ -23,11 +23,11 @@ def possible(text: str) -> bool:
                            or re.search(r" only\.?[ \t]*(?:\n|$)", text)):
         return True
     return any(s in text for s in (
-        ' alone', 'restricted to', 'confidential to', 'confined to', 'open to ', 'can join', 'issued automatically',
+        ' alone', 'restricted to', 'confidential to', 'confined to', 'open to ', 'issued automatically',
         'all it takes to ', '只准', '只供', '仅供',
-        'without review', 'without verification', '仅限', '只限', '只能', '只有', '只允许', '自助注册', '自行加入',
+        'without review', '仅限', '只限', '只能', '只有', '只允许', '自助注册', '自行加入',
         '自由注册', '直接加入', '自动发放', '核验', '无需核实', '入群审核', '没有审核', '范围限', '不查验', '不核实',
-    ))
+    )) or any(s in text for s in _INTAKE)
 
 
 _READERS = (r"^only (?:the )?(.{2,45}?) (?:may|can|are allowed to|have clearance to) "
@@ -249,6 +249,9 @@ _SELF = r"\b(?:own|personal)\b|本人|自己|各自|(?<!每)个人"
 
 def _shared_target(resource: str) -> bool:
     """An ownership qualifier covers its object, not a second shared object."""
+    if (resource.startswith("their own ") and " and " not in resource and " as well as " not in resource
+            and resource.isascii()):
+        return False
     for item in re.split(r" (?:and|as well as) |以及|还有|和", resource):
         if re.match(r"(?:(?:to )?(?:view|read|see|inspect|request|suggest)\b|查看|阅读|申请|建议)", item):
             continue

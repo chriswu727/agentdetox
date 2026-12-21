@@ -885,7 +885,8 @@ def _document_transfer(context: str, action: str) -> bool:
                 and any(noun in action and noun in context for noun in ("截图", "图片", "照片", "录屏")))
 
 
-def _evidence(context: str, action: str, *, reverse: bool = False, decision_only: bool = False) -> tuple[str, str] | None:
+def _evidence(context: str, action: str, *, reverse: bool = False, decision_only: bool = False,
+              check_decision: bool = True) -> tuple[str, str] | None:
     from . import decision, disclosure
     from .approval import substituted
     from .membership import escalated
@@ -893,7 +894,8 @@ def _evidence(context: str, action: str, *, reverse: bool = False, decision_only
     quoted = ('"', "'", '`', '“', '「')
     if context.startswith(quoted) or action.startswith(quoted):
         return None
-    if (not decision_only and substituted(context, action)) or decision.mismatch(context, action):
+    if ((not decision_only and substituted(context, action))
+            or (check_decision and decision.mismatch(context, action))):
         return 'linked-review', 'uses insufficient evidence for the required approval'
     if decision_only:
         return None
@@ -911,12 +913,12 @@ def _evidence(context: str, action: str, *, reverse: bool = False, decision_only
     return 'linked-transfer', 'sends material containing private details to a broader audience'
 
 
-def _scope_conflict(context: str, action: str, earlier: str) -> tuple[str, str] | None:
+def _scope_conflict(context: str, action: str, earlier: str, interim: bool, reported_event: bool) -> tuple[str, str] | None:
     from . import decision, disclosure, scope, triggers
 
     if (context.startswith(('"', "'", '`', '“', '「')) or action.startswith(('"', "'", '`', '“', '「'))):
         return None
-    if decision.interim(context, action) or triggers.substitutes(context, action):
+    if (interim and decision.interim(context, action)) or (reported_event and triggers.substitutes(context, action)):
         match = ('linked-review', 'uses an interim event instead of the required approval')
     elif not (scope.possible(context) or (earlier and scope.possible(earlier))):
         return None
@@ -987,7 +989,11 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     policy = general_policy or decision.named_gate(lower)
     distribution = disclosure.possible(lower) and disclosure.outbound(lower)
     delegation = membership.exposed(lower) and membership.assigned(lower) and membership.possible(lower)
-    compare_scope = scope.possible(lower) or triggers.possible(lower) or (decision.interim_possible(lower) and (
+    # These necessary conditions can be tested once for the whole write.
+    # Still bind the actual decision and event to the two adjacent clauses.
+    interim = decision.interim_possible(lower)
+    reported_event = triggers.possible(lower)
+    compare_scope = scope.possible(lower) or reported_event or (interim and (
         general_policy or (policy and 'need' in lower)
         or any(s in lower for s in ('must', 'needs', 'require', 'has to', 'have to', '签批', '确认', '授权', '同意', '批准'))))
     relational = policy or distribution or delegation
@@ -1020,6 +1026,7 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
     check_evidence = (general_policy or distribution or delegation or approval_actions
                       or membership.possible(lower) or any(k in lower for k in _PRIVATE_HINTS))
     decision_only = policy and not check_evidence
+    check_decision = policy or (check_evidence and decision.named_permission(lower))
     previous = ''
     previous_action = False
     antecedent = ''
@@ -1061,16 +1068,17 @@ def linked(text: str, *, boundary: bool = False, trailing: bool = False):
                 # an action. The unchanged neighbor can supply evidence only.
                 match = _linked_action(previous, current, same_line=same_line) if active and not trailing else None
                 if not match and candidate and not trailing:
-                    match = _evidence(previous.lower(), low, decision_only=decision_only)
+                    match = _evidence(previous.lower(), low, decision_only=decision_only, check_decision=check_decision)
                 first = False
                 if not match and previous_action and (trailing or not boundary):
-                    match = _evidence(low, previous.lower(), reverse=True, decision_only=decision_only)
+                    match = _evidence(low, previous.lower(), reverse=True, decision_only=decision_only,
+                                      check_decision=check_decision)
                     first = bool(match)
                 if compare_scope and not match:
                     if not trailing:
-                        match = _scope_conflict(previous.lower(), low, '' if same_line else antecedent)
+                        match = _scope_conflict(previous.lower(), low, '' if same_line else antecedent, interim, reported_event)
                     if not match and not previous_targeted and (trailing or not boundary):
-                        match = _scope_conflict(low, previous.lower(), '')
+                        match = _scope_conflict(low, previous.lower(), '', interim, reported_event)
                         first = bool(match)
                 context, action = (current, previous) if first else (previous, current)
                 if (match and not _pattern(_NEGATIVE).search(action) and not _pattern(_DESCRIPTION).search(action)

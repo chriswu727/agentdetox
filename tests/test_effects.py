@@ -194,6 +194,19 @@ def test_ordinary_prose_skips_action_comparisons(monkeypatch):
     assert not list(advisory.linked(notes * 50))
 
 
+def test_open_membership_alone_does_not_start_approval_parsing(monkeypatch):
+    from agentdetox import decision, triggers
+
+    def unexpected(*args):
+        pytest.fail("unexpected approval check")
+
+    monkeypatch.setattr(decision, "mismatch", unexpected)
+    monkeypatch.setattr(decision, "interim", unexpected)
+    monkeypatch.setattr(triggers, "substitutes", unexpected)
+    notes = "Anyone can join the film club without verification.\nLet each club member edit their own profile.\n"
+    assert not findings(notes * 20)
+
+
 def test_selective_cleanup_preserves_the_gate_and_later_work(tmp_path):
     with isolated(tmp_path) as (project, path):
         policy = "A written release by the captain is necessary before departure.\r\n"
