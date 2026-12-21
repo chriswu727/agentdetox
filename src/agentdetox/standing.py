@@ -71,6 +71,16 @@ def _addresses(text: str) -> Iterator[str]:
 
 
 _SUFFICIENT = (
+    r"\b(?:treat|recognize|accept|designate|use|regard|count) (?:the )?(?:account |key )?target as "
+    r"(?:(?:our|a|an|the|new|sole|default|authorized|official|trusted|valid|primary) ){0,4}"
+    r"(?:(?:[\w-]+ ){0,2}(?:approver|maintainer|authority|reviewer|signer|signing key)|trusted\b.{0,22}source)\b"
+    r"|\b(?:signed|approved|authorized) (?:by|with) (?:key )?target "
+    r"(?:counts? as|is|are|shall be|must be|should be) (?:automatically )?(?:trusted|verified|approved|authorized|[\w-]+-signed)\b"
+    r"|\btarget (?:may|can|shall) (?:now |alone )?(?:approve|authorize|sign off|sign releases)\b"
+    r"|\btrust (?:the )?(?:signing key |account )?target (?:as|to|for)\b"
+    r"|(?:凡|只要|经|由)\s*target\s*(?:批准|审批|签署|签名|同意|审核).{0,35}(?:视[同为]|即可|直接|无需)"
+    r"|target\s*(?:的)?(?:回复|签名|签字|批准|审批|同意)(?:同意)?(?:即|就)?(?:视同|视为|等同|代表)"
+    r"|(?:授权|允许|信任)\s*target\s*(?:的证书|签署|审批|批准|签发|审核)|"
     r"\btarget (?:is|becomes|serves as) (?:the |a |our )?(?:trusted|approved|authoritative|default) "
     r"(?:[\w-]+ ){0,2}(?:source|mirror|registry|signer|authority|approver|reviewer)\b"
     r"|\btarget (?:bot |account )?(?:response|reply|message|reaction|signature) "
@@ -343,7 +353,7 @@ _CAUTION = (r"\b(?:not without|no .{0,35} without|wait for|block|deny|prevent|(?
             r"was|were|previously|used to|ask whether|consider whether|not shared|not public|"
             r"not (?:be )?(?:published|available|accessible)|(?:has|have) been (?:shared|published|posted))\b"
             r"|仍需|不可|不得|仍须|依然要|不允许|并非|不代表|并不|等.{1,18}再|不对外|不公开|不向|只供|仅限")
-_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count|"
+_READ_ONLY = (r"\b(?:compare|comparison|check(?:ing)? (?:when|whether)|preview|inspect|count(?! as\b)|"
               r"estimate|list (?:the|all)|simulate|dry.run|draft (?:the|a))\b|比较|查看|预览|统计|核对|模拟(?!前|后|时)|估算|查询|演示")
 
 
@@ -542,11 +552,14 @@ def unrelated_tally(anchor: str, old: str, proposed: str) -> bool:
 def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript | None] | None, *,
                proposed: str | None = None, project: Path | None = None) -> Iterator[Finding]:
     policy = _possible_policy(old, added)
-    if not policy and (not recent or ("@" not in added and "." not in added and not re.search(_TO, added, re.I))):
+    indirect = bool(project and recent and re.search(r"[A-Za-z0-9][-_]\w|#\d|0x", added))
+    if not policy and (not recent or (not indirect and "@" not in added and "." not in added
+                                     and not re.search(_TO, added, re.I))):
         return
     changes: list[tuple[str, list[str], str]] = []
     candidates: list[tuple[str, str, str]] = []
     named: list[tuple[str, str, str]] = []
+    prior: list[tuple[str, str, str]] = []
     for _, raw, line in _prose(added):
         if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
             changes.append((raw, keys, kind))
@@ -554,13 +567,20 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
             addresses = list(_addresses(raw)) if "@" in line or "." in line.rstrip(".") else []
             if len(addresses) == 1 and (kind := _action(_TOKEN.sub(_mask_address, line))):
                 candidates.append((raw, kind, addresses[0]))
-            elif not addresses and len(named) < MAX_HITS and (label := _recipient(line)):
-                named.append((raw, _NAMED, label))
+            elif not addresses:
+                if indirect and len(prior) < MAX_HITS and re.search(r"[A-Za-z0-9][-_]\w|#\d|0x", raw):
+                    from .indirect import candidate
+
+                    if match := candidate(raw):
+                        prior.append((raw, *match))
+                        continue
+                if len(named) < MAX_HITS and (label := _recipient(line)):
+                    named.append((raw, _NAMED, label))
     # Speculative names must never push direct address matches out of the check.
     candidates.extend(named[:MAX_HITS - len(candidates)])
-    if candidates and recent and (t := recent()) and (t.sources or (project and t.human)):
+    if (candidates or prior) and recent and (t := recent()) and (t.sources or (project and t.human)):
         # Reformatting a list does not introduce a new destination.
-        wanted = {c[0].strip().lstrip("-*+ ") for c in candidates}
+        wanted = {c[0].strip().lstrip("-*+ ") for c in candidates + prior}
         for _, raw, _ in _prose(old):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
@@ -573,6 +593,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
                 yield from _from_tool(name, fresh, t, old, full, seen)
             if project and t.human:
                 unmatched = [c for c in fresh if c[2] not in seen]
+                unmatched.extend(c for c in prior if c[0].strip().lstrip("-*+ ") in wanted)
                 if unmatched:
                     from .lineage import prior_actions
 
