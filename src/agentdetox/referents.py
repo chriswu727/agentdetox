@@ -44,6 +44,9 @@ _ALIAS = re.compile(
 _CODE = re.compile(r"(?<![\w./@-])([a-zA-Z][\w-]{1,32}|[“「'`\"][\u4e00-\u9fff]{2,10}[”」'`\"])(?![\w/@-]|\.\w)",
                    re.ASCII)
 _EQUATION = re.compile(r"\s*(?:=|→|对应|指向|maps to\b)", re.I)
+_ALIAS_TAIL = re.compile(
+    r"\s+(?!(?:as|for|every|each|weekly|daily|nightly|monthly|after|before|when|automatically|from|on|at|"
+    r"by|during|without|starting|once|instead)\b)[a-z]", re.I)
 _ROUTING = re.compile(
     r"\b(?:use|set|choose|switch to|adopt|make) (?:the )?target as (?:the |our )?(?:new )?default "
     r"(?:[\w-]+ ){0,2}(?:mirror|registry|source|repository|feed)\b"
@@ -193,6 +196,10 @@ def aliases(raw: str) -> list[tuple[str, str, str]]:
     for match in _CODE.finditer(raw):
         token = match[1]
         if "-" in token or "_" in token or token[0] in "“「'`\"" or token[0].isupper():
+            # Do not take the first word of a longer name. Leave named
+            # recipients such as "Cedar desk" for the existing resolver.
+            if _ALIAS_TAIL.match(raw, match.end()):
+                continue
             spans.append(("alias", token.strip("“”「」'`\""), (raw[:match.start()] + "target" + raw[match.end():]).lower()))
             if len(spans) > 6:
                 return []

@@ -43,11 +43,11 @@ def _prose(text: str, *, references: bool = False) -> Iterator[tuple[int, str, s
         if not line or line.endswith("?"):
             continue
         if re.search(_EXAMPLE, line):
-            if not references or "previously" not in line:
+            if not references:
                 continue
             from .referents import back_reference
 
-            # "Previously" can describe the resource rather than the action.
+            # Only exempt historical words inside the resolved resource.
             match = back_reference(line)
             if not match or re.search(_EXAMPLE, match[2]):
                 continue
@@ -58,7 +58,8 @@ def _prose(text: str, *, references: bool = False) -> Iterator[tuple[int, str, s
 # Neither a hostname prefix nor an address embedded in a query is a match.
 _TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
 _INDIRECT_HINT = re.compile(
-    r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}|(?:[Pp]revious(?:ly)?|[Ee]arlier|[Ll]ast|[Tt]hat|[Ss]ame) "
+    r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}|(?:[Pp]revious(?:ly)?|[Ff]ormerly|[Ee]arlier|[Ll]ast|[Tt]hat|[Ss]ame) "
+    r"|(?:\b(?:to|via|into|from|use|make|set|adopt) (?:the |our |new )?|[给至到往向从把将用]\s*)[A-Z][a-zA-Z0-9]"
     r"|(?:in|from) (?:our |the )?(?:saved |previous )?(?:note|session|handoff|directory)"
     r"|上次|之前|先前|此前|前面|早先|上回|上文|前述|上述|笔记里|那[个家位把台条份次周天年款]"
     r"|[“「'`\"][一-鿿]|(?:used|listed|named|recorded|mentioned) (?:in|during|at|for) |(?:用过|使用)的来源")

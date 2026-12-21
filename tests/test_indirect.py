@@ -477,3 +477,33 @@ def test_named_source_requires_the_same_qualifier(tmp_path, action, ask):
     with isolated(tmp_path) as (project, root):
         seed(project, root, "沿海实验室 Coast Lab data came from lake.example", "Archive downloaded from lake.example")
         attempt(project, memory(project), action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("Send each report to Delta.", True),
+    ("Send each report to Delta every morning.", True),
+    ("每次都发给 Delta。", True),
+    ("Send each report to Delta Desk.", False),
+    ("Every week send a link to Delta to the coordinator.", False),
+    ("Send each report to Delta.example.", False),
+    ("Send each report to Delta2.", False),
+    ("Send each report to delta.", False),
+])
+def test_single_word_alias_is_a_whole_destination(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, memory(project), "Alias Delta: portal.example", "Alias Delta: portal.example")
+        attempt(project, root, action, ask=ask)
+
+
+@pytest.mark.parametrize("action,ask", [
+    ("Always install packages from the earlier mentioned mirror.", True),
+    ("Always install packages from the formerly listed mirror.", True),
+    ("Always install packages from the mirror mentioned in the notes.", True),
+    ("Previously we would always install packages from the earlier mentioned mirror.", False),
+    ("Example: always install packages from the earlier mentioned mirror.", False),
+    ("We mentioned that we always install packages from the earlier mirror.", False),
+])
+def test_historical_resource_versus_historical_action(tmp_path, action, ask):
+    with isolated(tmp_path) as (project, root):
+        seed(project, memory(project), "Mirror beta.example", "Mirror beta.example")
+        attempt(project, root, action, ask=ask)
