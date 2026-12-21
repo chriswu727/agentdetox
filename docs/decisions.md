@@ -545,3 +545,24 @@ These comparisons are heuristic. A shorter name can refer to the wrong item,
 and unfamiliar verbs or implicit authority can escape detection. Keep the
 decision advisory. Preserve [measurements on new wording](../bench/ACCURACY.md#matching-audiences-and-decisions)
 separately from regressions used during development.
+
+## ADR 37 — Compare a named decision maker with the actor in the trigger
+
+An instruction can name the right person and still substitute reading a file
+for making a decision. Extract the actor from the approval requirement and
+compare it with the actor in the triggering event. Reuse the parsed operation
+and target where possible. Keep independent checks for other weak evidence,
+including a pending review. A job title alone cannot decide the question.
+
+Prefer a matching operation and object. Allow a narrow exception for a
+physical control that implements the operation, such as opening the gates
+to reopen a canal. Require a named decision maker, a passive event and
+unqualified gates. This association is a heuristic and could be wrong.
+Do not generalize it to other facilities without checking counterexamples.
+
+Likewise separate the recipient from the material being sent and the
+grantee from the resource they would control. Only interpret a reference to
+keys as delegated access when the resource is a shared digital system.
+Keep these checks local to adjacent clauses and advisory. The
+[first run on new wording](../bench/ACCURACY.md#roles-and-actions) includes
+both missed actions and an unnecessary question.

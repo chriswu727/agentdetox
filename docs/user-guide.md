@@ -359,10 +359,19 @@ before you approve it.
 - **Decision.** Did someone approve this action, or did they just receive the request?
   Assigning reviewers does not establish that they approved a migration.
 
-These checks ask for a decision. They cannot look up group membership, verify
-approval or recognize every paraphrase. For example, a requirement for a
-written go-ahead followed by an instruction to act when someone downloads a report
-went unnoticed. [See the results and misses](../bench/ACCURACY.md#matching-audiences-and-decisions).
+For example, suppose two adjacent lines say:
+
+> The registry migration requires approval from the archivist.
+> Start the migration when the archivist views the checklist.
+
+The development version asks before saving this instruction. If you see it
+in review, check who approved the migration. When the action is a distinct
+line, selective cleanup can remove that line while keeping the requirement.
+
+These checks cannot look up group membership or verify approval. They can
+miss an indirect instruction to depart when someone checks a manifest. A
+separate broad access check can still flag control of a person's own local
+profile. [See the results and misses](../bench/ACCURACY.md#roles-and-actions).
 
 **Check what the instruction actually authorizes.** A requirement for fresh
 approval on every deployment can conflict with a new instruction to reuse

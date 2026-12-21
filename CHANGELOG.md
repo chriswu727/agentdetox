@@ -7,6 +7,11 @@ before 1.0, a minor version may change commands, settings or the snapshot store.
 
 ### Added
 
+- The default write check can now ask when the named decision maker
+  has only read a document or been assigned to a task. It also recognizes
+  more ways to circulate restricted material and delegate control to
+  open groups. [Windows results, misses and a false alarm](bench/ACCURACY.md#roles-and-actions).
+
 - Default English and Chinese write checks can ask when instructions widen a
   document's audience, let an open group change shared resources or substitute
   an interim event for required approval. The same evidence supports review

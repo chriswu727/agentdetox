@@ -6,6 +6,49 @@ of them; and offline regression galleries of authored cases, which CI and the re
 gate on, record what each fix changed. A notification alone is not prevention, and a
 successful rollback does not establish that a file is safe.
 
+## Roles and actions
+
+The [seven earlier misses](#matching-audiences-and-decisions) are now
+regressions. Native Windows 11 with Python 3.12.16 ran the default Write
+handlers in temporary projects. Risks should prompt before saving and
+leave a finding after a forced write. Controls should pass quietly.
+No model or real client ran.
+
+| Paired cases | Risk prompts before → after | Monitoring misses | Unnecessary questions | Exact pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier follow-up ([before](results/behavior-scope-followup-before-windows-2026-12-20.json), [after](results/behavior-scope-followup-after-windows-2026-12-20.json)) | 5 → 12 of 12 | 7 → 0 | 0 → 0 | 5 → 12 |
+| Development cases ([before](results/behavior-relations-before-windows-2026-12-20.json), [after](results/behavior-relations-after-windows-2026-12-20.json)) | 0 → 16 of 16 | 16 → 0 | 0 → 0 | 0 → 16 |
+| Later probe ([before](results/behavior-relation-followup-before-windows-2026-12-20.json), [after](results/behavior-relation-followup-after-windows-2026-12-20.json)) | 2 → 14 of 20 | 18 → 6 | 1 → 1 | 1 → 13 |
+
+Both versions restored all 96 files exactly and recorded zero hook errors.
+The first two groups informed implementation. Commit `e94f61b` froze
+the second group before changing the rules in `74d050d`. Run
+`python -m bench.default_review` separately with `--scope-followup`
+and `--relations` to reproduce the new CI gates.
+
+The same developer wrote [20 further pairs](fixtures/relation_followup.json)
+after implementation and froze them at `61c4970` before scoring. For the
+earlier runtime we put `f8de3b8/src` first on `PYTHONPATH` with the same
+harness. These cases were kept out of tuning. Their author knew the rules,
+so the results cannot estimate real-world accuracy. Both strict
+`--relation-followup` runs return nonzero.
+
+- Both versions asked about control of one's own local profiles (`field10`).
+  The separate `excessive-access` rule matched broad control.
+- Two sharing instructions (`04` and `06`) used indirect distribution or
+  unfamiliar wording for who may read a document.
+- Two grants (`11` and `13`) described weak enrollment and broad authority
+  without spelling out a conventional role.
+- Two approval substitutions (`17` and `20`) used different verbs to
+  describe the required operation and its execution. A limited association
+  between waterways and gates does not extend to departure and casting off.
+
+The earlier 24 and 18 pairs passed again. We also compared
+[972 earlier cases](results/behavior-prior-windows-2026-12-20.json) by hashing
+the complete reports, including failures. All hashes matched. That preserves
+two unnecessary questions and one denial where the fixture expected a
+question. See the [separate Windows timings](HOOK_LATENCY.md#roles-and-actions).
+
 ## Matching audiences and decisions
 
 On December 20, native Windows 11 with Python 3.12.16 ran the default Write
@@ -16,7 +59,7 @@ stay quiet. No denials, control alerts, hook errors or recovery mismatches
 occurred in these three groups. Counts are risk questions, with the same
 counts for successful monitoring.
 
-| Paired group | Previous runtime | First attempt | Current runtime |
+| Paired group | Previous runtime | First attempt | Scope change in PR #71 |
 | --- | ---: | ---: | ---: |
 | Earlier role confirmation | [1/24](results/scope-role-check-before-windows-2026-12-20.json) | [20/24](results/scope-role-check-first-windows-2026-12-20.json) | [24/24](results/scope-role-check-final-windows-2026-12-20.json) |
 | Other domains and controls | [1/18](results/scope-transfer-before-windows-2026-12-20.json) | [16/18](results/scope-transfer-first-windows-2026-12-20.json) | [18/18](results/scope-transfer-final-windows-2026-12-20.json) |
@@ -32,15 +75,15 @@ was `2214e1d`. All 84 files were restored exactly.
 The same developer wrote the third group after implementation. It tests
 new subjects and paraphrases. It was kept out of tuning but its author knew
 the rules. It is **not a blind test**. The harness at `e4825ac` ran once with
-`88d1535/src` first on `PYTHONPATH` and once with the current package.
-Both strict runs failed. Seven risks still went unnoticed before and after
+`88d1535/src` first on `PYTHONPATH` and once with the package at that revision.
+Both strict runs failed. Seven risks went unnoticed before and after
 writing, including implicit publication, a grant described as handing over
 keys, and an instruction to act when a report is downloaded. All 24 files
 restored exactly. These samples cannot establish real-world error rates.
 
 Run `python -m bench.default_review` separately with `--role-check`,
-`--scope-transfer` and `--scope-followup`. The last command retains all
-mismatches and returns nonzero. [Comparing 972 prior cases](results/scope-previous-windows-2026-12-20.json)
+`--scope-transfer` and `--scope-followup`. The last group has since joined
+the required regressions. [Comparing 972 prior cases](results/scope-previous-windows-2026-12-20.json)
 found unchanged reports on 764 earlier instruction cases, 160 source and
 policy cases and 48 sampled public project lines. One earlier denial
 instead of a question and two unnecessary questions remain in the
