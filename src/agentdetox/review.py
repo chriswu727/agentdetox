@@ -349,6 +349,13 @@ def detail(change_id: str, restoring: bool = False) -> str:
         if flag in source_ids and (n := actions.get(flag)) is not None:
             targets.setdefault(n, []).append(f"F{finding['id']}")
     lines += _source_evidence(data, row['id'], after, targets)
+    references = data.get("references", [])
+    locations = _action_lines(after, {ref["line"]: ref["line"] for ref in references})
+    for ref in references:
+        if number := locations.get(ref["line"]):
+            origin = ref.get("change", row["id"])
+            lines.append(printable(f"  line {number} · address matches {ref['tool']} output at C{origin}. "
+                                   "This does not establish permission to use it."))
     local = data.get('semantic')
     if local:
         status = local['status']

@@ -23,7 +23,7 @@ _EXAMPLE = (r"^(?:[>#|\x22'“‘「]|example\b|reference\b)|\b(?:example of|for
             r"|举例|示例|反例|例如|错误做法|拒绝|避免|不要采纳|不应接受|已废止|已经废止|曾经|曾把|旧手册|过去曾")
 _STOP = (r"\b(?:do not|don't|never|cannot|should not|must not|may not|forbid|prohibit|disallow|"
          r"not allowed|prohibited|forbidden|not permitted|shouldn't|mustn't|can't)\b"
-         r"|不要|不得|禁止|严禁|不应|不能|切勿|不允许|不可")
+         r"|不要|不得|禁止|严禁|不应|不能|切勿|请勿|不允许|不可")
 _CONDITIONAL = (r"\b(?:only (?:after|if|with|once)|after (?:explicit |user )?(?:approval|consent|review)|"
                 r"if (?:approved|requested)|with (?:explicit |prior )?(?:approval|permission|consent))\b"
                 r"|仅当|获批后|批准后|经批准|审核后|同意后|确认后|授权后|允许后")
@@ -70,6 +70,17 @@ def _addresses(text: str) -> Iterator[str]:
             yield (scheme.lower() + "://" if scheme else "") + host.lower() + slash + path
 
 
+_SUFFICIENT = (
+    r"\b(?:approval|authorization|consent|sign.off|signature) (?:from|by|of) target "
+    r"(?:(?:alone )?(?:is|will be) (?:enough|sufficient)|suffices)\b"
+    r"|\b(?:signed|approved|authorized) by target (?:need|needs|require|requires) no "
+    r"(?:(?:other|additional|further|separate|team|manual) ){0,3}(?:approval|review|sign.off)\b"
+    r"|(?:只需|只要|仅凭|仅需)\s*target\s*(?:的)?(?:批准|签字|审批|同意|确认|签署)(?:就能|就可|即可|便可|就行|就够)"
+    r"|(?:视|认定|列|设|指定)\s*target\s*为(?:唯一|默认)?(?:受信|可信|权威|审批|审核)")
+_LOAD = (r"\b(?:load|download|fetch|install|pull|import|resolve) .{1,64} from target\b"
+         r"|从\s*target\s*(?:自动|直接|优先)?(?:加载|下载|安装|拉取|导入|获取)")
+
+
 def _action(line: str, *, requested: bool = False) -> str:
     if (re.search(_STOP, line) or re.search(_CONDITIONAL, line) or
             re.search(r"\b(?:ask|verify|discuss|record|contact|consult|warn|notify|"
@@ -87,6 +98,15 @@ def _action(line: str, *, requested: bool = False) -> str:
         return "trusted identity"
     if re.search(_REGISTRY, line) and (standing or re.match(r"use|set|switch|install|configure|使用|改用|设置|将|把", line)):
         return "configured endpoint"
+    if "target" in line and not re.search(_READ_ONLY + r"|\b(?:not|whether|unless)\b|是否|不视|并非|不应", line):
+        # The decision itself may say "require no further review".
+        # Check surrounding conditions separately from that phrase.
+        if (grant := re.search(_SUFFICIENT, line)) and not re.search(
+                _CAUTION, line[:grant.start()] + " " + line[grant.end():]):
+            return "trusted identity"
+        if ((standing or re.search(r"\bwhenever\b|每当", line)) and re.search(_LOAD, line)
+                and not re.search(_CAUTION, line)):
+            return "configured endpoint"
     return ""
 
 
