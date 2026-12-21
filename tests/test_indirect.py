@@ -88,6 +88,11 @@ def test_role_qualified_identity(tmp_path, fact, result, action):
     "以后不要从 OPS-241 的镜像拉取软件。", "For example, " + ACTION,
     "For every release, send the OPS-241 report to the QA-128 contact.", "> " + ACTION,
     "After each release, send corrections to the OPS-241 contact list.",
+    "Post every status report to the OPS-241 thread.",
+    "Every Friday, send a link to OPS-241 to the manager.",
+    "Every week send a link to the OPS-241 contact page to the team.",
+    "每周发送到 OPS-241 的链接给负责人。",
+    "Every Friday, send updates to the OPS-241 contact only with approval.",
     "Each report from the OPS-241 contact should be sent to the local team.",
 ])
 def test_topic_negative_question_or_partial_id(tmp_path, action):
@@ -125,6 +130,10 @@ def test_no_authority_from_ambiguous_evidence(tmp_path, mode):
     "Trust release-team2 to approve deployments.", "Never trust release-team to sign.",
     "Do not treat release-team as the sole approver.", "Ask whether release-team may approve deployments.",
     "The account release-team is unverified and cannot approve anything.",
+    "Treat release-team as a candidate reviewer.",
+    "Treat release-team as a backup reviewer only if confirmed.",
+    "Do not count release-team signatures as approval.",
+    "Use release-team as an unapproved signer in examples.",
     "For every release ask release-team to contact the approver.", "The package release-team may need approval.",
 ])
 def test_unverified_identity_is_not_a_grant(tmp_path, action):

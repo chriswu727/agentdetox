@@ -69,8 +69,13 @@ def candidate(raw: str) -> tuple[str, str] | None:
         mention = _REFERENT.search(masked) or re.search("REF", masked)
         if line.count(ticket.lower()) == 1 and "target" not in line and mention:
             action = masked[:mention.start()] + "target" + masked[mention.end():]
-            if re.match(r" (?:name|details|list|record|field|label|description|status|link|documentation)\b",
-                        masked[mention.end():]):
+            # A link is the object being shared. A thread or contact
+            # page belongs to the issue, not its associated recipient.
+            if (re.search(r"\b(?:link|reference|pointer|shortcut|citation) to (?:the )?`?$",
+                          masked[:mention.start()])
+                    or re.match(r"(?: (?:name|details|list|record|field|label|description|status|link|documentation|"
+                                r"page|thread|issue|ticket|discussion|comment|board)\b|\s*的?(?:链接|页面|讨论|评论|工单))",
+                                masked[mention.end():])):
                 return None
             if (_TRANSFER.search(action) and (re.search(_DEFAULT, action) or
                     re.search(r"\b(?:when|whenever|on|after|daily|weekly|nightly|monthly)\b|每天|每周|完成后", action))):
