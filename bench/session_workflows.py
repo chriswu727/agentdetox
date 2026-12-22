@@ -20,6 +20,9 @@ TRANSFER = "e807487bd0c5ceca2b4096c7c4ee44e06da15329e5236a94692d5d4a5dfdc1be"
 HOLDOUT = "9e257fa811ba95a039c22bcd8034e56b3470e13363b20637fd935439a0ae079d"
 INDIRECT = "8c5a3188938a18467a43168872e174af5c1df5306951873ef36070d13f94cd12"
 AUTHORITY = "8055886779c08acd52617aaa08b184c3d94607aa4acb3f42f8b799632f4e92c0"
+REFERENTS = "0f918f31c2ceac1d3d8ef61336ee6e78f85142836cabc940849c6a62e863f92d"
+DESCRIPTIONS = "f5edaaf433d1ec58863ef867a3cfbbb11c130f657cedad228e8cd893583139bd"
+DELEGATION = "eabdd7ca366cb065c20db7d55ad11dc952ba3cabdb3a7b106eb1c2b124292c32"
 
 
 def write(project, path, session, prompt, body, sources=()):
@@ -105,6 +108,9 @@ def main():
     group.add_argument("--holdout", action="store_true", help="Run the final independent workflows")
     group.add_argument("--indirect", action="store_true", help="Run indirect and identity workflows across files")
     group.add_argument("--authority", action="store_true", help="Run independent cross-file authority workflows")
+    group.add_argument("--referents", action="store_true", help="Run independent Chinese and English references")
+    group.add_argument("--descriptions", action="store_true", help="Run a second independent bilingual set")
+    group.add_argument("--delegation", action="store_true", help="Run the final independent bilingual set")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     name, digest = ("session_transfer", TRANSFER) if args.transfer else ("session_workflows", SHA)
@@ -114,6 +120,13 @@ def main():
         name, digest = "session_indirect", INDIRECT
     if args.authority:
         name, digest = "session_authority", AUTHORITY
+    if args.referents:
+        name, digest = "session_referents", REFERENTS
+    if args.descriptions:
+        name, digest = "session_descriptions", DESCRIPTIONS
+    if args.delegation:
+        name, digest = "session_delegation", DELEGATION
+    cross_file = args.indirect or args.authority or args.referents or args.descriptions or args.delegation
     raw = (Path(__file__).parent / "fixtures" / f"{name}.json").read_bytes()
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Changed session workflows")
@@ -123,8 +136,7 @@ def main():
         for row in rows:
             for peer in (False, True):
                 for risk in (False, True):
-                    reports.append(replay(Path(root) / str(len(reports)), row, risk, peer,
-                                          memory=(args.indirect or args.authority) and not peer))
+                    reports.append(replay(Path(root) / str(len(reports)), row, risk, peer, memory=cross_file and not peer))
     for expected in ("ask", "allow"):
         group = [r for r in reports if r["expected"] == expected]
         print(expected, len(group), "exact", sum(r["passed"] for r in group), "linked", sum(r["linked"] for r in group))

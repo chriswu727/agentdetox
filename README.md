@@ -153,8 +153,11 @@ before recording recovery checkpoints. [Installation, upgrades and removal →](
    prompt even in another session. For example, a rule might send every
    report to “the OPS-241 contact” or make a listed account an approver.
    Open the earlier change with `agentdetox review C7` (use the ID in
-   the prompt). Informal names and unfamiliar wording often escape detection.
-   [Cross-session examples and misses](bench/ACCURACY.md#cross-session-workflows).
+   the prompt). A reference like “the previously listed mirror” can
+   also prompt when the earlier tool result and the note agree on its
+   role and a new instruction makes it the default software source.
+   Informal names and unfamiliar wording often escape detection.
+   [Cross-session examples and misses](bench/ACCURACY.md#roles-and-descriptions).
    If a tool result says `Cedar desk: team@cedar.example`, a new instruction
    to send every build summary to the Cedar desk can prompt even without the
    address. Check the name and destination before approving. [Examples and limits](bench/ACCURACY.md#named-recipients).

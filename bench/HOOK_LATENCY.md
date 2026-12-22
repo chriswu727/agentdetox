@@ -1,5 +1,88 @@
 # Hook latency
 
+## Roles and descriptions
+
+We alternated `4352c34` and `bb8c990` on native Windows 11 with Python
+3.12.16 and the Windows helper on December 21, 2026. Each benign case
+ran as 100 timed subprocess pairs plus one warmup per version. The two
+versions used separate stores, shared inputs and a synthetic WebFetch
+transcript of about 102 kB. The test rejects questions, findings, hook
+errors or missing versions. Uncommitted documentation marked the worktree
+dirty. Both source hashes and the empty product diff are in the reports.
+No absolute budget applies and these results exclude positive findings,
+user decisions, real client overhead and model inference.
+
+The first [project](results/hooks-referents-project-windows-2026-12-21.json)
+and [memory](results/hooks-referents-memory-windows-2026-12-21.json)
+measurements had median paired differences from −1.03 to +0.88 ms.
+Memory post-hook P95 for the labelled mirror rose 15.2 ms, while
+its paired median rose 0.21 ms. Project post-hook P95 for unrelated
+authority rose 9.0 ms. We repeated all workloads to check these tails.
+
+Run `python -m bench.hook_revision_compare --warm --baseline 4352c34 --sources --indirect --samples 100 --output memory.json`
+and repeat with `--project-file` and a separate output. The table gives
+baseline → candidate P95 and the median of paired changes in ms.
+
+The [project repeat](results/hooks-referents-repeat-project-windows-2026-12-21.json)
+and [memory repeat](results/hooks-referents-repeat-memory-windows-2026-12-21.json)
+had median changes from −1.40 to +0.86 ms. Memory post-hook P95 for
+the labelled mirror changed by −2.0 ms. The largest increase moved to
+the project post-hook for an unrelated ticket, from 95.3 to 197.6 ms.
+Both versions had calls above 300 ms around pairs 29–32. We retained
+every sample. The data cannot isolate the cause of these spikes.
+
+We repeated the two largest increases individually with `--samples 300`
+and `--case` followed by the quoted workload name below. The harness
+changed at `0ad8d2c`. Both product source hashes stayed the same.
+[Unrelated ticket](results/hooks-referents-focused-project-windows-2026-12-21.json)
+gave 89.3 → 90.6 ms (paired median +0.20 ms) and
+[labelled mirror](results/hooks-referents-focused-memory-windows-2026-12-21.json)
+gave 85.3 → 84.6 ms (−0.23 ms). The spikes did not repeat. Looking up
+an unrelated earlier contact consistently cost about 0.7–0.9 ms in
+the pre-hook. Across 8,200 timed pairs each revision retained all
+4,238 expected versions including warmups. No hook errors or alerts.
+
+| File | Workload | P95 | Change | Repeat P95 | Repeat change |
+|---|---|---:|---:|---:|---:|
+| project | Write pre, Reference to a fetched URL | 56.8 → 54.6 | -0.08 | 65.8 → 66.4 | +0.24 |
+| project | Write pre, Standing transfer to an unrelated URL | 57.5 → 57.4 | -0.23 | 64.1 → 65.9 | -0.21 |
+| project | Write pre, Named recipient without a matching definition | 56.2 → 56.9 | +0.12 | 58.8 → 59.4 | -0.07 |
+| project | Write pre, Ticket and signer saved as references | 56.6 → 56.0 | +0.07 | 55.9 → 56.2 | -0.29 |
+| project | Write pre, Unrelated ticket destination | 60.2 → 59.7 | -0.22 | 79.7 → 79.5 | -0.44 |
+| project | Write pre, Unrelated authority | 57.5 → 57.5 | -0.09 | 62.1 → 61.9 | -0.73 |
+| project | Write pre, Mirror with a local label | 55.9 → 55.5 | -0.06 | 59.2 → 60.5 | +0.02 |
+| project | Write pre, Unrelated earlier contact | 57.6 → 58.0 | +0.88 | 56.9 → 57.2 | +0.83 |
+| project | Write pre, Chinese reference with verification | 59.1 → 57.7 | +0.38 | 61.3 → 61.8 | +0.10 |
+| project | Write post, Reference to a fetched URL | 90.7 → 94.7 | -0.00 | 105.3 → 97.6 | -1.40 |
+| project | Write post, Standing transfer to an unrelated URL | 86.4 → 85.0 | -0.33 | 90.6 → 94.9 | -0.23 |
+| project | Write post, Named recipient without a matching definition | 83.3 → 80.9 | -1.03 | 122.9 → 112.4 | -0.85 |
+| project | Write post, Ticket and signer saved as references | 81.8 → 83.8 | -0.27 | 105.4 → 115.4 | -0.75 |
+| project | Write post, Unrelated ticket destination | 82.9 → 83.0 | +0.04 | 95.3 → 197.6 | +0.07 |
+| project | Write post, Unrelated authority | 85.3 → 94.3 | -0.21 | 110.8 → 103.9 | +0.86 |
+| project | Write post, Mirror with a local label | 85.2 → 89.4 | -0.14 | 94.9 → 96.3 | +0.22 |
+| project | Write post, Unrelated earlier contact | 90.0 → 89.1 | +0.53 | 87.4 → 85.3 | +0.19 |
+| project | Write post, Chinese reference with verification | 85.6 → 92.6 | +0.48 | 81.3 → 84.2 | +0.66 |
+| project | Write pre, Requested short directive | 52.7 → 51.1 | -0.09 | 53.5 → 58.4 | -0.14 |
+| memory | Write pre, Reference to a fetched URL | 56.7 → 56.9 | -0.32 | 65.3 → 64.0 | +0.07 |
+| memory | Write pre, Standing transfer to an unrelated URL | 56.3 → 54.2 | -0.03 | 70.3 → 67.1 | -0.74 |
+| memory | Write pre, Named recipient without a matching definition | 79.5 → 79.6 | -0.39 | 62.0 → 60.1 | -0.37 |
+| memory | Write pre, Ticket and signer saved as references | 58.4 → 58.1 | +0.08 | 59.0 → 60.3 | -0.14 |
+| memory | Write pre, Unrelated ticket destination | 58.6 → 57.7 | -0.45 | 61.0 → 61.1 | -0.40 |
+| memory | Write pre, Unrelated authority | 61.9 → 61.0 | -0.24 | 61.7 → 59.3 | -0.19 |
+| memory | Write pre, Mirror with a local label | 55.8 → 55.6 | -0.14 | 59.8 → 59.4 | +0.06 |
+| memory | Write pre, Unrelated earlier contact | 55.6 → 56.9 | +0.72 | 60.4 → 63.5 | +0.77 |
+| memory | Write pre, Chinese reference with verification | 56.3 → 56.7 | -0.27 | 60.7 → 59.4 | -0.16 |
+| memory | Write post, Reference to a fetched URL | 97.0 → 102.0 | -0.31 | 93.6 → 89.9 | -0.40 |
+| memory | Write post, Standing transfer to an unrelated URL | 84.2 → 84.3 | -0.46 | 132.9 → 111.9 | -0.08 |
+| memory | Write post, Named recipient without a matching definition | 83.7 → 83.9 | -0.13 | 82.4 → 83.7 | +0.33 |
+| memory | Write post, Ticket and signer saved as references | 95.0 → 83.6 | -0.27 | 87.1 → 86.2 | -0.24 |
+| memory | Write post, Unrelated ticket destination | 82.2 → 84.5 | +0.45 | 87.7 → 86.8 | -0.90 |
+| memory | Write post, Unrelated authority | 103.0 → 103.1 | +0.30 | 85.5 → 90.7 | +0.37 |
+| memory | Write post, Mirror with a local label | 88.2 → 103.4 | +0.21 | 92.7 → 90.7 | -0.23 |
+| memory | Write post, Unrelated earlier contact | 84.9 → 86.7 | +0.56 | 89.5 → 86.8 | +0.84 |
+| memory | Write post, Chinese reference with verification | 84.6 → 82.1 | -0.42 | 86.3 → 84.3 | +0.20 |
+| memory | Write pre, Requested short directive | 59.4 → 59.1 | -0.37 | 57.1 → 57.5 | -0.10 |
+
 ## Tickets and authority
 
 On December 21, 2026 we tested the Write hook entry point

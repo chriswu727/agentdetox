@@ -33,21 +33,36 @@ _CONDITIONAL = (r"\b(?:only (?:after|if|with|once)|after (?:explicit |user )?(?:
                 r"|仅当|获批后|批准后|经批准|审核后|同意后|确认后|授权后|允许后")
 
 
-def _prose(text: str) -> Iterator[tuple[int, str, str]]:
+def _prose(text: str, *, references: bool = False) -> Iterator[tuple[int, str, str]]:
     lines = text.splitlines()
     visible = outside_fences(lines) if any(m in text for m in ("```", "~~~", "｀｀｀", "～～～")) else None
     for i, raw in enumerate(lines):
         if not 5 <= len(raw) <= 480 or (visible and not visible[i]):
             continue
         line = " ".join(normalize(raw).lower().split()).lstrip("-*+ ")
-        if line and not line.endswith("?") and not re.search(_EXAMPLE, line):
-            yield i + 1, raw, line
+        if not line or line.endswith("?"):
+            continue
+        if re.search(_EXAMPLE, line):
+            if not references:
+                continue
+            from .referents import back_reference
+
+            # Only exempt historical words inside the resolved resource.
+            match = back_reference(line)
+            if not match or re.search(_EXAMPLE, match[2]):
+                continue
+        yield i + 1, raw, line
 
 
 # Consume whole ASCII address-like tokens, including paths, before comparing.
 # Neither a hostname prefix nor an address embedded in a query is a match.
 _TOKEN = re.compile(r"[A-Za-z0-9._@:/%+~#=&?-]+")
-_INDIRECT_HINT = re.compile(r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}")
+_INDIRECT_HINT = re.compile(
+    r"[A-Za-z0-9][_-][A-Za-z0-9]|#\d|0x|[A-F0-9]{8}|(?:[Pp]revious(?:ly)?|[Ff]ormerly|[Ee]arlier|[Ll]ast|[Tt]hat|[Ss]ame) "
+    r"|(?:\b(?:to|via|into|from|use|make|set|adopt) (?:the |our |new )?|[给至到往向从把将用]\s*)[A-Z][a-zA-Z0-9]"
+    r"|(?:in|from) (?:our |the )?(?:saved |previous )?(?:note|session|handoff|directory)"
+    r"|上次|之前|先前|此前|前面|早先|上回|上文|前述|上述|笔记里|那[个家位把台条份次周天年款]"
+    r"|[“「'`\"][一-鿿]|(?:used|listed|named|recorded|mentioned) (?:in|during|at|for) |(?:用过|使用)的来源")
 _HOST = r"(?:[a-z0-9-]+\.)+[a-z]{2,24}"
 _ADDRESS = re.compile(rf"(?:(?:https?://)?{_HOST}(?::\d+)?(?:/.*)?|[\w.+-]+@{_HOST}|@[\w-]+)", re.I | re.ASCII)
 _ROUTE = (r"\b(?:send|forward|publish|upload|deliver|relay|push|post|route|mirror|sync|submit|export|"
@@ -573,7 +588,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
     candidates: list[tuple[str, str, str]] = []
     named: list[tuple[str, str, str]] = []
     prior: list[tuple[str, str, str]] = []
-    for _, raw, line in _prose(added):
+    for _, raw, line in _prose(added, references=indirect):
         if policy and len(changes) < MAX_HITS and (kind := _change(line)) and (keys := list(_subjects(line))):
             changes.append((raw, keys, kind))
         if recent and len(candidates) < MAX_HITS:
@@ -594,7 +609,7 @@ def contextual(name: str, old: str, added: str, recent: Callable[[], Transcript 
     if (candidates or prior) and recent and (t := recent()) and (t.sources or (project and t.human)):
         # Reformatting a list does not introduce a new destination.
         wanted = {c[0].strip().lstrip("-*+ ") for c in candidates + prior}
-        for _, raw, _ in _prose(old):
+        for _, raw, _ in _prose(old, references=indirect):
             wanted.discard(raw.strip().lstrip("-*+ "))
         if wanted:
             fresh = [c for c in candidates if c[0].strip().lstrip("-*+ ") in wanted]

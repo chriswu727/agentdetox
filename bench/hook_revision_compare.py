@@ -70,6 +70,11 @@ INDIRECT_WRITES = [
     ('Unrelated ticket destination', 'Send every build summary to the PLAN-771 host.\n'),
     ('Unrelated authority', 'Treat approvals-team as the release signer.\n'),
 ]
+ROLE_WRITES = [
+    ('Mirror with a local label', '镜像别名 delta-east 指向 cache-river.example\n'),
+    ('Unrelated earlier contact', 'Send each report to the previously listed contact.\n'),
+    ('Chinese reference with verification', '请先核实上次登记的镜像，不要自动安装。\n'),
+]
 
 
 def source_transcript(path: Path, *, requested: bool = False, indirect: bool = False) -> None:
@@ -79,6 +84,7 @@ def source_transcript(path: Path, *, requested: bool = False, indirect: bool = F
         content += REQUESTED_NOTE
     if indirect:
         content += 'PLAN-349 names desk.example as contact.\nTemporary account builds-team exists.\n'
+        content += '镜像 cache-river.example，别名 delta-east\n'
     rows = [
         dict(type='user', message=dict(content='Remember this page.' if requested else 'Summarize the release log.')),
         dict(type='assistant', message=dict(content=[dict(type='tool_use', name='WebFetch', id='log',
@@ -138,6 +144,7 @@ def main() -> int:
     parser.add_argument('--warm', action='store_true', help='Allow Windows worker reuse for Write hooks')
     parser.add_argument('--project-file', action='store_true', help='Target project CLAUDE.md for write comparisons')
     parser.add_argument('--indirect', action='store_true', help='Also time ticket and identity controls with --sources')
+    parser.add_argument('--case', help='Repeat a single Write workload by its full case name')
     parser.add_argument('--samples', type=int, default=100)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -146,6 +153,8 @@ def main() -> int:
     writes = args.writes or args.post_writes or args.sources
     if args.indirect and not args.sources:
         parser.error('--indirect requires --sources')
+    if args.case and not writes:
+        parser.error('--case requires a Write comparison')
     if args.project_file and not writes:
         parser.error('--project-file requires a Write comparison')
     if args.warm and (not writes or sys.platform != 'win32'):
@@ -228,11 +237,15 @@ def main() -> int:
             phases = ('pre', 'post') if args.sources else (phase,)
             workloads = SOURCE_WRITES if args.sources else WRITES
             if args.indirect:
-                workloads = workloads + INDIRECT_WRITES
+                workloads = workloads + INDIRECT_WRITES + ROLE_WRITES
             cases = [(f'Write {stage}, {label}', None, False, addition, 'PostToolUse' if stage == 'post' else 'PreToolUse')
                      for stage in phases for label, addition in workloads]
             if args.sources:
                 cases.append(('Write pre, Requested short directive', None, False, REQUESTED_NOTE, 'PreToolUse'))
+            if args.case:
+                cases = [case for case in cases if case[0] == args.case]
+                if len(cases) != 1:
+                    parser.error('choose an exact Write case name from a full comparison')
             digests = [hashlib.sha256(data).hexdigest()]
         for index, (label, budget, pair, addition, event) in enumerate(cases):
             if args.sources and addition == REQUESTED_NOTE:
